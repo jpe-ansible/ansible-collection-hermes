@@ -6,6 +6,8 @@ collections:
     version: "5.4.1"
   - name: community.general
     version: "13.5.2"
+  - name: community.hashi_vault
+    version: "7.1.0"
   - name: https://github.com/jpe-ansible/ansible-ai-agents.git
     type: git
     version: v1

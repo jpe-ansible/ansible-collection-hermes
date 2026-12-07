@@ -13,6 +13,7 @@ dependencies:
   ansible.utils: "*"
   community.docker: "*"
   community.general: "*"
+  community.hashi_vault: "*"
 tags:
   - ansible
   - infrastructure
