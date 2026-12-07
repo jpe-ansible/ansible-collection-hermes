@@ -1,0 +1,17 @@
+---
+collections:
+  - name: ansible.utils
+    version: "6.1.1"
+  - name: community.docker
+    version: "5.4.1"
+  - name: community.general
+    version: "13.5.2"
+  - name: https://github.com/jpe-ansible/ansible-ai-agents.git
+    type: git
+    version: v1
+  - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
+    type: git
+    version: v5
+  - name: https://github.com/jpe-ansible/ansible-collection-platform.git
+    type: git
+    version: v0

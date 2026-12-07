@@ -1,0 +1,43 @@
+---
+namespace: jpe_ansible
+name: hermes
+version: 0.0.0  # x-release-please-version
+readme: README.md
+authors:
+  - jpe-ansible
+description: Ansible collection for Hermes agent hosts and their egress policy.
+license:
+  - Apache-2.0
+# Exact versions are pinned in requirements.yml, which Renovate maintains.
+dependencies:
+  ansible.utils: "*"
+  community.docker: "*"
+  community.general: "*"
+tags:
+  - ansible
+  - infrastructure
+repository: https://github.com/jpe-ansible/ansible-collection-hermes
+issues: https://github.com/jpe-ansible/ansible-collection-hermes/issues
+build_ignore:
+  - "*.tar.gz"
+  - .DS_Store
+  - .token-limits.yaml
+  - .gitleaksignore
+  - .worktrees
+  - .direnv
+  - .github
+  - .envrc
+  - .ansible
+  - .ansible-lint
+  - .yamllint
+  - .markdownlint-cli2.yaml
+  - .pre-commit-config.yaml
+  - .readme-validator.yaml
+  - .release-please-manifest.json
+  - release-please-config.json
+  - renovate.json
+  - flake.nix
+  - flake.lock
+  - molecule
+  - tests
+  - docs
