@@ -6,8 +6,9 @@ and posts only new findings.
 
 Every recurring workload is a direct-deliver cron job configured by
 `hermes_agent_direct_cron_jobs` and reconciled by
-`tasks/reconcile_direct_cron.yml`. Each job runs an isolated LLM session on
-its schedule and delivers to Slack. The task board handles ad-hoc work and
+`tasks/reconcile_direct_cron.yml`. Each job runs on its own schedule and
+delivers to Slack. Most run an isolated LLM session; a job with
+`no_agent: true` runs its script without one. The task board handles ad-hoc work and
 follow-up cards created by cron jobs.
 
 **Paused (wall clock).** `hermes-nightly-wiki`,
