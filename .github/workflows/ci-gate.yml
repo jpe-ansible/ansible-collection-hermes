@@ -1,0 +1,93 @@
+---
+name: CI Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ci:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
+    with:
+      molecule: true
+      molecule_scenarios: '["hermes_ui"]'
+
+  sanity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        ansible-core-version: [stable-2.20, stable-2.21, stable-2.22]
+    steps:
+      - name: Run ansible-test sanity
+        uses: ansible-community/ansible-test-gh-action@6ded727edb598e670ac056a8e680ca4050bac0a3 # v1.18.0
+        with:
+          testing-type: sanity
+          ansible-core-version: ${{ matrix.ansible-core-version }}
+
+  role-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13'
+      - name: Install test dependencies
+        run: pip install pyyaml==6.0.3 jinja2==3.1.6 pytest==9.0.2 ansible-core==2.22.1
+      # Tests read the dependency collections' role files from the project collection path.
+      - name: Install dependency collections
+        run: ansible-galaxy collection install -r requirements.yml -p .ansible/collections
+      - name: Run role tests
+        run: python -m pytest -q tests
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13'
+      - name: Install build dependencies
+        run: pip install ansible-core==2.22.1 galaxy-importer==0.4.45
+      - name: Build collection
+        run: ansible-galaxy collection build --output-path dist
+      - name: Import collection
+        run: python -m galaxy_importer.main dist/*.tar.gz
+
+  gate:
+    needs: [ci, sanity, role-tests, build]
+    # Always runs so a failed or cancelled job fails `gate / Merge Gate` instead of skipping it.
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      pull-requests: read
+      # The shared gate's queue watchdog cancels stuck sibling jobs.
+      actions: write
+    uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
+    with:
+      profile: docs
+      caller_jobs: ${{ toJSON(needs) }}

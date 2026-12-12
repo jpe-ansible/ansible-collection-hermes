@@ -1,0 +1,13 @@
+---
+collections:
+  - name: https://github.com/jpe-ansible/ansible-collection-platform.git
+    type: git
+    version: v0
+  # dryvist.homelab: shared OpenBao and AppRole roles the hermes_agent role calls.
+  - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
+    type: git
+    version: v5
+  # dryvist.ai_agents: the Hermes runtime installer and its systemd units.
+  - name: https://github.com/jpe-ansible/ansible-ai-agents.git
+    type: git
+    version: v1
