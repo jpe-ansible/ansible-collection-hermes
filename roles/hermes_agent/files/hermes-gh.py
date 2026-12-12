@@ -41,8 +41,6 @@ URL_REPO_RE = re.compile(r"github\.com[/:]([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/|$)"
 NWO_RE = re.compile(r"repositoryNameWithOwner\\?\"?\s*[:=]\s*\\?\"?([\w.-]+/[\w.-]+)")
 CONTENTS_RE = re.compile(r"\"?contents\"?\s*:\s*\"([A-Za-z0-9+/=]{8,})\"")
 IPV4_RE = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.])")
-# Shared address space is not in ipaddress's private set, so it is checked separately.
-SHARED_NET = ipaddress.ip_network("100.64.0.0/10")
 SECRET_PATH_RE = re.compile(
     r"\b(?:secrets?(?:-external)?/data/[\w/-]+|[\w-]+/token/[\w-]+|auth/approle/[\w/-]+|v1/sys/[\w/-]+)")
 TOKEN_RES = [
@@ -149,7 +147,7 @@ def scan(text: str, deny_suffixes: list[str], private_repos: list[str]) -> str |
             addr = ipaddress.ip_address(ip)
         except ValueError:
             continue
-        if addr.is_private or addr in SHARED_NET:
+        if not addr.is_global:
             return "private-address"
     low = text.lower()
     for suffix in deny_suffixes:
