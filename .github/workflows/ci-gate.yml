@@ -4,9 +4,9 @@ name: CI Gate
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-  # Runs the checks again on every merge to main.
+  # Runs the checks again on every merge to develop or main.
   push:
-    branches: [main]
+    branches: [develop, main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
