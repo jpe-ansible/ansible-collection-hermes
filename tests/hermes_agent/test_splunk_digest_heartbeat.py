@@ -1,12 +1,7 @@
-"""Self-check for silent healthy runs and persistent-failure suppression.
+"""Check quiet runs, persistent-failure suppression, recovery, and baselines.
 
-Split from test_splunk_digest_deltas.py to stay under the token budget — see
-_splunk_digest_shared.py for the loaded template/state fixtures and
-test_splunk_digest_novelty.py for the per-day novelty/delta contract this
-leaves behind.
-
-Runs bare (`python3 tests/hermes_agent/test_splunk_digest_heartbeat.py`) or
-under pytest. Plain asserts, no fixtures, no framework.
+The shared module supplies the rendered digest and state helpers. These checks
+use plain assertions and run directly or under pytest.
 """
 import datetime as dt
 
@@ -33,22 +28,17 @@ def test_a_fully_quiet_digest_never_posts_a_heartbeat():
 def test_an_older_state_file_still_reads_without_a_quiet_post():
     """The ledger's older key-only shape remains readable on a quiet run."""
     grown, state = quiet_state()
-    # Rewrite the ledger into the OLD shape, keys only.
+    # Keep reading the legacy ledger shape, which stores keys only.
     state["ledger"]["keys"] = [e["k"] for e in state["ledger"]["keys"]]
     assert DIGEST.load_ledger(state, None) == state["ledger"]["keys"], \
-        "the accessor must still read a pre-2026-07-29 ledger"
+        "the accessor must still read the legacy key-only ledger"
 
     text = step(grown, state, at(2) + dt.timedelta(hours=12))[0]
     assert text == DIGEST.SILENT
 
 
 def test_a_persistent_failure_is_reported_once_not_every_run():
-    """THE FLOOD. Until 2026-07-29 the failure path printed unconditionally —
-    outside the ledger, outside SILENT, outside the per-day novelty rule the
-    rest of this file obeys. An hourly cron turned one outage into 24 identical
-    Slack messages a day, which is what made the channel unreadable.
-
-    A fault that persists is not news after the first post."""
+    """A persistent failure is reported once, then suppressed while unchanged."""
     now = dt.datetime(2026, 7, 29, 9, 0, tzinfo=dt.timezone.utc)
     boom = RuntimeError("502 Bad Gateway from the Splunk MCP")
 
@@ -115,9 +105,7 @@ def test_a_still_broken_digest_is_re_reported_once_per_routine_window():
 
 
 def test_recovery_is_announced_once():
-    """A fixed outage went quiet before this: the failure path posted forever
-    and the success path knew nothing about it, so recovery was
-    indistinguishable from the cron dying."""
+    """Report recovery after a failure and clear the notice after one post."""
     now = dt.datetime(2026, 7, 29, 9, 0, tzinfo=dt.timezone.utc)
     state = DIGEST.failure_report(RuntimeError("502"), None, now)[1]
     state = DIGEST.failure_report(RuntimeError("502"), state, now + dt.timedelta(hours=1))[1]

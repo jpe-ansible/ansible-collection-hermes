@@ -1,13 +1,8 @@
 ---
 # Opt-in goal mode for native cron jobs.
 #
-# WHY THIS EXISTS. `goal_mode` is a per-card Kanban flag, and the only thing
-# that ever set it was the reviewer card's self-perpetuation chain, deleted
-# when the recurring cards became native cron jobs. Nothing has created a
-# goal-mode card since, so the auxiliary judge has been idle — and an idle
-# judge is an unmeasurable one. This restores judged execution WITHOUT putting
-# recurring work back on the board: the judge drives a cron job's own
-# conversation instead of a card.
+# `goal_mode` is a per-card Kanban flag. This patch also lets configured native
+# cron jobs run under the judge, so recurring work does not need a Kanban card.
 #
 # WHAT IT DOES NOT DO. It creates no Kanban card, touches no card state, and
 # changes nothing for any job not named in `hermes_agent_cron_goal_mode_jobs`.
@@ -180,11 +175,8 @@
   notify: Restart hermes-gateway
 
 - name: Route the cron conversation through the goal-mode runner
-  # Rewritten: the submit call moved into _run_agent_with_watchdog and grew
-  # to two lines, now threading upstream's own task_id natively — the exact
-  # thing _cron_task_id (dropped from the helper above) used to fabricate
-  # separately. Idempotent: the rewritten call no longer matches its own
-  # regexp.
+  # The submit call passes task_id through _run_agent_with_watchdog. The
+  # replacement is idempotent because its output does not match the regexp.
   ansible.builtin.replace:
     path: "{{ hermes_agent_install_dir }}/cron/scheduler.py"
     regexp: |-

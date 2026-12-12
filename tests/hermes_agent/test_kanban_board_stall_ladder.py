@@ -1,18 +1,12 @@
-"""Self-check for the stall ladder, the all-clear and the stuck-age line in
-the master Kanban digest (kanban-digest.py.j2). Split from
-test_kanban_board_alarms.py to stay under the token budget; the module
-loader and fixtures come from there.
+"""Check the stall alarm ladder, all-clear, and stuck-card age report.
 
-Runs bare (`python3 tests/hermes_agent/test_kanban_board_stall_ladder.py`) or
-under pytest. Plain asserts, no fixtures, no framework.
+The shared test module supplies the digest loader and fixtures.
 """
 from test_kanban_board_alarms import A_FINISHED_RUN, DIGEST, NO_RUNNING, NO_RUNS, NOW
 
 
 def test_stall_alarm_follows_the_escalate_then_quiet_ladder_once_it_holds():
-    """Vikunja 1853: the same line 427 ticks in a row. The streak keeps
-    counting every tick; the LINE posts at the threshold, at three times it,
-    then once every STALL_REPEAT_TICKS."""
+    """Keep counting the streak while rate-limiting repeated alarm lines."""
     board = {"ready": 5, "running": 0}
     repeat = DIGEST.STALL_REPEAT_TICKS
     posted = []

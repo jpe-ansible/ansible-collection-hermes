@@ -1,16 +1,9 @@
 ---
-# --- Service pulse and Splunk platform health ---------------------------------
-# Two direct crons whose bodies live in the ai-llm-prompts v1 catalog
-# (hermes_agent_prompts_flake_ref) and are loaded by tasks/prompt_catalog.yml.
-# Their memory instructions follow the configured provider. Hindsight keeps
-# longer baselines when selected; builtin memory keeps only a compact latest
-# snapshot. The open-incident baseline is operator configuration and is
-# appended to the pulse prompt at load time.
-#
-# service-pulse: hourly at :20, one report to #hermes-all with live values and
-# the delta against each applicable baseline. The catalog body names no endpoint;
-# the list below is appended at load time, the same way the fabric-status job
-# gets hermes_agent_daily_status_endpoints.
+# Service-pulse and Splunk health jobs load prompts through the role's
+# configured prompt catalog. Their memory instructions follow the
+# selected provider, and the operator-maintained incident baseline is
+# appended to the service-pulse prompt.
+
 hermes_agent_service_pulse_enabled: true
 hermes_agent_service_pulse_cron_name: service-pulse
 hermes_agent_service_pulse_cron_schedule: "20 * * * *"

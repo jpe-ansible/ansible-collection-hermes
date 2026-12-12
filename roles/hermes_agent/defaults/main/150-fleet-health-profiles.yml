@@ -247,7 +247,7 @@ hermes_agent_seeded_cron_names: >-
 
 # Every brain-dependent cron THIS identity owns, derived rather than
 # hand-maintained. The watchdog pauses and resumes this exact set when local
-# serving is unavailable, and counts a name missing from the guest's board as a
+# serving is unavailable, and counts a name missing from the board as a
 # failure, so another identity's job must never appear here.
 #
 # Only `enabled` direct jobs are included: the disabled ones are already
@@ -270,14 +270,9 @@ hermes_agent_brain_dependent_cron_names: >-
 hermes_agent_moved_off_default_home_cron_names:
   - "{{ hermes_agent_github_monitor_cron_name }}"
 
-# The `<job>-enqueue` `--no-agent --script` crons the native-cron reframe
-# replaced with bare-named agentic direct-cron jobs (hermes_agent_direct_cron_jobs
-# above) or, for docs-sync, an OS-crontab `kanban create` entry. A guest
-# converged before the reframe still carries these in `hermes cron`'s own job
-# store; the script they ran no longer exists on disk, so left in place they
-# would start failing loudly instead of quietly going away. Removed if-present,
-# so it is a no-op on fresh installs and on every converge after the first
-# post-reframe one.
+# Remove script-only enqueuer jobs from the direct-cron store. These
+# entries have no active script behind them, so leaving them scheduled
+# would produce repeated failures.
 hermes_agent_superseded_kanban_enqueuer_cron_names: >-
   {{ ([hermes_agent_daily_status_cron_name, hermes_agent_nightly_wiki_cron_name,
        hermes_agent_summary_cron_name, hermes_agent_zammad_review_cron_name,

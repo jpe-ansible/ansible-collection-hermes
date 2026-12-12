@@ -1,11 +1,7 @@
-"""ai-news moved from hermes to donna (operator decision, 2026-08-16).
+"""Test that the AI-news digest belongs to the assistant identity.
 
-An assistant-persona news digest should not run under the ops identity — and
-without an explicit `identities:` override every job defaults to [hermes]
-(hermes_agent_job_identities_default), so leaving it unset would have kept it
-on hermes regardless of intent. This drives the real ownership expression
-(hermes_agent_direct_cron_jobs_owned) through Jinja, rather than grepping the
-YAML for the key, so a typo in the list value would still fail the test.
+The test evaluates the ownership expression through Jinja so it checks the
+rendered job list rather than the presence of a YAML key.
 """
 
 from __future__ import annotations

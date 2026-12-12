@@ -1,32 +1,11 @@
 ---
-# --- Recurring job catalog additions (W3 program, agents file S1.2/S1.6) -----
-# Four new agentic direct-cron jobs. Every prompt is inline here rather than
-# pulled from the ai-llm-prompts v1 catalog (reconcile_direct_cron.yml's
-# prompt_var is "an already-resolved var, inline or catalog-preloaded" —
-# both are first-class), since each is new work with no upstream prompt file
-# yet.
+# Recurring direct-cron entries declare their schedule, prompt source,
+# delivery settings, and enablement. The role accepts inline prompt
+# variables and catalog-backed prompt files.
 #
-# blocked-parent-triage-digest and the daily-status lane-count append (see
-# 44-slack-and-status-cron-vars.yml / prompt_catalog.yml) both read HERMES'S
-# OWN internal kanban.db via the `kanban` tool every cron/kanban worker
-# already carries — never the operator's Vikunja board. That is the same
-# recompute_ready mechanism behind a real incident where blocked PARENT
-# CARDS in Hermes's own queue starved their todo CHILDREN (recompute_ready
-# only promotes a child once every parent is done or archived); the
-# Vikunja-bridge lanes (PR7,
-# roles/hermes_agent/templates/vikunja-bridge.py.j2) are the complementary
-# fix on the OPERATOR'S board. No profile has Vikunja read access wired yet
-# (docs/operating-profiles.md: "+ Vikunja/Nautobot later" for homelab-admin
-# only), so a job reading the operator's board is not buildable today.
-#
-# backlog-sweeper is scoped to ZAMMAD ONLY for the same reason: "work it in
-# the matching profile" across trackers needs Vikunja read access on at least
-# one profile, which does not exist yet. Filed as a follow-up rather than
-# half-building cross-tracker routing against a tool no profile has.
-# Paused (disable-don't-delete) 2026-10-02: low value relative to the other
-# recurring jobs on this fleet. enabled:false stops reconcile from re-creating
-# it; an already-installed job on a converged guest is paused by hand or by
-# the next explicit retirement task, per this role's existing convention.
+# Board-focused jobs use the configured Kanban tool. Tracker-specific
+# jobs require the corresponding profile permissions.
+
 hermes_agent_pricing_diff_enabled: false
 hermes_agent_pricing_diff_cron_name: pricing-diff
 hermes_agent_pricing_diff_cron_schedule: "23 7 * * 3"

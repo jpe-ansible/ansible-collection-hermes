@@ -1,5 +1,5 @@
 ---
-# GitHub identity: OpenBao-minted installation tokens behind a gh wrapper.
+# The GitHub CLI uses scoped installation tokens through its wrapper.
 # Inert unless hermes_agent_github_identity_enabled.
 - name: Assert the GitHub identity AppRole credentials are present
   ansible.builtin.assert:

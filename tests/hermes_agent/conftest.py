@@ -1,19 +1,9 @@
-"""Shared fixtures for hermes_agent goal-mode tests.
+"""Shared fixtures for hermes_agent contract tests.
 
-The pinned-source patch tests reassemble upstream Hermes source snippets and
-run the role's own ansible.builtin.replace/blockinfile patches against them,
-so the same PATCHED_* constants and _apply_runtime_patch/_task helpers are
-needed by every test module in this file's original split — kept here rather
-than duplicated so a patch task rename only needs updating once.
-
-The verbatim upstream snippets themselves live in _pinned_sources.py and the
-PATCHED_* constants derived from them (plus the _task/_apply_runtime_patch
-helpers and ROLE_ROOT) live in _patched_sources.py, both
-re-exported here so `from conftest import PINNED_*`/`PATCHED_*` keeps
-working. Split out because a version bump only ever edits those strings,
-while the fixtures below change for unrelated reasons — and because this
-file was over its token budget, whose remedy is splitting, never a bigger
-budget.
+Pinned-source tests apply role replace and blockinfile patches to upstream
+source fragments. Source fixtures live in _pinned_sources.py; derived patch
+constants and helpers live in _patched_sources.py. This module re-exports them
+alongside pytest fixtures used across the test suite.
 """
 
 from __future__ import annotations
@@ -140,8 +130,7 @@ def _patched_goal_loop(judge_results: list[tuple]) -> tuple[Any, _FakeTime]:
 
     fake_time = _FakeTime()
     namespace: dict[str, Any] = {
-        # Upstream module-level names the verbatim loop closes over. The old
-        # hand-reduced copy inlined these; a verbatim one must be given them.
+        # The verbatim loop closes over these upstream module-level names.
         "DEFAULT_MAX_TURNS": 8,
         "KANBAN_GOAL_CONTINUATION_TEMPLATE": "continue: {reason}",
         "KANBAN_GOAL_FINALIZE_TEMPLATE": "finalize: {reason}",
@@ -214,14 +203,10 @@ PINNED_CLI_MAIN_SOURCE = (
 PATCHED_CLI_MAIN_SOURCE = PINNED_CLI_MAIN_SOURCE.replace(
     "    cron_command(args)", "    return cron_command(args)"
 )
-# Upstream's September 2026 decomposition moved worker-reap process-group
-# guarding out of kanban_db.py into kanban_db_dispatch.py and centralized
-# both reapers' SIGKILL escalation onto one shared _sigkill(kill, pid)
-# helper, so patches_verify.yml checks all of it against ONE dedicated
-# hermes_agent_kanban_dispatch_source var, not hermes_agent_goal_reconcile_
-# source. Built the same way as every other PATCHED_* constant here: run
-# the role's own patch tasks over minimal real fragments, never hand-copy
-# the expected output.
+# Worker-reap guards and SIGKILL escalation use kanban_db_dispatch.py and
+# its shared _sigkill(kill, pid) helper. Patch checks use the dedicated
+# hermes_agent_kanban_dispatch_source value and derive expected source by
+# applying role tasks to minimal upstream fragments.
 PATCHED_KANBAN_DISPATCH_SOURCE = (
     _task("Patch Hermes worker-reap legacy-row identity guard before signaling")[
         "ansible.builtin.blockinfile"
@@ -246,24 +231,18 @@ PATCHED_KANBAN_DISPATCH_SOURCE = (
             ),
         ),
     )
-    # Both retired protocol-violation checks also moved off kanban_db.py
-    # into kanban_db_dispatch.py in the same September 2026 decomposition.
+    # Protocol-violation checks also use kanban_db_dispatch.py.
     + PINNED_PROTOCOL_VIOLATION_SOURCE
     + PINNED_PROTOCOL_RETRY_SOURCE
 )
 
 
-# Upstream's September 2026 decomposition also moved the length-continuation
-# max_tokens-ceiling patch's target file to turn_iteration_prep.py (path
-# change only, content unchanged) — checked against its own dedicated
-# hermes_agent_turn_iteration_prep_source var, not hermes_agent_retry_source.
+# The length-continuation max_tokens ceiling targets turn_iteration_prep.py
+# and uses the dedicated hermes_agent_turn_iteration_prep_source value.
 # v0.22.5: no patch on this caller; it routes through boosted_output_cap().
 PATCHED_TURN_ITERATION_PREP_SOURCE = PINNED_BOOST_CAP_SOURCE
-# Upstream's September 2026 decomposition also moved the retry-boost
-# max_tokens-ceiling patch's target file to turn_truncation.py and inlined
-# its standalone `_tc_boost_cap =` variable into the min() call it fed —
-# checked against its own dedicated hermes_agent_turn_truncation_source var,
-# not hermes_agent_retry_source (now unused by any condition).
+# The retry-boost max_tokens ceiling targets turn_truncation.py and uses the
+# dedicated hermes_agent_turn_truncation_source value.
 PATCHED_TURN_TRUNCATION_SOURCE = _apply_runtime_patch(
     "Patch hermes-agent retry boost to respect the configured max_tokens ceiling",
     PINNED_TC_BOOST_CAP_SOURCE,
@@ -271,9 +250,8 @@ PATCHED_TURN_TRUNCATION_SOURCE = _apply_runtime_patch(
 
 
 def _combined_assert_task() -> dict[str, Any]:
-    """Recombine the token-limit-split source-patch assert (2026-08-16) back
-    into one dict, so every caller still sees the full `that:`/fail_msg it
-    saw before the split — same conditions, just relocated across two files.
+    """Combine the source-patch assertion tasks into one dictionary so
+    callers can inspect their complete conditions and failure message.
     """
     a = _task("Assert installed Hermes pinned-source patches")["ansible.builtin.assert"]
     b = _task("Assert installed Hermes pinned-source patches (cron/memory/judge half)")[

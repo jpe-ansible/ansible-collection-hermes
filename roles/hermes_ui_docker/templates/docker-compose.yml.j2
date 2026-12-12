@@ -1,8 +1,6 @@
 ---
 # {{ ansible_managed }}
-# Two independent services on one LXC: hermes-workspace (chat UI for the
-# hermes_agent gateway) and mission-control (OpenClaw operations dashboard,
-# NOT wired to Hermes). Neither depends on the other.
+# Each service runs independently with its configured endpoints and access controls.
 services:
   {{ hermes_ui_docker_workspace_service }}:
     image: {{ hermes_ui_docker_workspace_image }}

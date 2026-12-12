@@ -1,22 +1,12 @@
 ---
-# _sync_external_memory_for_turn() (run_agent.py) is the ONLY place that
-# queues the next turn's prefetch — it runs at end-of-turn and has silent
-# exits with no logging at any of them. prefetch_all() (turn_context.py), by
-# contrast, runs unconditionally at the start of every turn. So a turn whose
-# predecessor hit one of these exits leaves nothing queued, and the next
-# turn's prefetch correctly reports empty with zero trace of why upstream.
-# This does not change what any of the exits DO — same interrupted-turn
-# skip, same best-effort swallow — it only makes each one observable. Log
-# Log level is warning, not debug, so it actually reaches Splunk. No message/user/
-# response text in any line.
+# _sync_external_memory_for_turn queues the next turn prefetch at end of turn.
+# prefetch_all() runs at the start of each turn. Logging the sync skip paths
+# makes the reason for an empty prefetch visible without changing their
+# behavior. Warning-level messages reach Splunk and include no user text.
 #
-# Rewritten (2026-09), merging the two role patches that used to log this
-# separately: upstream combined the interrupted-turn guard and the
-# missing-input guard into ONE `if interrupted or not (...)` line, so the
-# two conditions are no longer independently anchorable — each one's own
-# log message covers what upstream's single combined condition can no
-# longer distinguish structurally, but the individual flag values in the
-# message body still tell a reader which sub-condition actually fired.
+# Upstream combines the interrupted-turn and missing-input checks. The log
+# records each condition separately so operators can identify the skip reason.
+
 - name: Patch _sync_external_memory_for_turn to log its interrupted/missing-input skip
   ansible.builtin.replace:
     path: "{{ hermes_agent_install_dir }}/run_agent.py"
@@ -51,14 +41,9 @@
   notify: Restart hermes-gateway
 
 - name: Patch _sync_external_memory_for_turn to log its swallowed exception
-  # Rewritten: the multi-line queue_prefetch_all(...) call this used to
-  # anchor on collapsed to one line, and upstream now wraps it in its own
-  # `if not is_trivial_prompt(user_text):` guard — nested one level deeper
-  # than the shared `try:`/`except Exception: pass` that also covers the
-  # sync_all(...) call just above it. The two calls no longer have separate
-  # exception handlers to distinguish between, so this logs on the shared
-  # handler; the message text (unchanged from the original patch's own
-  # wording) already names both calls for exactly this reason.
+  # queue_prefetch_all is nested under is_trivial_prompt and shares the
+  # exception handler with sync_all. The log covers failures in either call.
+
   ansible.builtin.replace:
     path: "{{ hermes_agent_install_dir }}/run_agent.py"
     regexp: |-

@@ -64,13 +64,10 @@ def _goal_judge_available() -> bool:
     return client is not None and bool(model)
 '''
 JUDGE_ERROR = ("continue", "judge error: NotFoundError", False, None, True)
-# The two anchor regions of upstream judge_goal, verbatim and in order, with
-# the lines between them dropped — no patch keys on those, and the except
-# handler is already pinned above. Identical in v2026.8.3 and v2026.8.13.
-# Verbatim from hermes_cli/goals.py (v2026.9.11): the call moved into its
-# own _call_goal_judge_llm() helper (returns a plain str, discards the
-# response object), fetched and diffed directly against the pinned tag —
-# the previous "resp = call_llm(...)" inline shape no longer exists there.
+# The two anchor regions of upstream judge_goal are kept verbatim and in order.
+# Both regions appear in the pinned source tags.
+# The pinned call runs through _call_goal_judge_llm, which returns text and
+# does not expose the response object.
 PINNED_JUDGE_CALL_SOURCE = '''\
     try:
         raw = _call_goal_judge_llm(call_llm, JUDGE_SYSTEM_PROMPT, prompt, timeout)

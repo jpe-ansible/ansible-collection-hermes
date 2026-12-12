@@ -21,8 +21,7 @@ Same no-LLM-in-the-fact-path contract as splunk-triage.py.j2 (stdout
 delivered verbatim to Slack via `--no-agent --deliver slack:<ch>`). The
 regression is computed fresh from the window's own samples each run; the
 only state kept is the previous run's VERDICT, so a verdict is posted when it
-changes and not on every run (Vikunja 1859: 88 verdict posts a day, all
-benign).
+changes and not on every run.
 
 What posts, and what stays silent:
   - SLOW CLIMB whose projected time to the critical band is within

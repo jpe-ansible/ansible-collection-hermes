@@ -26,11 +26,7 @@ from _fabric_watchdog_shared import (
 
 
 def test_a_stale_job_in_a_non_default_profile_fires() -> None:
-    """The regression this section exists for. Reading only the default root
-    leaves every profile-scoped job unwatched — and, worse, reports the fleet
-    healthy while doing it, which is a guard that lies rather than one that is
-    merely absent.
-    """
+    """Check that stale jobs in non-default scheduler roots trigger alerts."""
     healthy = [job("audit", cadence_min=15, last_ok_ago_min=5)]
     state = settle([], profiles={"homelab-admin": healthy})
     stale = run([], state, now=NOW + 175 * MINUTE, profiles={"homelab-admin": healthy})[0]

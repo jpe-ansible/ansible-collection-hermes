@@ -146,8 +146,8 @@ MEMORY_SCAN_WINDOW_SECONDS = 24 * 3600
 
 def memory_blocked_jobs(now):
     """Job ids whose newest cron output inside the window narrates the memory
-    breaker. The breaker leaves no alarm of its own (Vikunja 1915); a job that
-    degraded gracefully says so in its report, and that is the only trace."""
+    breaker. The breaker leaves no alarm of its own; a job that degraded
+    gracefully says so in its report, and that is the only trace."""
     hits = []
     for store, home in stores():
         outputs = home / "cron" / "output"

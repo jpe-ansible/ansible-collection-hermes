@@ -1,10 +1,7 @@
 ---
-# --- Native agent-to-agent messaging (Hermes A2A) ----------------------------
-# Inbound A2A callers use agentgateway's trusted-tier route; the guest firewall
-# scopes network access to the gateway. Hermes reads bind and bearer settings
-# from its 0600 .env file, and config.yaml carries the listener port.
-# On for the gateway's target identity (`hermes`, which fails the assert when its
-# token is missing) and for any other identity that has a token seeded.
+# Inbound A2A requests use the configured trusted-tier route. Restrict
+# access through the managed network policy. Bind and bearer settings
+# come from the agent environment.
 hermes_agent_a2a_inbound_enabled: >-
   {{ hermes_agent_id == 'hermes' or hermes_agent_a2a_inbound_token | length > 0 }}
 hermes_agent_a2a_inbound_port: 9901
@@ -13,7 +10,7 @@ hermes_agent_a2a_inbound_token: >-
   {{ lookup('env', hermes_agent_env_prefix ~ '_A2A_TOKEN')
      | default(bao_apps_secrets.get(
          (hermes_agent_id | replace('-', '_')) ~ '_a2a_token', ''), true) }}
-# The identity Hermes gives the gateway, which holds this guest's inbound token.
+# The configured gateway identity holds the inbound token for this agent.
 hermes_agent_a2a_gateway_peer_name: agentgateway
 
 # Inventory owns peer names, URLs, and credentials. Tokens are written only to

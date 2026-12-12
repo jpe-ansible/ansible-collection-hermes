@@ -1,27 +1,8 @@
-"""Self-check for the runtime cron-route self-declared-failure helper,
-executed as shipped.
+"""Check the shipped cron-route helper for self-declared failures.
 
-Split from test_alert_routing.py to stay under the token budget — see
-_alert_routing_shared.py for the shared resolve/deliver-target helpers,
-test_alert_routing_channels.py for the four-way channel contract, and
-test_alert_routing_jobs.py for the per-job direct-cron routing contract this
-leaves behind.
-
-_cron_route() used to also reroute a RUNNER-reported failure/success to a
-channel by success flag and content sniffing; that half is retired
-(patches_cron_failure_routing.yml, 2026-09) because upstream's own
-`_deliver_result(..., for_failure=not d.success)` already reads a job's
-`failure_deliver` field for that case. What _cron_route still does, and all
-these tests cover, is strip a script-fed job's self-declared failure marker
-and apply the escalate-then-quiet ladder to whether that declaration gets
-posted — it takes `(job, content)` and returns `(job, content, declared)`.
-
-The block below is patched into upstream's scheduler at converge. Rendering
-and running it here means these assertions exercise the real function, not a
-restatement of it.
-
-Runs bare (`python3 tests/hermes_agent/test_alert_routing_helper.py`) or under
-pytest.
+The helper strips a script-fed job's failure marker and applies the
+escalate-then-quiet delivery rule. These checks render and run the same block
+that the role patches into the scheduler.
 """
 
 from __future__ import annotations
@@ -59,10 +40,11 @@ def test_undeclared_content_passes_through_unmarked() -> None:
 
 
 def test_undeclared_content_is_never_keyword_matched() -> None:
-    """The regression a keyword rule would cause. A Splunk-observed litellm
-    error on the llm-routers is a finding, produced by a job that worked — the
-    single most valuable message shape in the audited corpus. Only the
-    marker, never content sniffing, may declare a failure."""
+    """Keep keyword rules from routing successful findings as job failures.
+
+    A successful job can report a model error found in service logs; only the
+    explicit failure marker changes the delivery lane.
+    """
     mod = _load_route_helper()
     job = {"id": "splunk-error-digest", "deliver": "slack:C_SPLUNK"}
     _routed_job, _routed_content, declared = mod._cron_route(

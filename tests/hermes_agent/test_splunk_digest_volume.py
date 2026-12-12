@@ -89,7 +89,7 @@ def test_a_series_below_half_its_hourly_median_is_down_only_after_two_runs():
     steady = [6_000] * 24
 
     def rows_at(hour, low):
-        # host-a drops to `low`; host-b holds, so the index total is not down.
+        # One source drops while the other holds, so the index total is not down.
         return [hourly_row("os", "host-a", steady + [low], at(hour)),
                 hourly_row("os", "host-b", steady + [6_000], at(hour))]
 
@@ -202,8 +202,8 @@ def test_a_cleared_index_down_that_recurs_posts_again_only_after_the_critical_fl
 
 
 def test_a_state_file_from_before_critical_records_posts_an_active_index_down_once():
-    # Before reported_critical existed, the index DOWN was already in the ledger and in
-    # reported_findings. After the upgrade it posts once its critical floor has passed.
+    # A legacy state may contain the index DOWN in the ledger without a
+    # reported_critical field. It posts after the critical repeat floor passes.
     _text, s0 = step(BASE, None, 0, hourly=_whole_index_low(0, 6_000))
     _text, s1 = step(BASE, s0, 1, hourly=_whole_index_low(1, 2_000))
     _text, s2 = step(BASE, s1, 2, hourly=_whole_index_low(2, 2_000))

@@ -1,10 +1,8 @@
 ---
 # --- Master Kanban digest (no LLM in the fact path) --------------------------
-# What the board DID since this digest last ran: cards completed (with enough of
-# each worker's own summary to be useful), cards that failed, retried or exited
-# open, and cards still running past their own max_runtime. One report covering
-# every workload — the mechanism that lets a pile of duplicate per-workload crons
-# be retired.
+# Report board changes since the previous digest: completed cards with worker
+# summaries, failed or retried cards, cards returned to open, and cards past
+# max_runtime. One digest covers every workload.
 #
 # `--no-agent --script`, same contract as the Splunk digests: the script reads
 # kanban.db READ-ONLY and its stdout is delivered verbatim. That property is not
@@ -14,10 +12,8 @@
 # from hermes_agent_seeded_cron_names for the same reason: brain-fleet
 # reconciliation must not silence the digest that reports a wedged board.
 #
-# Hourly is the steady state (2026-09-02, Vikunja 1861). The 15-minute soak
-# cadence produced 96 ticks a day; on a quiet board that was 37 identical
-# stalled-board posts in three days, and on a busy one a work-log post every
-# quarter hour that nobody could keep up with. Real activity is never gated
+# Hourly cadence limits repeated stalled-board reports on quiet boards while
+# keeping active-board updates available on the next tick. Real activity is never gated
 # by the cadence — a completion posts on the next tick — so the hour bounds
 # how often a reader is interrupted, not how much they see. It is the only
 # place the interval is written: the script's no-state fallback window is
@@ -41,8 +37,8 @@ hermes_agent_kanban_digest_title: Kanban Board Digest
 hermes_agent_kanban_digest_channel: >-
   {{ hermes_agent_slack_hermes_all_channel
      | default(hermes_agent_digest_slack_channel, true) }}
-# Where the digest's "Failed / retried / left open" section goes. Empty disables
-# the split and leaves the failure lines inline, i.e. previous behaviour.
+# Where the digest's "Failed / retried / left open" section goes. An empty
+# value leaves those lines inline.
 hermes_agent_kanban_digest_issues_channel: "{{ hermes_agent_slack_issues_channel }}"
 # There is no quiet-run channel: unchanged board state is silent.
 hermes_agent_kanban_digest_noise_channel: "{{ hermes_agent_slack_noise_channel }}"
@@ -58,15 +54,10 @@ hermes_agent_kanban_digest_enabled: >-
 # invisible to every other health signal (kanban-digest.py.j2 for the logic).
 #
 # (a) Stalled board: ready cards waiting AND no run reached a terminal
-# outcome in the window (NOT "zero running" — a single run wedged forever at
-# a max_in_progress cap still shows running > 0 the whole time, and must
-# still alarm), sustained this many CONSECUTIVE digest ticks. A single tick
-# must never page: a legitimate run can span longer than one window, so this
-# needs enough ticks that a normal run would have finished by then, not just
-# one dispatcher cycle (kanban.dispatch_interval_seconds, config.yaml.j2,
-# 60s) landing between samples. 3 ticks at the current 15-minute soak cadence
-# is 45 minutes; retune together with hermes_agent_kanban_digest_interval_minutes
-# if that moves to its intended hourly steady state, or 3 ticks becomes 3 hours.
+# outcome in the window (not "zero running": a run at the max_in_progress cap
+# can remain running while ready cards wait). The condition must persist across
+# three ticks so one long-running task does not trigger an alarm. At the hourly
+# cadence, the threshold covers three hours.
 hermes_agent_kanban_digest_stall_ticks_threshold: 3
 # (b) Task-timeout rate: task_runs.outcome == 'timed_out' rows counted in the
 # SAME window RUNS_SQL already fetches (no new query) — alarms once this many
@@ -79,10 +70,8 @@ hermes_agent_kanban_digest_timeout_threshold: 3
 # pile-up, not routine churn.
 hermes_agent_kanban_digest_blocked_growth_threshold: 3
 
-# The Splunk monitor workloads are dispatched as Kanban cards now, not agentic
-# cron jobs (kanban migration, #83) — see hermes_agent_kanban_cards below, which
-# reuses the per-job name/schedule/prompt vars above. The old
-# hermes_agent_splunk_cron_jobs aggregate (seeded five agentic crons) is gone.
+# Splunk monitoring workloads use Kanban cards with the per-job configuration
+# values above. The direct cron table contains the recurring agentic jobs.
 
 # --- GitHub monitor: periodic read-only org-triage sweep -------------------
 # The poll-based counterpart to the Splunk fleet, using the role's scoped
@@ -93,30 +82,17 @@ hermes_agent_kanban_digest_blocked_growth_threshold: 3
 # on the shared serving tier). Gated in tasks on the short-lived GitHub identity
 # (can query) AND the Slack tokens (can deliver) — same shape as splunk.
 #
-# Hours 2,8,14,20 (2026-08 stagger pass), not the old bare `*/6` (0,6,12,18):
-# splunk-security and bot-pr-triage below are ALSO every-6-hours, and all
-# three used to share `*/6`'s default hour-0 phase — three agentic cards
-# starting within a 21-minute band (:22/:26/:43), four times a day, against a
-# serving tier that admits only 2 concurrent requests (measured ~152s median /
-# ~211s max per call; the router's 8x40s retry budget gives ~320s before a
-# caller gives up — three starts that close together can burn that budget on
-# each other). Each of the three now owns a distinct 6-hour phase — this one,
-# splunk-security's (unchanged, hour 0), and bot-pr-triage's (hours 4,10,16,22)
-# — so no two of them ever share an hour.
+# Runs at 02:26, 08:26, 14:26, and 20:26. This six-hour phase is staggered
+# from splunk-security and bot-pr-triage to distribute recurring starts.
 hermes_agent_github_monitor_enabled: true
 hermes_agent_github_monitor_cron_name: github-triage
 hermes_agent_github_monitor_cron_schedule: "26 2,8,14,20 * * *"
-# Delta discipline (2026-07-18): the same top-5 + counts were getting restated
-# in full every sweep even when the list hadn't moved. Memory carries the
-# last-posted list across runs (same reuse-what-exists pattern as the Splunk
-# jobs above) so an unchanged sweep costs one line instead of a full repost.
+# Memory carries the last-posted list across runs, so the digest reports top
+# items and counts only when the list changes without adding state storage.
 hermes_agent_github_monitor_cron_prompt_file: hermes-github-triage.md
 
-# The GitHub triage workload is a Kanban card now (kanban migration, #83) — see
-# hermes_agent_kanban_cards below. The old hermes_agent_github_cron_jobs aggregate
-# (one agentic cron) is gone; its name/schedule/prompt vars above are reused.
-
-# --- Bot PR triage: label + escalate, never merge ---------------------------
+# GitHub triage uses the Kanban card configuration above.
+# Its schedule and prompt values remain shared with the role defaults.
 # Reads CodeQL/Dependabot alerts, runs the deterministic gates, labels
 # auto-merge-deps, and escalates high/critical to Slack. On repos whose
 # `automerge` property is `manual` it also judges bot PR risk; the GitHub
@@ -124,9 +100,9 @@ hermes_agent_github_monitor_cron_prompt_file: hermes-github-triage.md
 # local `review-local` model. Reuses the github-issues skill (label write) plus
 # the read-only alerts token above. Hourly at :09: the cron pool's wall
 # timeout derives from the tightest job interval (tests/hermes_agent/
-# test_cron_pool_ceiling.py), so nothing runs more often than hourly. :09
-# avoids the other recurring phases in this file (:08 and :26). Body from the
-# v1 catalog (set_fact).
+# test_cron_pool_ceiling.py), so it runs no more often than hourly. :09
+# avoids the other recurring phases in this file (:08 and :26). The prompt
+# comes from the role's job catalog.
 hermes_agent_bot_pr_triage_enabled: true
 hermes_agent_bot_pr_triage_cron_name: bot-pr-triage
 hermes_agent_bot_pr_triage_cron_schedule: "9 * * * *"
@@ -149,12 +125,7 @@ hermes_agent_bot_pr_triage_cron_prompt_file: hermes-bot-pr-triage.md
 # this expensive. Minute 8 of every 4th hour keeps it clear of the */6 GitHub
 # sweeps and the Splunk fleet (tests/hermes_agent/test_cron_stagger.py).
 #
-# Hours 1,5,9,13,17,21 (2026-08 stagger pass), not the old bare `*/4`
-# (0,4,8,12,16,20): those are exactly the hours splunk-security, github-triage
-# and bot-pr-triage's `*/6` phases land on (see github-triage's comment
-# above for the full evidence), so the old phase stacked this job on top of
-# one of those three every single time it fired. Moving to the odd hours
-# clears all three */6 jobs' phases entirely.
+# The odd-hour phase keeps this review clear of the six-hour scan jobs.
 hermes_agent_github_maint_enabled: true
 hermes_agent_github_maint_cron_name: github-maint-review
 hermes_agent_github_maint_cron_schedule: "8 1,5,9,13,17,21 * * *"

@@ -1,5 +1,5 @@
 ---
-# --- Docs sync: RETIRED 2026-09-05, disabled here -------------------------
+# --- Documentation sync is managed by the publish workflow ----------------
 # Public documentation is produced by the docs publish workflow, which projects
 # the pages marked publishable in the private docs source, opens the pull
 # request as a dedicated publisher identity, and merges on the target branch's
@@ -7,25 +7,20 @@
 # deterministic transform, and the merge gate is the required checks — so this
 # routine has nothing left to do. The catalog prompt is retired to match.
 #
-# The card stays with `enabled: false` rather than being deleted, so the
-# reconcile pass removes the job from a guest that already converged with it
-# instead of leaving an orphan behind. Delete the card once every guest has
-# converged past this change.
+# Keeping the definition disabled lets reconcile remove an installed job while
+# preserving its schedule and prompt settings.
 hermes_agent_docs_sync_enabled: false
 hermes_agent_docs_sync_cron_name: docs-sync
 hermes_agent_docs_sync_cron_schedule: "13 8 * * 1"
 hermes_agent_docs_sync_cron_prompt_file: hermes-docs-sync.md
 
 # --- Repo scorecard: weekly weighted repo-health scoring, read-only ---------
-# Absorbed from the retired estate-briefing cloud routine (2026-08-06), which
-# ran on a substrate that has produced nothing since 2026-07-01. Only the
-# weekly scorecard survived the move: the daily-briefing half was already
-# duplicated by github-triage and the daily summary. Scores every non-archived
+# The weekly scorecard covers non-archived repositories. The daily briefing is
+# handled by github-triage and the daily summary. Scores every non-archived
 # repo 0-100 on seven weighted factors and reports week-over-week deltas.
 #
-# Delta state is a MEMORY key (repo-scorecard-last), not a state repo — the
-# routine's state-file path is exactly what broke, and memory is the store
-# every other Hermes job already uses. Monday 09:19 keeps it clear of
+# Delta state is a MEMORY key (repo-scorecard-last), which persists the prior
+# report between runs. Monday 09:19 keeps it clear of
 # docs-sync (Mon 08:13) so the two weekly jobs never start together.
 hermes_agent_repo_scorecard_enabled: true
 hermes_agent_repo_scorecard_cron_name: repo-scorecard
@@ -33,20 +28,16 @@ hermes_agent_repo_scorecard_cron_schedule: "19 9 * * 1"
 hermes_agent_repo_scorecard_cron_prompt_file: hermes-repo-scorecard.md
 
 # --- Secrets policy audit: issue-only credential scan -----------------------
-# Absorbed from the retired repo-audit cloud routine (2026-08-06). Only the
-# secrets-policy rule moved: it files an issue and never a pull request, which
-# is what makes it legal for an agent that must never make code commits. The
-# no-scripts and claude-md-staleness rules stayed behind — existing skills
-# already cover both, and the 3-rule daily rotation was a scheduling artifact.
+# This audit runs the secrets-policy rule. It files an issue and never a pull
+# request, so it makes no code commits. Existing skills cover the no-scripts
+# and claude-md-staleness rules.
 #
 # Gated on BOTH credentials for the same reason bot-pr-triage is: the alerts
 # token carries the contents:read needed to scan source, the short-lived GitHub
 # identity carries issue write. The prompt itself also refuses to run without the read token
 # rather than scanning nothing and reporting a clean estate. Daily 05:31 sits
 # clear of the */6 sweeps (:26, :43) and the hourly fabric status (:04).
-# Unchanged in the 2026-08 stagger pass — it was docs-study
-# (140-work-supply-cards-a.yml), only 12 minutes behind this one, that moved
-# to clear a full 45-minute gap; see that job's comment.
+# Daily 05:31 keeps the audit clear of six-hour sweeps and hourly fabric status.
 hermes_agent_secrets_audit_enabled: true
 hermes_agent_secrets_audit_cron_name: secrets-policy-audit
 hermes_agent_secrets_audit_cron_schedule: "31 5 * * *"

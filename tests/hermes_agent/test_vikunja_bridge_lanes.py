@@ -1,15 +1,12 @@
 """Contract checks for the Vikunja bridge's needs_triage and busy lanes.
 
-Split from test_vikunja_bridge.py to stay under the repo's per-file token
-budget — see _vikunja_bridge_shared.py for the loaded template/fixtures this
-shares with that file.
+Shared template and fixture loaders come from _vikunja_bridge_shared.py.
 
 Three properties worth pinning here:
 
 1. A task does not age silently in Blocked. Dwell time is tracked from first
    sighting and the task moves to Needs Triage once it crosses
-   blocked_triage_days — the mechanism behind a real incident where a batch
-   of aged blocked parent cards silently starved their ready children.
+   blocked_triage_days so aged blocked cards do not obscure ready work.
 2. A card that failed while the shared brain was saturated is not confused
    with a card that failed because the work was bad — it goes to Busy and is
    re-queued, never Blocked.

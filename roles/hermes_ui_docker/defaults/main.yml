@@ -1,17 +1,10 @@
 ---
-# hermes-ui: one LXC running Docker Compose services behind Traefik/Authelia —
-# hermes-workspace (outsourc-e/hermes-workspace, chat UI for the hermes_agent
-# gateway) and mission-control (builderz-labs/mission-control, an OpenClaw
-# operations dashboard; NOT wired to Hermes), plus an optional paperclip fleet
-# board (paperclipai/paperclip, also built locally from a pinned source tag —
-# off by default). Neither app talks to the other; they only share this guest
-# and its reverse-proxy front door.
+# This role configures a chat UI, an operations dashboard, and an optional
+# fleet board as independent services. Each service has its own image,
+# runtime settings, and access controls.
 
 # --- hermes-workspace --------------------------------------------------------
-# Published image (ghcr.io/outsourc-e/hermes-workspace) — pinned tag,
-# Renovate-trackable. Pin to the highest semver tag actually PUBLISHED to
-# ghcr.io (verified via the registry tag list — the v2.3.0 GitHub release tag
-# was never pushed as a Docker image tag; v2.1.3 is the newest that exists).
+# Use a pinned published image tag and keep updates version-controlled.
 hermes_ui_docker_workspace_image: "ghcr.io/outsourc-e/hermes-workspace:v2.1.3"
 hermes_ui_docker_workspace_service: hermes-workspace
 hermes_ui_docker_workspace_container_name: hermes-workspace
@@ -20,14 +13,13 @@ hermes_ui_docker_workspace_internal_port: 3000
 
 # hermes-workspace refuses a non-loopback bind without CLAUDE_PASSWORD, which
 # is the env var the compose template hands this value to.
-# bao-first (apps/hermes-ui), env fallback for molecule/local runs.
+# The password comes from the configured secret source. The explicit
+# role parameter supports local validation.
 hermes_ui_docker_workspace_password: >-
   {{ bao_apps_secrets.hermes_ui_workspace_password
      | mandatory('hermes_ui_workspace_password was not supplied to this role') }}
 
-# Reaches the hermes_agent gateway (job API) and dashboard, both Traefik-fronted
-# (see ansible-proxmox-ai's sibling terraform-proxmox repo, constants.tf:
-# hermes_api -> https://hermes-api.<sub>, hermes_dashboard -> https://hermes.<sub>).
+# Use the configured agent API and dashboard URLs.
 hermes_ui_docker_workspace_hermes_api_url: >-
   https://hermes-api.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
   or undef('PROXMOX_SUBDOMAIN required (Doppler)') }}
@@ -43,25 +35,19 @@ hermes_ui_docker_workspace_hermes_api_token: >-
      | default(lookup('env', 'HERMES_UI_HERMES_API_TOKEN'), true) }}
 
 # --- mission-control ----------------------------------------------------------
-# Upstream publishes ghcr.io/builderz-labs/mission-control, but its
-# NEXT_PUBLIC_GATEWAY_* values are baked into the client bundle at image BUILD
-# time and the published image is built with NEXT_PUBLIC_GATEWAY_OPTIONAL
-# unset (gateway required). This deployment runs mission-control WITHOUT an
-# OpenClaw gateway, so the image is rebuilt locally from a pinned source tag
-# with NEXT_PUBLIC_GATEWAY_OPTIONAL=true baked in — same build-from-source
-# pattern as roles/langgraph_docker's agent-chat-ui build.
+# Build from pinned source because this deployment requires optional
+# gateway support in the client bundle.
 hermes_ui_docker_mission_control_repo: "https://github.com/builderz-labs/mission-control.git"
 hermes_ui_docker_mission_control_ref: "v2.3.0"
 hermes_ui_docker_mission_control_service: mission-control
 hermes_ui_docker_mission_control_container_name: mission-control
 hermes_ui_docker_mission_control_internal_port: 3000
 
-# mission-control has no reachable OpenClaw gateway on this deployment.
+# No agent gateway endpoint is configured for this app.
 hermes_ui_docker_mission_control_gateway_optional: "true"
 
-# Auth: seeded from env at container start (see .env.example AUTH_USER/
-# AUTH_PASS), NOT baked at build time. bao-first (apps/hermes-ui), env
-# fallback for molecule/local runs.
+# Authentication values load from the protected environment at container
+# start and are not included in the image.
 hermes_ui_docker_mission_control_auth_user: >-
   {{ bao_apps_secrets.hermes_ui_mission_control_auth_user
      | mandatory('hermes_ui_mission_control_auth_user was not supplied to this role') }}
@@ -69,17 +55,13 @@ hermes_ui_docker_mission_control_auth_pass: >-
   {{ bao_apps_secrets.hermes_ui_mission_control_auth_pass
      | mandatory('hermes_ui_mission_control_auth_pass was not supplied to this role') }}
 
-# Hosts the Traefik ingress presents this app as — mission-control fails
-# closed (403) on any Host header not in this allowlist.
+# Reject requests whose Host header is not in this allowlist.
 hermes_ui_docker_mission_control_allowed_hosts: >-
   mission-control.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
   or undef('PROXMOX_SUBDOMAIN required (Doppler)') }},localhost,127.0.0.1
 
 # --- paperclip (fleet board) ---------------------------------------------------
-# paperclipai/paperclip — fleet board. Like mission-control it is built
-# locally from a pinned source tag (no suitable registry image is documented
-# for this deployment). Off by default; when the switch is on the service
-# renders beside hermes-workspace and mission-control.
+# Build the optional fleet board from a pinned source tag when enabled.
 hermes_ui_docker_paperclip_enabled: false
 hermes_ui_docker_paperclip_agents_enabled: false
 hermes_ui_docker_paperclip_sign_up_open: false

@@ -1,16 +1,14 @@
 ---
-# Reconcile ONE `--no-agent --script` enqueuer cron (kanban migration, #83).
+# Reconcile ONE `--no-agent --script` enqueuer cron.
 # Mirrors reconcile_cron_job.yml's create-if-absent + checksum-marker idempotency,
 # but for a script-only job: no prompt/agent/model, the positional carries the
 # script's argument (the workload selector), and a changed marker triggers a
 # remove+recreate (the CLI's `cron edit` flag set for script jobs is not relied
 # on — recreate re-pins schedule/selector/script deterministically).
 #
-# item fields: name, schedule, enabled, script, deliver. Every call site (the
-# script-fed Splunk/kanban digests, native-cron reframe) passes these
-# explicitly — there is no longer a Kanban-card-derived {job} shape or a
-# shared default script, both retired with the per-card enqueuer.
-#
+# Each caller supplies name, schedule, enabled, script, and deliver.
+# Script-only jobs do not use prompt, agent, or model fields.
+
 # A job is ACTIVE iff its capability gate (item.enabled) is true. A
 # disabled job is SKIPPED entirely here — no create, no remove — so a
 # converge leaves whatever state the operator last set it to
@@ -111,9 +109,8 @@
     - hermes_agent_id not in hermes_agent_job_identities
     - item.name in (hermes_agent_enqueuer_cron_list.stdout | default(''))
 
-# 'workdir' is IN the checksum (see hermes_agent_direct_checksum in
-# reconcile_direct_cron_plan.yml for why), so a guest converged before
-# --workdir was added has its existing job removed and re-created below.
+# 'workdir' is part of the checksum (see hermes_agent_direct_checksum in
+# reconcile_direct_cron_plan.yml) so a changed workdir recreates the job.
 - name: "Enqueuer cron | Calculate desired state for {{ hermes_agent_enqueuer_name }}"
   ansible.builtin.set_fact:
     hermes_agent_enqueuer_checksum: >-

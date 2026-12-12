@@ -96,23 +96,13 @@
   notify: Restart hermes-gateway
   when: hermes_agent_otel_endpoint | length > 0
 
-# The `web` toolset (web_search/web_extract) resolves its backend through a
-# key/package cascade and, with nothing installed, lands on its hardcoded
-# firecrawl default with no API key — verified live 2026-07-31 by running the
-# detection in the deployed venv: `search_backend: firecrawl, available:
-# False`. Every card that said "using the web toolset" was written against a
-# capability that never worked here. ddgs (keyless DuckDuckGo, search-only) is
-# the one upstream-bundled backend that needs no credential and no service; it
-# is an optional dep the base install omits, so install it the same way as the
-# Slack extra. ddgs remains SEARCH-only; that has not changed.
+# The web toolset resolves search and extraction backends through its
+# configuration and installed packages. Install ddgs for credential-free
+# search; it does not provide extraction.
 #
-# Extraction is no longer missing. The follow-up named here — self-hosted
-# Firecrawl reached via FIRECRAWL_API_URL — is deployed, so web_extract has a
-# real backend and the curl-the-page workaround the cards used is retired. See
-# tasks/browser.yml for the browser half and defaults/main/75-browser.yml for
-# both. Do not restore the old cascade: an unpinned backend still drifts to the
-# keyless firecrawl SaaS default, which is a different service from ours and
-# fails every call.
+# Extraction uses the configured Firecrawl API. Browser support is configured
+# in tasks/browser.yml and defaults/main/75-browser.yml. Keep the backend
+# explicit so an unconfigured default cannot silently change the provider.
 - name: Install the keyless ddgs web-search backend into the Hermes venv
   ansible.builtin.command:
     cmd: >-
@@ -150,14 +140,14 @@
       {{ (getent_passwd | default({})).get(
         hermes_agent_user, ['', 0, ''])[1] }}
 
-# Upstream's restart-safe cron worker dispatch (v2026.9.11+) launches each due
-# job in a transient `systemd-run --user --scope` so the worker survives a
+# Restart-safe cron worker dispatch launches each due job in a transient
+# `systemd-run --user --scope` so the worker survives a
 # gateway restart — that requires a reachable user D-Bus session
 # (/run/user/<uid>/bus), which a plain `system: true` user never gets: nothing
 # starts `user@<uid>.service` for it. Upstream's own guidance for exactly this
 # symptom ("cannot create restart-safe systemd scope ... no reachable user
-# D-Bus session") is `loginctl enable-linger <user>` (see
-# NousResearch/hermes-agent#110628) — linger starts and holds `user@<uid>.service`
+# D-Bus session") is `loginctl enable-linger <user>` — linger starts and holds
+# `user@<uid>.service`
 # from boot, independent of any login, which is what the scope creation needs.
 # `enable-linger` is idempotent and file-marker-based
 # (/var/lib/systemd/linger/<user>), so this is safe to run every converge.

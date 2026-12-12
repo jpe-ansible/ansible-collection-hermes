@@ -117,10 +117,8 @@
     - not (hermes_agent_vikunja_bridge_enabled | bool)
     - hermes_agent_vikunja_bridge_unit.stat.exists | default(false)
 
-# Remove the hand-placed orphan scripts under /var/lib/hermes/scripts/ (a dir
-# separate from the managed .hermes/scripts/): the old zammad-auto-close.py
-# carried a CLEARTEXT Zammad API token, and issue_tracker.py is an unused,
-# unmanaged SQLite tool.
+# Remove unmanaged scripts from the separate scripts directory. The managed
+# .hermes/scripts directory remains under the role.
 - name: Remove hand-placed orphan scripts (cleartext-token auto-close + unused tracker)
   ansible.builtin.file:
     path: "{{ hermes_agent_home }}/scripts/{{ item }}"

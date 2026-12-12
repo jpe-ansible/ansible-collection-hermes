@@ -61,9 +61,8 @@ def ledger_keys(state):
     accessor rather than off the raw record shape.
 
     The ledger stores {"k": key, "t": text} records so the heartbeat can restate
-    what is still holding instead of only counting it. Assertions that reached
-    into ["ledger"]["keys"] directly were pinning that layout, not the contract,
-    and broke the moment text was added alongside the key."""
+    what is still holding instead of only counting it. Tests use this accessor
+    to check the ledger contract without depending on its storage layout."""
     return DIGEST.load_ledger(state, None)
 
 

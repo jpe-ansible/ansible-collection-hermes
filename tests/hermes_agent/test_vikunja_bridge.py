@@ -108,14 +108,10 @@ def test_intake_gates_exclude_everything_not_explicitly_offered():
 
 
 def test_bucket_moves_use_the_dedicated_route_with_post():
-    """Two live-verified facts (2026-07-26), each a silent failure if broken.
+    """Move tasks through the bucket route using its POST contract.
 
-    ROUTE: Vikunja does not move a task between buckets on a task update — it
-    only auto-moves on a `done` flip. Sending bucket_id in an update succeeds
-    and moves nothing, freezing the board while every comment still lands.
-
-    METHOD: PUT on this route returns 405 on the running instance, despite
-    upstream's client docs saying PUT. POST is what actually works.
+    A task update does not move a card between buckets; bucket movement uses
+    the dedicated route and includes the task id in the request body.
     """
     assert "/views/{view}/buckets/{bucket}/tasks" in TEMPLATE, (
         "the bucket move must go through the dedicated bucket-tasks route")
@@ -130,14 +126,10 @@ def test_bucket_moves_use_the_dedicated_route_with_post():
 
 
 def test_tasks_are_read_from_the_view_tasks_route_not_the_buckets_route():
-    """Live-verified 2026-07-26: `/views/{v}/buckets` returns buckets carrying
-    only a `count` — no `tasks` key at all — while `/views/{v}/tasks` returns
-    the buckets WITH their tasks.
+    """Read view tasks from the route that returns each bucket's task list.
 
-    Reading tasks from `/buckets` therefore yields an empty list for every
-    bucket, forever, with a 200 and nothing in any log. The daemon would run
-    flawlessly and never pick up a single task — the easiest way to silently
-    break the whole bridge, so it is pinned.
+    The bucket summary route carries counts; intake reads the task-bearing view
+    route so it can identify actionable cards.
     """
     fetch = TEMPLATE.split("def view_buckets")[1].split("\ndef ")[0]
     code = fetch.split('"""')[-1]

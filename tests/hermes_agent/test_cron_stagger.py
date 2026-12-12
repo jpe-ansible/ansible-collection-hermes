@@ -1,22 +1,9 @@
 """Two agentic cards must not be scheduled to start in the same minute.
 
-The serving tier admits exactly ONE in-flight request per model
-(``--decode-concurrency 1 --prompt-concurrency 1``) and rejects everything else
-with an instant 429. The router absorbs those, but its tolerance is finite
-(``rate_limit_retries`` x ``retry_after_seconds``), so simultaneous starts spend
-that budget on each other instead of on a genuinely busy slot.
+Staggering prevents agentic cards from starting in the same minute and competing
+for the configured request capacity.
 
-Measured on the serving host 2026-08-05: prompts of up to 59,418 tokens holding
-the slot for one to two minutes, and eleven 429s inside three minutes.
-
-Before this guard, minute :00 carried FOUR cards — including the only hourly
-one, colliding with the ``*/15`` board digest 15 times a day — and a news
-schedule added earlier the same day landed on :13 on top of anomaly-hunt without
-anything noticing.
-
-What this does NOT claim: staggering fixes contention. Cards here carry
-``max_runtime`` of 25-45 minutes, so a long run still spans later starts. This
-only stops the avoidable, free collisions.
+Staggering reduces synchronized starts but does not eliminate contention.
 
 Runs bare (``python3 tests/hermes_agent/test_cron_stagger.py``) or under pytest.
 """
@@ -69,10 +56,8 @@ def _expand_field(field: str, span: int) -> set[int]:
 def _minutes(expr: str) -> set[int]:
     """Minute-of-day (hour*60 + minute) values a 5-field cron expression fires
     on. Hour-aware: two daily cards sharing a `:00`/`:13`/... minute field on
-    DIFFERENT hours (e.g. 0 2 * * * vs 0 12 * * *) do not actually start
-    together — matching on the minute field alone was the false-positive this
-    produced once every converted card became live (they used to be excluded
-    via hermes_agent_kanban_paused_jobs, a list this reframe removed)."""
+    different hours do not start together, so compare the full minute-of-day
+    set rather than the minute field alone."""
     minute_field, hour_field = expr.split()[0], expr.split()[1]
     minutes = _expand_field(minute_field, 60)
     hours = _expand_field(hour_field, 24)
@@ -86,23 +71,14 @@ def _agentic_jobs() -> dict[str, str]:
     than reconstructed by matching two independently-derived, independently
     named lookups (a `*_cron_name`-shaped regex against the job list, a
     `*_cron_schedule`/`*_schedule`-suffixed variable scan against every
-    default). That two-lookup shape is exactly what let a job through
-    unchecked: a literal `name:`/`schedule:` pair (the
+    default). The direct lookup includes a literal `name:`/`schedule:` pair
+    (the
     `assistant-*` jobs in `41-*`, and `review`, whose name is
-    `hermes_agent_kanban_reviewer_job` — no `_cron_name` suffix) never
-    matched either lookup's naming convention, so it silently sat outside
-    both dicts and this test never saw it. It is how the collision between
-    `assistant-daily-brief` and `daily-summary` (both `0 12 * * *` before
-    the 2026-08 stagger pass) went unnoticed. Resolving each entry's own
-    fields sidesteps the naming-convention guesswork entirely: literal or
-    templated, every job renders through the same path.
+    `hermes_agent_kanban_reviewer_job` — no `_cron_name` suffix). Literal and
+    templated fields use the same rendering path.
 
-    Script-fed crons are excluded: they call APIs, not the brain. Native-cron
-    reframe (18/18): every former board card, including docs-sync, is now a
-    hermes_agent_direct_cron_jobs entry — the gateway runs the prompt directly.
-    hermes_agent_kanban_cards no longer exists. The retired ``-v2`` entries
-    (``enabled: false`` literal, never reconciled) are excluded — there is no
-    longer a separate paused-jobs list to check against.
+    Script-fed crons call APIs directly. Disabled legacy entries are excluded
+    because reconciliation does not install them.
     """
     jobs: dict[str, str] = {}
     for entry in DEFAULTS["hermes_agent_direct_cron_jobs"]:

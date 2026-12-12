@@ -24,7 +24,7 @@ hermes_agent_firecrawl_py_version: "4.59.0"
 # Hermes browser_exec and the Browser Use CLI both use the apt-managed browser.
 hermes_agent_chromium_executable: /usr/bin/chromium
 
-# Chromium's sandbox needs user namespaces an unprivileged LXC does not grant.
+# Chromium's sandbox needs user namespaces that restricted containers may not grant.
 # The container is the security boundary for this browser process.
 hermes_agent_browser_args:
   - --no-sandbox

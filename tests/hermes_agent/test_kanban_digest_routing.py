@@ -1,18 +1,8 @@
-"""Self-check for the master Kanban digest: worker failures route away from
-the work log.
+"""Check that worker failures route away from the Kanban work log.
 
-Split from test_kanban_digest.py to stay under the token budget — see
-_kanban_digest_shared.py for the loaded template/board fixtures,
-test_kanban_digest_completion.py for the completion/retry/overrun/degraded-
-state contracts, and test_kanban_digest_heartbeat.py for the heartbeat/
-interval contracts this leaves behind.
-
-These lines are always Hermes' own workers dying (turn-budget exhaustion,
-judge timeouts, max_runtime overruns), never board activity. Over a 13-day
-audit they were the single largest category in the work channel.
-
-Runs bare (`python3 tests/hermes_agent/test_kanban_digest_routing.py`) or
-under pytest. Plain asserts, no fixtures, no framework.
+Shared test fixtures supply the rendered digest and board data. The digest
+routes worker failures separately because they describe runtime health rather
+than board activity.
 """
 from _kanban_digest_shared import DIGEST, NOW, digest, digest_split
 
