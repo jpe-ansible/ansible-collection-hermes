@@ -55,7 +55,7 @@ def test_an_unchanged_store_prints_nothing(capsys) -> None:
     re-printed on a later tick that observes the same store.
     """
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=5)]
-    _, _, state, _ = run(jobs)
+    state = run(jobs)[2]
     cron_run_lines(capsys)  # discard the first tick, which reports the observed run
     run(jobs, state)
     assert cron_run_lines(capsys) == []
@@ -67,7 +67,7 @@ def test_a_restart_with_the_memory_file_prints_nothing_new(capsys) -> None:
     replays nothing the previous process already reported.
     """
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=5)]
-    _, _, state, _ = run(jobs)
+    state = run(jobs)[2]
     cron_run_lines(capsys)  # discard the first tick
     WD.save_state(state)
     restarted = WD.load_state()
@@ -80,7 +80,7 @@ def test_a_run_landing_during_a_missed_tick_is_counted_once(capsys) -> None:
     missed still prints exactly once — not skipped, not doubled.
     """
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=5)]
-    _, _, state, _ = run(jobs)
+    state = run(jobs)[2]
     assert cron_run_lines(capsys), "premise: the baseline run was reported"
     later = [job("digest", cadence_min=15, last_ok_ago_min=-10)]
     run(later, state, now=NOW + 20 * MINUTE)  # a cadence and a half passed unobserved

@@ -138,7 +138,9 @@ def test_stall_alarm_with_a_readable_cap_states_the_fact_not_a_spawn_failure():
     warning blamed venv/PATH/credentials when the real cause was a configured
     max_in_progress=1 cap. This alarm must never make that same leap."""
     board = {"ready": 3, "running": 0}
-    _, line = DIGEST.stall_alarm(board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=1)
+    line = DIGEST.stall_alarm(
+        board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=1
+    )[1]
     assert "in_progress 0/1 (cap)" in line
     for misleading in ("spawn fail", "check profile health", "venv", "credentials", "PATH"):
         assert misleading.lower() not in line.lower(), f"must not imply {misleading!r}"
@@ -147,13 +149,17 @@ def test_stall_alarm_with_a_readable_cap_states_the_fact_not_a_spawn_failure():
 def test_stall_alarm_readable_cap_reports_the_actual_running_count_not_zero():
     """The real incident's shape: running=1 at cap=1, nothing finishing."""
     board = {"ready": 17, "running": 1}
-    _, line = DIGEST.stall_alarm(board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=1)
+    line = DIGEST.stall_alarm(
+        board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=1
+    )[1]
     assert "in_progress 1/1 (cap)" in line
 
 
 def test_stall_alarm_with_an_unreadable_cap_names_the_live_possibilities():
     board = {"ready": 3, "running": 0}
-    _, line = DIGEST.stall_alarm(board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=None)
+    line = DIGEST.stall_alarm(
+        board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=None
+    )[1]
     assert "undetermined" in line
     assert "max_in_progress" in line and "spawn failure" in line, \
         "an unreadable cap must name live possibilities, not assert one"
@@ -165,21 +171,24 @@ def test_stall_alarm_reports_the_oldest_running_occupants_age():
     fmt_dur() — no new query, no new formatting."""
     board = {"ready": 17, "running": 1}
     running_rows = [{"run_started": NOW - 5400}]  # 1.5h ago
-    _, line = DIGEST.stall_alarm(board, NO_RUNS, running_rows, NOW, 2, threshold=3, max_in_progress=1)
+    line = DIGEST.stall_alarm(
+        board, NO_RUNS, running_rows, NOW, 2, threshold=3, max_in_progress=1
+    )[1]
     assert "oldest running 1.5h" in line
 
 
 def test_stall_alarm_omits_the_age_note_when_no_running_rows_are_available():
     board = {"ready": 5, "running": 0}
-    _, line = DIGEST.stall_alarm(board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=1)
+    line = DIGEST.stall_alarm(
+        board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=1
+    )[1]
     assert "oldest running" not in line
 
 
-
-
 def test_stall_alarm_still_fires_without_the_rows():
-    _, line = DIGEST.stall_alarm({"ready": 2, "running": 0}, NO_RUNS, NO_RUNNING,
-                                 NOW, 2, 3, 1)
+    line = DIGEST.stall_alarm(
+        {"ready": 2, "running": 0}, NO_RUNS, NO_RUNNING, NOW, 2, 3, 1
+    )[1]
     assert line and "non-profile" not in line
 
 
@@ -228,7 +237,7 @@ def test_blocked_growth_alarm_does_not_fire_on_a_shrinking_count():
 def test_blocked_growth_alarm_always_returns_the_current_count_as_the_new_baseline():
     """The caller persists this every tick regardless of whether the alarm
     fired — otherwise the baseline itself would drift."""
-    count, _ = DIGEST.blocked_growth_alarm({}, prior_blocked=5, threshold=3)
+    count = DIGEST.blocked_growth_alarm({}, prior_blocked=5, threshold=3)[0]
     assert count == 0, "an absent 'blocked' bucket means zero blocked cards, not unknown"
 
 
@@ -300,8 +309,9 @@ def test_no_alarms_means_no_issues_block_added():
     import datetime as dt
 
     now = dt.datetime.now(dt.timezone.utc)
-    _, issues, _ = DIGEST.build_digest(
-        [], [], {}, now, now.timestamp() - 900, "", due=True, extra_issue_lines=[])
+    issues = DIGEST.build_digest(
+        [], [], {}, now, now.timestamp() - 900, "", due=True, extra_issue_lines=[]
+    )[1]
     assert issues == ""
 
 

@@ -164,6 +164,8 @@ def settle(jobs, now=NOW, profiles=None, paused=None):
     every later tick — which is how a quiet-direction test passes against a
     guard that is screaming. (An always-stale mutation did exactly that.)
     """
-    stale, _, state, _ = run(jobs, now=now, profiles=profiles, paused=paused)
+    result = run(jobs, now=now, profiles=profiles, paused=paused)
+    stale = result[0]
+    state = result[2]
     assert stale == [], f"baseline tick was not quiet: {stale}"
     return state

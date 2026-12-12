@@ -23,7 +23,7 @@ def test_backup_outcome_check_runs_once_after_10_utc_per_day():
 
 
 def test_backup_outcomes_post_name_and_count_then_stay_silent_until_cleared():
-    _, state = step(BASE, None, 0)
+    state = step(BASE, None, 0)[1]
     when = at(10)
 
     def clean_rows(moment):
@@ -49,7 +49,9 @@ def test_backup_outcomes_post_name_and_count_then_stay_silent_until_cleared():
     assert cleared == DIGEST.SILENT
     assert "backup-outcome:HomelabAlert - backup PBS outcome" not in state["reported_findings"]
 
-    new_finding, _ = DIGEST.build_digest(clean_rows(at(10, day=26)), at(10, day=26), state, outcome)
+    new_finding = DIGEST.build_digest(
+        clean_rows(at(10, day=26)), at(10, day=26), state, outcome
+    )[0]
     assert "HomelabAlert - backup PBS outcome" in new_finding
 
 

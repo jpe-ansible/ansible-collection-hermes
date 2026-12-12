@@ -11,7 +11,7 @@ import tempfile
 import types
 from pathlib import Path
 
-from _role_files import role_defaults, role_tasks_text
+from _role_files import role_tasks_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE = REPO_ROOT / "roles/hermes_agent"

@@ -64,7 +64,7 @@ class InnovationLogAppendTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "innovation-log.md"
             record = b"2026-10-04|writer-a|fp-a"
-            for _ in range(2):
+            for _append_attempt in range(2):
                 subprocess.run(
                     [sys.executable, str(HELPER), str(path)],
                     input=record + b"\n",

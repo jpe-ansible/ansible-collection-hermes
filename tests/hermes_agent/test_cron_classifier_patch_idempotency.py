@@ -76,7 +76,7 @@ def test_classifier_patch_is_idempotent_with_the_real_replace_module(tmp_path):
         assert match is not None, output
         return int(match.group(1)), output
 
-    first_changed, _ = run()
+    first_changed, _first_output = run()
     first_contents = source.read_bytes()
     second_changed, second_output = run()
     second_contents = source.read_bytes()

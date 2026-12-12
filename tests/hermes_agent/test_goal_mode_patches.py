@@ -14,7 +14,6 @@ from conftest import (
     _replace_task,
     _patched_create_task,
     _patched_goal_loop,
-    _task,
     _task_db,
     PATCHED_JUDGE_CALL_SOURCE,
     PATCHED_JUDGE_AVAILABLE_SOURCE,
@@ -52,9 +51,10 @@ def test_goal_judge_availability_probe_logs_both_declines() -> None:
         "L", (), {"warning": lambda self, *a, **k: warnings.append(a)}
     )()
 
-    namespace["get_text_auxiliary_client"] = lambda task: (_ for _ in ()).throw(
-        RuntimeError("no config")
-    )
+    def unavailable_auxiliary_client(_task: Any) -> None:
+        raise RuntimeError("no config")
+
+    namespace["get_text_auxiliary_client"] = unavailable_auxiliary_client
     namespace["__builtins__"] = __builtins__
     assert namespace["_goal_judge_available"]() is False
     assert len(warnings) == 1

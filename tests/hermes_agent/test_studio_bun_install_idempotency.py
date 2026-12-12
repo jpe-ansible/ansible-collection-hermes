@@ -99,14 +99,21 @@ def test_studio_install_runs_only_when_the_pin_differs(
                 "expected_changed": expected_changed,
                 "handler_marker": str(tmp_path / "restart-notified"),
             },
-            "tasks": [*selected,
-                      {"ansible.builtin.meta": "flush_handlers"},
-                      {"ansible.builtin.stat": {"path": "{{ handler_marker }}"},
-                       "register": "handler_status"},
-                      {"ansible.builtin.assert": {"that": [
-                          "(hermes_agent_studio_install.changed | default(false)) == expected_changed",
-                          "handler_status.stat.exists == expected_changed",
-                      ]}},
+            "tasks": [
+                *selected,
+                {"ansible.builtin.meta": "flush_handlers"},
+                {
+                    "ansible.builtin.stat": {"path": "{{ handler_marker }}"},
+                    "register": "handler_status",
+                },
+                {
+                    "ansible.builtin.assert": {
+                        "that": [
+                            "(hermes_agent_studio_install.changed | default(false)) == expected_changed",
+                            "handler_status.stat.exists == expected_changed",
+                        ]
+                    }
+                },
             ],
             "handlers": [{"name": "Restart hermes-studio", "ansible.builtin.copy": {
                 "content": "restarted", "dest": "{{ handler_marker }}"
@@ -120,6 +127,7 @@ def test_studio_install_runs_only_when_the_pin_differs(
     result = subprocess.run(
         [shutil.which("ansible-playbook"), str(playbook), "-i", str(inventory)],
         cwd=ROOT, env=env, capture_output=True, text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     calls = (root / "bun-calls.txt").read_text().splitlines() if (root / "bun-calls.txt").exists() else []

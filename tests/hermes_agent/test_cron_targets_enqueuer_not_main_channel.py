@@ -44,7 +44,9 @@ def test_a_bare_channel_id_in_an_enqueuer_target_fails():
 
 
 def test_an_enqueuer_failure_names_the_job_and_the_rejected_entry():
-    message, _ = _enqueuer(_enqueuer_job(deliver="slack:C0EXAMPLEALL:1700.1"), owners=OWNED)
+    message, _context = _enqueuer(
+        _enqueuer_job(deliver="slack:C0EXAMPLEALL:1700.1"), owners=OWNED
+    )
     assert message is not None
     assert "splunk-status-digest" in message and "slack:C0EXAMPLEALL:1700.1" in message
 
@@ -92,6 +94,9 @@ def test_a_hermes_private_splunk_job_on_its_own_channel_passes(name):
 
 
 def test_the_refusal_for_a_hermes_private_splunk_job_names_the_splunk_channel_setting():
-    message, _ = _enqueuer(_enqueuer_job(deliver=f"slack:{MAIN}"), identity="hermes-private",
-                           owners=HERMES_PRIVATE)
+    message, _context = _enqueuer(
+        _enqueuer_job(deliver=f"slack:{MAIN}"),
+        identity="hermes-private",
+        owners=HERMES_PRIVATE,
+    )
     assert "SLACK_HERMES_PRIVATE_SPLUNK_CHANNEL" in message

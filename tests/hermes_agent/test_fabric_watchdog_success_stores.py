@@ -33,7 +33,7 @@ def test_a_stale_job_in_a_non_default_profile_fires() -> None:
     """
     healthy = [job("audit", cadence_min=15, last_ok_ago_min=5)]
     state = settle([], profiles={"homelab-admin": healthy})
-    stale, _, _, _ = run([], state, now=NOW + 175 * MINUTE, profiles={"homelab-admin": healthy})
+    stale = run([], state, now=NOW + 175 * MINUTE, profiles={"homelab-admin": healthy})[0]
     assert len(stale) == 1 and stale[0].startswith("homelab-admin/audit "), (
         "a stalled job outside the default root must page, and the message must "
         "name its profile or nobody can act on it"
@@ -50,7 +50,7 @@ def test_same_named_jobs_in_two_profiles_do_not_collide() -> None:
         "splunk-admin": [job("digest", cadence_min=15, last_ok_ago_min=1)],
     }
     state = settle([], profiles=both_healthy)
-    stale, _, _, _ = run(
+    stale = run(
         [],
         state,
         now=NOW + 200 * MINUTE,
@@ -60,7 +60,7 @@ def test_same_named_jobs_in_two_profiles_do_not_collide() -> None:
             # Not since the baseline tick.
             "splunk-admin": [job("digest", cadence_min=15, last_ok_ago_min=1)],
         },
-    )
+    )[0]
     assert len(stale) == 1, f"exactly the stalled profile's job pages: {stale}"
     assert stale[0].startswith("splunk-admin/digest "), f"the wrong profile paged: {stale}"
 
@@ -95,7 +95,7 @@ def test_healthy_jobs_across_every_store_stay_quiet() -> None:
     }
     default = [job("digest", cadence_min=15, last_ok_ago_min=5)]
     state = settle(default, profiles=profiles)
-    stale, recovered, _, _ = run(default, state, profiles=profiles)
+    stale, recovered = run(default, state, profiles=profiles)[:2]
     assert stale == [] and recovered == []
 
 
@@ -111,7 +111,7 @@ def test_healthy_jobs_across_every_store_stay_quiet() -> None:
 def test_a_stalled_job_in_a_stopped_store_reports_paused_instead_of_paging(capsys) -> None:
     healthy = [job("digest", cadence_min=15, last_ok_ago_min=5)]
     state = settle(healthy)
-    stale, _, _, _ = run(healthy, state, now=NOW + 175 * MINUTE, paused=["default"])
+    stale = run(healthy, state, now=NOW + 175 * MINUTE, paused=["default"])[0]
     assert stale == [], "a store that deliberately stopped explains its own silence"
     assert any("PAUSED" in line for line in log_lines(capsys)), (
         "suppression must still be a logged decision, not a silent skip"
@@ -126,7 +126,7 @@ def test_an_empty_stop_sentinel_still_counts_as_stopped() -> None:
     run([])
     (TMP / "ESTOP").write_text("")
     try:
-        assert [paused for _, paused, _ in WD.load_stores()] == [True]
+        assert [store[1] for store in WD.load_stores()] == [True]
     finally:
         (TMP / "ESTOP").unlink()
 
@@ -134,13 +134,13 @@ def test_an_empty_stop_sentinel_still_counts_as_stopped() -> None:
 def test_stopping_one_store_does_not_silence_another() -> None:
     stale_job = [job("audit", cadence_min=15, last_ok_ago_min=5)]
     state = settle(stale_job, profiles={"homelab-admin": stale_job})
-    stale, _, _, _ = run(
+    stale = run(
         stale_job,
         state,
         now=NOW + 175 * MINUTE,
         profiles={"homelab-admin": stale_job},
         paused=["default"],
-    )
+    )[0]
     assert len(stale) == 1 and stale[0].startswith("homelab-admin/audit "), (
         f"only the stopped store is suppressed: {stale}"
     )
@@ -153,8 +153,8 @@ def test_a_job_already_stale_before_the_pause_pages_as_soon_as_it_lifts() -> Non
     """
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=1)]
     state = settle(jobs)
-    _, _, state, _ = run(jobs, state, now=NOW + 200 * MINUTE, paused=["default"])
-    stale, _, _, _ = run(jobs, state, now=NOW + 210 * MINUTE)
+    state = run(jobs, state, now=NOW + 200 * MINUTE, paused=["default"])[2]
+    stale = run(jobs, state, now=NOW + 210 * MINUTE)[0]
     assert len(stale) == 1, "200m of pre-pause silence does not stop being silence"
 
 
@@ -165,8 +165,8 @@ def test_a_healthy_job_is_not_charged_for_the_time_the_store_was_stopped() -> No
     """
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=1)]
     state = settle(jobs)
-    _, _, state, _ = run(jobs, state, now=NOW + 5 * MINUTE, paused=["default"])
-    stale, _, _, _ = run(jobs, state, now=NOW + 50 * MINUTE)
+    state = run(jobs, state, now=NOW + 5 * MINUTE, paused=["default"])[2]
+    stale = run(jobs, state, now=NOW + 50 * MINUTE)[0]
     assert stale == [], "51m of wall clock minus 45m stopped is not a stall"
 
 
@@ -183,11 +183,13 @@ def test_repeated_pause_cycles_cannot_mask_a_job_that_has_stopped_succeeding() -
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=1)]
     state = settle(jobs)
     for start, end in ((10, 20), (50, 60)):
-        stale, _, state, _ = run(jobs, state, now=NOW + start * MINUTE, paused=["default"])
+        result = run(jobs, state, now=NOW + start * MINUTE, paused=["default"])
+        stale, state = result[0], result[2]
         assert stale == [], f"stopped at {start}m must be quiet"
-        stale, _, state, _ = run(jobs, state, now=NOW + end * MINUTE)
+        result = run(jobs, state, now=NOW + end * MINUTE)
+        stale, state = result[0], result[2]
         assert stale == [], f"resumed at {end}m is still inside the threshold"
-    stale, _, _, _ = run(jobs, state, now=NOW + 80 * MINUTE)
+    stale = run(jobs, state, now=NOW + 80 * MINUTE)[0]
     assert len(stale) == 1, "61m of silence with only 20m stopped is still a stall"
 
 
@@ -196,9 +198,11 @@ def test_a_store_left_stopped_indefinitely_raises_its_own_alert_once() -> None:
     explaining the silence and has become the thing nobody has accounted for.
     """
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=1)]
-    _, _, state, opening = run(jobs, now=NOW, paused=["default"])
+    result = run(jobs, now=NOW, paused=["default"])
+    state, opening = result[2], result[3]
     assert opening == [], "a pause that just started is not yet a problem"
-    _, _, state, late = run(jobs, state, now=NOW + 241 * MINUTE, paused=["default"])
+    result = run(jobs, state, now=NOW + 241 * MINUTE, paused=["default"])
+    state, late = result[2], result[3]
     assert len(late) == 1 and late[0].startswith("default "), f"{late}"
-    _, _, _, again = run(jobs, state, now=NOW + 300 * MINUTE, paused=["default"])
+    again = run(jobs, state, now=NOW + 300 * MINUTE, paused=["default"])[3]
     assert again == [], "the pause alert must not become the noise it replaces"

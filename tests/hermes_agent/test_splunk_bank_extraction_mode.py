@@ -23,7 +23,11 @@ API_KEY = "fixture-api-key"
 def _mode_block() -> dict | None:
     tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "config_and_content.yml").read_text())
     return next(
-        (task for task in tasks if task.get("name") == "Manage Splunk memory bank extraction mode"),
+        (
+            task
+            for task in tasks
+            if task.get("name") == "Manage Splunk memory bank extraction mode"
+        ),
         None,
     )
 
@@ -76,7 +80,10 @@ def _config_api() -> Iterator[tuple[str, _State]]:
             self.wfile.write(encoded)
 
         def _valid_request(self) -> bool:
-            return self.path == CONFIG_PATH and self.headers.get("Authorization") == f"Bearer {API_KEY}"
+            return (
+                self.path == CONFIG_PATH
+                and self.headers.get("Authorization") == f"Bearer {API_KEY}"
+            )
 
         def do_GET(self) -> None:
             state.requests.append(("GET", self.path, None))
@@ -86,14 +93,16 @@ def _config_api() -> Iterator[tuple[str, _State]]:
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length))
             state.requests.append(("PATCH", self.path, body))
-            if not self._valid_request() or body != {"updates": {"retain_extraction_mode": "chunks"}}:
+            if not self._valid_request() or body != {
+                "updates": {"retain_extraction_mode": "chunks"}
+            }:
                 self._reply(400, {"detail": "unexpected config request"})
                 return
             state.override = body["updates"]["retain_extraction_mode"]
             self._reply(200, state.response())
 
-        def log_message(self, *_: object) -> None:
-            return
+        def log_message(self, *_log_args: object) -> None:
+            return None
 
     server = HTTPServer(("127.0.0.1", 0), Handler)
     thread = Thread(target=server.serve_forever, daemon=True)
@@ -111,7 +120,10 @@ def test_real_ansible_play_reconciles_bank_config_idempotently() -> None:
     block = _mode_block()
     assert block is not None, "the production bank config task block must exist"
 
-    with _config_api() as (api_url, state), tempfile.TemporaryDirectory(prefix="splunk-bank-mode-") as temp_dir:
+    with (
+        _config_api() as (api_url, state),
+        tempfile.TemporaryDirectory(prefix="splunk-bank-mode-") as temp_dir,
+    ):
         playbook_path = Path(temp_dir) / "playbook.yml"
 
         def run(mode: str = "chunks", *, check: bool = False) -> subprocess.CompletedProcess[str]:
@@ -139,15 +151,17 @@ def test_real_ansible_play_reconciles_bank_config_idempotently() -> None:
         assert first.returncode == 0, first.stdout + first.stderr
         assert "changed=1" in first.stdout
         patches = [request for request in state.requests if request[0] == "PATCH"]
-        assert patches == [("PATCH", CONFIG_PATH, {"updates": {"retain_extraction_mode": "chunks"}})]
-        assert all(path == CONFIG_PATH for _, path, _ in state.requests)
+        assert patches == [
+            ("PATCH", CONFIG_PATH, {"updates": {"retain_extraction_mode": "chunks"}})
+        ]
+        assert all(request[1] == CONFIG_PATH for request in state.requests)
         assert API_KEY not in first.stdout + first.stderr
 
         state.requests.clear()
         second = run()
         assert second.returncode == 0, second.stdout + second.stderr
         assert "changed=0" in second.stdout
-        assert not any(method == "PATCH" for method, _, _ in state.requests)
+        assert not any(request[0] == "PATCH" for request in state.requests)
 
         state.requests.clear()
         empty = run("")
@@ -158,11 +172,11 @@ def test_real_ansible_play_reconciles_bank_config_idempotently() -> None:
         state.requests.clear()
         checked = run(check=True)
         assert checked.returncode == 0, checked.stdout + checked.stderr
-        assert not any(method == "PATCH" for method, _, _ in state.requests)
+        assert not any(request[0] == "PATCH" for request in state.requests)
 
         state.override = None
         state.requests.clear()
         pending = run(check=True)
         assert pending.returncode == 0, pending.stdout + pending.stderr
         assert "failed=0" in pending.stdout
-        assert not any(method == "PATCH" for method, _, _ in state.requests)
+        assert not any(request[0] == "PATCH" for request in state.requests)

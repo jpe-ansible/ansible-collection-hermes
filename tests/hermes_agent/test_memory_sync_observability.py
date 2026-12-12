@@ -24,7 +24,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-import yaml
 from _role_files import role_tasks
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

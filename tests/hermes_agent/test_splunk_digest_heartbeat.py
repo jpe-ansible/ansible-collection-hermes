@@ -16,9 +16,9 @@ from _splunk_digest_shared import BASE, DIGEST, TEMPLATE, at, step, with_new_ind
 def quiet_state():
     """Record a baseline and finding, then reach a quiet unchanged state."""
     grown = with_new_index(BASE)
-    _, s0 = step(BASE, None, 0)
-    _, s1 = step(grown, s0, 1)
-    _, s2 = step(grown, s1, 2)
+    s0 = step(BASE, None, 0)[1]
+    s1 = step(grown, s0, 1)[1]
+    s2 = step(grown, s1, 2)[1]
     return grown, s2
 
 
@@ -38,7 +38,7 @@ def test_an_older_state_file_still_reads_without_a_quiet_post():
     assert DIGEST.load_ledger(state, None) == state["ledger"]["keys"], \
         "the accessor must still read a pre-2026-07-29 ledger"
 
-    text, _ = step(grown, state, at(2) + dt.timedelta(hours=12))
+    text = step(grown, state, at(2) + dt.timedelta(hours=12))[0]
     assert text == DIGEST.SILENT
 
 
@@ -85,12 +85,15 @@ def test_suppressed_repeats_are_surfaced_on_the_next_post():
     """Suppression must be VISIBLE, never silent. When a new cause finally
     posts, it carries how many repeats were held back and since when."""
     now = dt.datetime(2026, 7, 29, 9, 0, tzinfo=dt.timezone.utc)
-    _, state = DIGEST.failure_report(RuntimeError("502"), None, now)
+    state = DIGEST.failure_report(RuntimeError("502"), None, now)[1]
     for hour in (1, 2, 3):
-        _, state = DIGEST.failure_report(RuntimeError("502"), state, now + dt.timedelta(hours=hour))
+        state = DIGEST.failure_report(
+            RuntimeError("502"), state, now + dt.timedelta(hours=hour)
+        )[1]
 
-    text, _ = DIGEST.failure_report(
-        RuntimeError("a different fault"), state, now + dt.timedelta(hours=4))
+    text = DIGEST.failure_report(
+        RuntimeError("a different fault"), state, now + dt.timedelta(hours=4)
+    )[0]
     assert "3 identical repeat(s) suppressed since 09:00" in text, text
 
 
@@ -99,14 +102,14 @@ def test_a_still_broken_digest_is_re_reported_once_per_routine_window():
     permanent mute, and not reset early by the UTC day rolling over."""
     day1 = dt.datetime(2026, 7, 29, 23, 0, tzinfo=dt.timezone.utc)
     boom = RuntimeError("502 Bad Gateway")
-    _, state = DIGEST.failure_report(boom, None, day1)
+    state = DIGEST.failure_report(boom, None, day1)[1]
     silent, state = DIGEST.failure_report(boom, state, day1 + dt.timedelta(minutes=30))
     assert silent == DIGEST.SILENT
 
     next_morning = dt.datetime(2026, 7, 30, 8, 0, tzinfo=dt.timezone.utc)
     quiet, state = DIGEST.failure_report(boom, state, next_morning)
     assert quiet == DIGEST.SILENT, "a UTC day boundary must not shorten the 24h floor"
-    again, _ = DIGEST.failure_report(boom, state, day1 + dt.timedelta(hours=24))
+    again = DIGEST.failure_report(boom, state, day1 + dt.timedelta(hours=24))[0]
     assert again != DIGEST.SILENT, "24h on, a still-failing digest is re-reported"
     assert "2 identical repeat(s) suppressed since 23:00" in again, "the count spans midnight"
 
@@ -116,8 +119,8 @@ def test_recovery_is_announced_once():
     and the success path knew nothing about it, so recovery was
     indistinguishable from the cron dying."""
     now = dt.datetime(2026, 7, 29, 9, 0, tzinfo=dt.timezone.utc)
-    _, state = DIGEST.failure_report(RuntimeError("502"), None, now)
-    _, state = DIGEST.failure_report(RuntimeError("502"), state, now + dt.timedelta(hours=1))
+    state = DIGEST.failure_report(RuntimeError("502"), None, now)[1]
+    state = DIGEST.failure_report(RuntimeError("502"), state, now + dt.timedelta(hours=1))[1]
 
     line = DIGEST.recovery_line(state, now + dt.timedelta(hours=2))
     assert line and "RECOVERED" in line, line
@@ -136,7 +139,7 @@ def test_a_failure_never_destroys_the_success_baseline():
     now = dt.datetime(2026, 7, 29, 9, 0, tzinfo=dt.timezone.utc)
     good = {"schema": DIGEST.STATE_SCHEMA, "by_index": {"os": {"volume": 10}},
             "captured_iso": "2026-07-29T08:00:00+00:00"}
-    _, state = DIGEST.failure_report(RuntimeError("502"), good, now)
+    state = DIGEST.failure_report(RuntimeError("502"), good, now)[1]
     assert state["by_index"] == {"os": {"volume": 10}}, "failure must not clobber the baseline"
     assert state["schema"] == DIGEST.STATE_SCHEMA
 

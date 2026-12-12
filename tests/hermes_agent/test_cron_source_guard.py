@@ -95,8 +95,8 @@ def test_checksum_contains_only_the_twelve_stable_installed_row_keys() -> None:
     assert match
     payload = match.group(1)
     pairs = re.findall(r"'([a-z_]+)': row\.get\('([a-z_]+)'\)", payload)
-    assert [key for key, _ in pairs] == list(CHECKSUM_KEYS)
-    assert all(key == value for key, value in pairs)
+    assert [key for key, source_key in pairs] == list(CHECKSUM_KEYS)
+    assert all(key == source_key for key, source_key in pairs)
     # Quoted, so `enabled` does not match inside `enabled_toolsets`.
     assert all(f"'{key}'" not in payload for key in RUNTIME_REWRITTEN_KEYS)
 

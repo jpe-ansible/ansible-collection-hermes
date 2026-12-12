@@ -29,7 +29,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import yaml
 from _role_files import role_defaults
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

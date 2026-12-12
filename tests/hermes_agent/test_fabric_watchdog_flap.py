@@ -25,33 +25,37 @@ def test_three_cycles_inside_the_window_post_one_mute_then_nothing() -> None:
     state = settle([job("burst", cadence_min=15, last_ok_ago_min=1)])
     posts = []
     t = NOW
-    for _ in range(3):
-        t += 100 * MINUTE  # > 3x15m threshold (floor 30m): overdue
-        stale, _, state, _ = run(_dead(t), state, now=t)
+    for cycle in range(3):
+        t = NOW + (100 + cycle * 105) * MINUTE  # > 3x15m threshold: overdue
+        result = run(_dead(t), state, now=t)
+        stale = result[0]
+        state = result[2]
         posts.extend(stale)
         t += 5 * MINUTE
-        _, recovered, state, _ = run(_healthy(t), state, now=t)
+        result = run(_healthy(t), state, now=t)
+        recovered = result[1]
+        state = result[2]
         posts.extend(recovered)
     flapping = [p for p in posts if "FLAPPING" in p]
     assert len(flapping) == 1, posts
     assert posts[-1] is flapping[0], "the third alert is the mute, and its recovery is not posted"
 
     t += 100 * MINUTE
-    stale, _, state, _ = run(_dead(t), state, now=t)
+    stale = run(_dead(t), state, now=t)[0]
     assert stale == [], "muted job must not page again while muted"
 
 
 def test_the_mute_lifts_after_the_quiet_period_and_the_next_stall_pages_normally() -> None:
     state = settle([job("burst", cadence_min=15, last_ok_ago_min=1)])
     t = NOW
-    for _ in range(3):
-        t += 100 * MINUTE
-        _, _, state, _ = run(_dead(t), state, now=t)
+    for cycle in range(3):
+        t = NOW + (100 + cycle * 105) * MINUTE
+        state = run(_dead(t), state, now=t)[2]
         t += 5 * MINUTE
-        _, _, state, _ = run(_healthy(t), state, now=t)
+        state = run(_healthy(t), state, now=t)[2]
     # Stable well past FLAP_QUIET_MINUTES (120): two healthy ticks 130m apart.
     t += 130 * MINUTE
-    _, _, state, _ = run(_healthy(t), state, now=t)
+    state = run(_healthy(t), state, now=t)[2]
     t += 100 * MINUTE
-    stale, _, _, _ = run(_dead(t), state, now=t)
+    stale = run(_dead(t), state, now=t)[0]
     assert len(stale) == 1 and "FLAPPING" not in stale[0], stale

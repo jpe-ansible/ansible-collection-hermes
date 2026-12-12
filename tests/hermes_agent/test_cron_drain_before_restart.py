@@ -17,15 +17,16 @@ import subprocess
 import pytest
 import yaml
 
-from _drain_shared import (  # noqa: F401 - fleet/systemctl are fixtures
+from _drain_shared import (
     CLAIM_TTL,
     ROLE,
-    Systemctl,
     fleet,
     load,
     store,
     systemctl,
 )
+
+__all__ = ("fleet", "systemctl")
 
 
 def test_every_store_is_discovered_including_one_without_jobs(tmp_path, fleet) -> None:
@@ -90,8 +91,9 @@ def test_the_pause_is_lifted_even_when_the_wait_expires(tmp_path, fleet, systemc
     assert not list(fleet.rglob("ESTOP"))
 
 
-def test_an_expired_drain_names_the_runs_it_interrupts(tmp_path, fleet, systemctl,
-                                                      capsys) -> None:
+def test_an_expired_drain_names_the_runs_it_interrupts(
+    tmp_path, fleet, systemctl, capsys
+) -> None:
     """The bound can be overridden below the per-run ceiling, so the line claims only what it knows."""
     store(fleet / "profiles" / "homelab-admin", claim_age_seconds=CLAIM_TTL / 2)
     module = load(tmp_path, fleet, drain_timeout=0)
@@ -104,8 +106,9 @@ def test_an_expired_drain_names_the_runs_it_interrupts(tmp_path, fleet, systemct
     assert "ceiling" not in expired[0]
 
 
-def test_the_pause_is_lifted_when_the_restart_fails(tmp_path, fleet, systemctl,
-                                                    monkeypatch) -> None:
+def test_the_pause_is_lifted_when_the_restart_fails(
+    tmp_path, fleet, systemctl, monkeypatch
+) -> None:
     """The `finally` covers the restart itself, not just the wait."""
     monkeypatch.setenv("DRAIN_TEST_FAIL_ON", "daemon-reload")
     module = load(tmp_path, fleet)
@@ -195,13 +198,17 @@ def test_the_drain_bound_tracks_the_per_run_wall_clock_ceiling() -> None:
     )
 
 
-def test_a_hangup_reaches_the_same_release_as_a_terminate(tmp_path, fleet, systemctl,
-                                                         monkeypatch) -> None:
+def test_a_hangup_reaches_the_same_release_as_a_terminate(
+    tmp_path, fleet, systemctl, monkeypatch
+) -> None:
     """A dropped SSH session with a pty sends SIGHUP; it must lift the pause too."""
     module = load(tmp_path, fleet)
     installed = {}
-    monkeypatch.setattr(module.signal, "signal",
-                        lambda sig, handler: installed.__setitem__(sig, handler))
+
+    def install_signal_handler(sig, handler):
+        installed[sig] = handler
+
+    monkeypatch.setattr(module.signal, "signal", install_signal_handler)
 
     assert module.main() == 0
     for sig in (module.signal.SIGTERM, module.signal.SIGINT, module.signal.SIGHUP):

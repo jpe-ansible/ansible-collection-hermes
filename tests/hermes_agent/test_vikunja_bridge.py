@@ -62,7 +62,7 @@ def test_done_without_a_completed_run_is_not_success():
     a success. Either one alone has been wrong on this board before."""
     conn = board_db()
     conn.execute("INSERT INTO tasks VALUES ('c1', 'done', 0, 2)")
-    settled, ok, _ = BRIDGE.card_state(conn, "c1")
+    settled, ok, _text = BRIDGE.card_state(conn, "c1")
     assert (settled, ok) == (True, False), "done with no run row must not read as success"
 
     conn.execute("INSERT INTO tasks VALUES ('c2', 'done', 0, 2)")
@@ -75,7 +75,7 @@ def test_a_failure_comment_carries_the_evidence_not_just_a_verdict():
     conn = board_db()
     conn.execute("INSERT INTO tasks VALUES ('c1', 'failed', 2, 2)")
     conn.execute("INSERT INTO task_runs VALUES (1, 'c1', 'error', NULL, 'stack trace', 9)")
-    _, ok, text = BRIDGE.card_state(conn, "c1")
+    _settled, ok, text = BRIDGE.card_state(conn, "c1")
     assert not ok
     for expected in ("status=failed", "outcome=error", "attempts=2/2", "stack trace"):
         assert expected in text, f"{expected!r} missing from {text!r}"

@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from _alert_routing_shared import (
     CONFIGURED,
-    DEFAULTS,
     KANBAN,
     MAIN_TASKS,
     SPLUNK_STATUS,

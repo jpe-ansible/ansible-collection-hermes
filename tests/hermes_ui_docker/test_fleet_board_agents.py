@@ -38,7 +38,7 @@ def test_six_agents_are_declared_once_with_three_fields():
     agents = yaml.safe_load(DEFAULTS.read_text(encoding="utf-8"))["hermes_ui_docker_paperclip_agents"]
     assert [(a["name"], a["title"]) for a in agents] == EXPECTED
     assert all(set(a) == {"name", "profile_path", "title"} for a in agents)
-    assert [a["profile_path"] for a in agents] == [f"/p/{name}" for name, _ in EXPECTED]
+    assert [a["profile_path"] for a in agents] == [f"/p/{name}" for name, _title in EXPECTED]
 
 
 def test_switches_default_off_and_sign_up_is_closed():

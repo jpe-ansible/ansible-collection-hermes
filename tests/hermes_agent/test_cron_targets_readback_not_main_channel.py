@@ -122,7 +122,9 @@ def test_when_nothing_reads_back_the_play_fails_closed_naming_the_job():
 
 
 def test_the_failed_path_asks_no_one_to_act_and_names_what_was_last_read_back():
-    message, _ = _direct(_job(**DELIVERY), listing=ACTIVE, reads=[LOG, LOG, LOG])
+    message, _context = _direct(
+        _job(**DELIVERY), listing=ACTIVE, reads=[LOG, LOG, LOG]
+    )
     assert "Last read back: deliver=log, failure_deliver=local" in message
 
 
@@ -147,7 +149,7 @@ def test_a_read_back_with_a_log_failure_target_is_not_cleared():
 
 
 def test_a_cleared_read_back_message_says_what_was_read_back():
-    message, _ = _direct(_job(**DELIVERY), listing=ACTIVE, reads=[CLEAN])
+    message, _context = _direct(_job(**DELIVERY), listing=ACTIVE, reads=[CLEAN])
     assert "its read-back shows deliver=local, failure_deliver=local" in message
 
 

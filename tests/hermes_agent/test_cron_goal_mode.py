@@ -10,7 +10,6 @@ silent — returning the goal loop's decision dict would pass the caller's
 
 from __future__ import annotations
 
-import logging
 import sys
 import types
 from typing import Any
@@ -25,7 +24,6 @@ from conftest import (
     _apply_runtime_patch,
     _goal_runner_namespace,
     _StubAgent,
-    _task,
     role_defaults,
 )
 from _role_files import render_hermes_runtime_unit
@@ -34,9 +32,10 @@ from _role_files import render_hermes_runtime_unit
 REPLACE_TASK = "Route the cron conversation through the goal-mode runner"
 BLOCK_TASK = "Patch Hermes cron scheduler with an opt-in goal-mode runner"
 
+
 @pytest.fixture
 def stub_goals(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    """Stand in for hermes_cli.goals.run_kanban_goal_loop, recording its inputs."""
+    """Stand in for hermes_cli.goals.run_kanban_goal_loop, capturing its inputs."""
     seen: dict[str, Any] = {"calls": 0}
 
     def fake_loop(*, task_id, goal_text, run_turn, task_status_fn, block_fn,

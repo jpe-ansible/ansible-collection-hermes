@@ -9,3 +9,4 @@ __pycache__/
 .ansible-run-logs/
 importer_result.json
 dist/
+tests/output/

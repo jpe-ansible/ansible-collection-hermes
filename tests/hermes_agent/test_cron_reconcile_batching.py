@@ -6,9 +6,9 @@ import re
 from pathlib import Path
 
 import yaml
+from jinja2 import Environment
 
 from _role_files import include_file, role_defaults
-from jinja2 import Environment
 
 ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 TASKS = ROLE / "tasks"
@@ -230,7 +230,9 @@ def test_gated_off_job_on_a_missing_profile_home_is_neither_listed_nor_failed():
         {"name": "owned-elsewhere", "enabled": True, "hermes_home": GITHUB_MAINT,
          "identities": ["other-agent"]},
     ]
-    listed, failing, _ = _batch_facts(jobs, host="hermes-private", existing={HOME})
+    listed, failing, _messages = _batch_facts(
+        jobs, host="hermes-private", existing={HOME}
+    )
     assert GITHUB_MAINT not in listed
     assert failing == []
     assert not any(_take_list_fails(job, host="hermes-private", lists={HOME: ""}) for job in jobs)
@@ -239,7 +241,9 @@ def test_gated_off_job_on_a_missing_profile_home_is_neither_listed_nor_failed():
 def test_gated_off_job_on_an_existing_profile_home_stays_listed_so_it_can_be_withdrawn():
     job = {"name": "moved-away", "enabled": True, "hermes_home": SPLUNK_ADMIN,
            "identities": ["other-agent"]}
-    listed, failing, _ = _batch_facts([job], host="hermes", existing={HOME, SPLUNK_ADMIN})
+    listed, failing, _messages = _batch_facts(
+        [job], host="hermes", existing={HOME, SPLUNK_ADMIN}
+    )
     assert SPLUNK_ADMIN in listed
     assert failing == []
 
@@ -247,7 +251,9 @@ def test_gated_off_job_on_an_existing_profile_home_stays_listed_so_it_can_be_wit
 def test_enabled_job_on_an_existing_profile_home_is_listed_and_reconciled():
     job = {"name": "splunk-health", "enabled": True, "hermes_home": SPLUNK_ADMIN}
     assert _wanted(job, host="hermes") is True
-    listed, failing, _ = _batch_facts([job], host="hermes", existing={HOME, SPLUNK_ADMIN})
+    listed, failing, _messages = _batch_facts(
+        [job], host="hermes", existing={HOME, SPLUNK_ADMIN}
+    )
     assert SPLUNK_ADMIN in listed
     assert failing == []
     assert _take_list_fails(job, host="hermes", lists={HOME: "", SPLUNK_ADMIN: ""}) is False
@@ -299,7 +305,9 @@ def test_zammad_review_is_reconciled_in_its_profile_home_when_ready():
     assert job["enabled"] is True
     assert job["hermes_home"] == ZAMMAD_REVIEW_HOME
     assert _wanted(job, host="hermes") is True
-    listed, failing, _ = _batch_facts([job], host="hermes", existing={HOME, ZAMMAD_REVIEW_HOME})
+    listed, failing, _messages = _batch_facts(
+        [job], host="hermes", existing={HOME, ZAMMAD_REVIEW_HOME}
+    )
     assert ZAMMAD_REVIEW_HOME in listed
     assert failing == []
 

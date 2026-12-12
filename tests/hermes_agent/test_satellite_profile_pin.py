@@ -65,7 +65,6 @@ def _home_context(task: dict, home: str) -> dict:
         "hermes_agent_enqueuer_script": "fixture.py",
         "hermes_agent_enqueuer_deliver": "local",
         "hermes_agent_cron_failure_deliver": "",
-        "hermes_agent_hermes_home": ROOT,
         "hermes_agent_direct_prompt": "fixture prompt",
         "hermes_agent_direct_model": "",
         "hermes_agent_direct_model_provider": "",

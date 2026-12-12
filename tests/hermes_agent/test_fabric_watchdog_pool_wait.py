@@ -25,7 +25,7 @@ from _fabric_watchdog_shared import MINUTE, NOW, job, run, settle
 def test_a_job_overdue_past_its_own_cadence_is_flagged() -> None:
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=5)]
     state = settle(jobs)
-    _, _, state, _ = run(jobs, state, now=NOW + 26 * MINUTE)
+    state = run(jobs, state, now=NOW + 26 * MINUTE)[2]
     assert len(state["waited"]) == 1
     assert state["waited"][0].startswith("default/digest ")
 
@@ -36,35 +36,35 @@ def test_a_job_late_by_less_than_its_own_cadence_is_not_flagged() -> None:
     """
     jobs = [job("hourly", cadence_min=60, last_ok_ago_min=5)]
     state = settle(jobs)
-    _, _, state, _ = run(jobs, state, now=NOW + 65 * MINUTE)
+    state = run(jobs, state, now=NOW + 65 * MINUTE)[2]
     assert state["waited"] == []
 
 
 def test_the_wait_clears_once_the_job_catches_up() -> None:
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=5)]
     state = settle(jobs)
-    _, _, state, _ = run(jobs, state, now=NOW + 26 * MINUTE)
+    state = run(jobs, state, now=NOW + 26 * MINUTE)[2]
     assert len(state["waited"]) == 1
 
     caught_up = [job("digest", cadence_min=15, last_ok_ago_min=-11)]
-    _, _, state, _ = run(caught_up, state, now=NOW + 26 * MINUTE)
+    state = run(caught_up, state, now=NOW + 26 * MINUTE)[2]
     assert state["waited"] == []
 
 
 def test_an_ongoing_wait_alerts_once_not_every_tick() -> None:
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=5)]
     state = settle(jobs)
-    _, _, state, _ = run(jobs, state, now=NOW + 26 * MINUTE)
+    state = run(jobs, state, now=NOW + 26 * MINUTE)[2]
     assert len(state["waited"]) == 1
     for tick in range(1, 4):
-        _, _, state, _ = run(jobs, state, now=NOW + (26 + tick) * MINUTE)
+        state = run(jobs, state, now=NOW + (26 + tick) * MINUTE)[2]
         assert state["waited"] == [], f"tick {tick} re-announced an already-alerted wait"
 
 
 def test_a_disabled_job_is_never_flagged_as_waiting() -> None:
     jobs = [job("seasonal", cadence_min=15, last_ok_ago_min=5, enabled=False)]
     state = settle(jobs)
-    _, _, state, _ = run(jobs, state, now=NOW + 26 * MINUTE)
+    state = run(jobs, state, now=NOW + 26 * MINUTE)[2]
     assert state["waited"] == []
 
 
@@ -75,7 +75,7 @@ def test_a_job_with_no_observed_success_yet_is_seeded_not_flagged() -> None:
     it, exactly as it already does for staleness.
     """
     jobs = [job("newborn", cadence_min=15, last_ok_ago_min=999, status="error")]
-    _, _, state, _ = run(jobs, now=NOW)
+    state = run(jobs, now=NOW)[2]
     assert state["waited"] == []
 
 
@@ -91,10 +91,10 @@ def test_wait_threshold_is_independent_of_sibling_jobs() -> None:
     ]
 
     state_alone = settle(a_alone)
-    _, _, state_alone, _ = run(a_alone, state_alone, now=NOW + 26 * MINUTE)
+    state_alone = run(a_alone, state_alone, now=NOW + 26 * MINUTE)[2]
 
     state_with = settle(a_with_sibling)
-    _, _, state_with, _ = run(a_with_sibling, state_with, now=NOW + 26 * MINUTE)
+    state_with = run(a_with_sibling, state_with, now=NOW + 26 * MINUTE)[2]
 
     slow_alone = [e for e in state_alone["waited"] if e.startswith("default/slow ")]
     slow_with = [e for e in state_with["waited"] if e.startswith("default/slow ")]
@@ -114,7 +114,7 @@ def test_a_fast_sibling_cannot_tighten_a_slower_jobs_threshold() -> None:
         job("watchdog-fast", cadence_min=1, last_ok_ago_min=0),
     ]
     state = settle(jobs)
-    _, _, state, _ = run(jobs, state, now=NOW + 20 * MINUTE)
+    state = run(jobs, state, now=NOW + 20 * MINUTE)[2]
     assert [e for e in state["waited"] if e.startswith("default/slow ")] == []
 
 

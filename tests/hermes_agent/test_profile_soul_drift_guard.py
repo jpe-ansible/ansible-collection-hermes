@@ -30,12 +30,18 @@ def _sha(text: str) -> str:
 
 def _keep(live: str | None, pinned: str | None, render: str, overwrite: bool = False) -> bool:
     task = _task("Decide whether to keep a hand-edited SOUL.md")
-    stat = lambda text: {"exists": text is not None, "checksum": _sha(text) if text is not None else None}
+
+    def file_state(text: str | None) -> dict:
+        return {
+            "exists": text is not None,
+            "checksum": _sha(text) if text is not None else None,
+        }
+
     ctx = {
         "hermes_agent_soul_overwrite": overwrite,
         "_hermes_agent_soul_render": render,
-        "_live": stat(live),
-        "_pinned": stat(pinned),
+        "_live": file_state(live),
+        "_pinned": file_state(pinned),
     }
     out = ENV.from_string(task["ansible.builtin.set_fact"]["_hermes_agent_soul_keep"].strip()).render(**ctx)
     return out.strip() == "True"

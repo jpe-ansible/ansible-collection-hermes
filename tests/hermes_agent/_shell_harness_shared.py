@@ -1,9 +1,9 @@
-"""Execute shipped shell templates against recording stub network tools.
+"""Execute shipped shell templates against capturing stub network tools.
 
 Shared by the hermes_agent tests that run a rendered script instead of matching
 its text. A template is rendered with a role's defaults plus the test's own
 values, using Ansible's filter plugins. The script then runs with a PATH whose
-curl, python3 and logger are recording stubs, so nothing reaches the network or
+curl, python3 and logger are capturing stubs, so nothing reaches the network or
 the system log and every outbound call can be read back afterwards.
 """
 
@@ -101,7 +101,7 @@ def _executable(path: Path, text: str) -> None:
 
 
 def install_stubs(root: Path) -> dict[str, str]:
-    """Put recording stubs for curl, python3 and logger first on PATH.
+    """Put capturing stubs for curl, python3 and logger first on PATH.
 
     Returns the environment a rendered script runs under. Only the stubs and the
     base system bins are on PATH, and every outbound call lands in a file under

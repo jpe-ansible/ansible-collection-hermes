@@ -3,8 +3,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from jinja2 import Environment
 import yaml
+from jinja2 import Environment
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE_TASKS = REPO_ROOT / "roles" / "hermes_agent" / "tasks"
@@ -70,7 +70,7 @@ def test_cron_failure_routing_preflights_all_anchors_before_replacing() -> None:
         flags=re.MULTILINE,
     )
     assert count == 1
-    _, count = re.subn(first_regexp, replacement, patched, flags=re.MULTILINE)
+    _repatched, count = re.subn(first_regexp, replacement, patched, flags=re.MULTILINE)
     assert count == 0
 
 
@@ -79,8 +79,16 @@ def test_ledger_patch_targets_the_bookkeeping_module_inline_argument() -> None:
     config = ledger["ansible.builtin.replace"]
     assert config["path"].endswith("cron/scheduler_bookkeeping.py")
     regexp = config["regexp"]
-    assert re.search(regexp, "            scheduler._delivery_lane_value(job, for_failure=not d.success)),\n", re.MULTILINE)
-    assert not re.search(regexp, "            scheduler._delivery_lane_value(job, for_failure=not d.success or x)),\n", re.MULTILINE)
+    assert re.search(
+        regexp,
+        "            scheduler._delivery_lane_value(job, for_failure=not d.success)),\n",
+        re.MULTILINE,
+    )
+    assert not re.search(
+        regexp,
+        "            scheduler._delivery_lane_value(job, for_failure=not d.success or x)),\n",
+        re.MULTILINE,
+    )
     replaced = re.sub(
         regexp,
         config["replace"],
@@ -97,7 +105,9 @@ def test_cron_failure_routing_verifies_every_replacement() -> None:
     verify = next(
         task
         for task in verify_tasks
-        if task.get("name") == "Assert installed Hermes pinned-source patches (cron/memory/judge half)"
+        if task.get("name") == (
+            "Assert installed Hermes pinned-source patches (cron/memory/judge half)"
+        )
     )
     conditions = verify["ansible.builtin.assert"]["that"]
     scheduler_checks = " ".join(
@@ -109,7 +119,10 @@ def test_cron_failure_routing_verifies_every_replacement() -> None:
     assert "job, deliver_content, _cron_declared_failure = _cron_route" in scheduler_checks
     assert "for_failure=not d.success or _cron_declared_failure," in scheduler_checks
     assert 'job, for_failure=not d.success or _cron_declared_failure' in scheduler_checks
-    assert 'for_failure=not d.success or getattr(d, "declared_failure", False)' in bookkeeping_checks
+    assert (
+        'for_failure=not d.success or getattr(d, "declared_failure", False)'
+        in bookkeeping_checks
+    )
 
 
 def test_preflight_accepts_only_wholly_original_or_patched_routing() -> None:
@@ -123,14 +136,17 @@ def test_preflight_accepts_only_wholly_original_or_patched_routing() -> None:
         "def _cron_route(job, deliver_content):\n"
         "    return job, deliver_content, False\n"
         "    (\n"
-        "        deliver_content, d.blocked_config, _silent_alert, d.incident_acked, d.failure_incident_id,\n"
+        "        deliver_content, d.blocked_config, _silent_alert, d.incident_acked, "
+        "d.failure_incident_id,\n"
         "    ) = _compose_run_delivery(\n"
         "        job, success=d.success, error=d.error, final_response=final_response,\n"
         "        output_file=output_file, agent_declared=d.agent_declared)\n"
         "    for_failure=not d.success,\n"
         "    d.unresolved_origin = (\n"
-        '        _normalize_deliver_value(_delivery_lane_value(job, for_failure=not d.success)) == "origin"\n'
-        "        and not _resolve_delivery_targets(job, for_failure=not d.success, skipped=(skipped := [])) and not skipped\n"
+        '        _normalize_deliver_value(_delivery_lane_value(job, '
+        'for_failure=not d.success)) == "origin"\n'
+        "        and not _resolve_delivery_targets(job, for_failure=not d.success, "
+        "skipped=(skipped := [])) and not skipped\n"
         "    )\n"
     )
     pristine_bookkeeping = (

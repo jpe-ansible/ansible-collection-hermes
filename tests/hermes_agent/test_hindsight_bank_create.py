@@ -73,7 +73,7 @@ def _bank_api(bank_exists: bool) -> Iterator[tuple[str, _State]]:
             state.bank_exists = True
             self._reply(200, BANK_JSON)
 
-        def log_message(self, *_: object) -> None:
+        def log_message(self, *_log_args: object) -> None:
             return
 
     server = HTTPServer((LOOPBACK, 0), Handler)
@@ -121,7 +121,7 @@ def test_existing_bank_is_read_and_not_created(tmp_path: Path) -> None:
         result = _run_block(tmp_path, api_url)
         assert result.returncode == 0, result.stdout + result.stderr
         assert state.requests == [("GET", CONFIG_PATH, None)]
-        assert not any(method == "PUT" for method, _, _ in state.requests)
+        assert not any(request[0] == "PUT" for request in state.requests)
         assert "changed=0" in result.stdout
         assert API_KEY not in result.stdout + result.stderr
 

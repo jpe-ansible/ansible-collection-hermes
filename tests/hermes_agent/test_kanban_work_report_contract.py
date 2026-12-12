@@ -11,6 +11,8 @@ from _role_files import role_defaults, role_tasks
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
 DEFAULTS = role_defaults(ROLE_ROOT)
+
+
 def test_fabric_status_prompt_uses_the_v1_shared_report_fragment():
     sources = DEFAULTS["hermes_agent_catalog_prompt_sources"]
     summary_source = sources["hermes_agent_daily_status_kanban_summary"]

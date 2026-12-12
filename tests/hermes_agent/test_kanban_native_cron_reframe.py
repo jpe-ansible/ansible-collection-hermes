@@ -7,7 +7,6 @@ Runs bare or under pytest. Plain asserts, no fixtures, no framework.
 """
 from pathlib import Path
 
-import yaml
 from _role_files import role_defaults, role_tasks_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -92,7 +91,7 @@ def test_fleet_health_card_exists_and_is_lifted() -> None:
     job = direct.get("{{ hermes_agent_fleet_health_cron_name }}")
     assert job is not None, "fleet-health job is missing from hermes_agent_direct_cron_jobs"
     assert job["skill"] == ""
-    assert job["enabled"] != False, (  # noqa: E712 — distinguishing Jinja str from literal False
+    assert job["enabled"] is not False, (
         "fleet-health is deliberately lifted; a literal False re-pauses it"
     )
 

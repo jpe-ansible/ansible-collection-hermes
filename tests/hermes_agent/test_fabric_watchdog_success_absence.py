@@ -49,7 +49,7 @@ def test_a_job_that_stopped_running_fires() -> None:
     """
     healthy = [job("digest", cadence_min=15, last_ok_ago_min=5)]
     state = settle(healthy)
-    stale, _, _, _ = run(healthy, state, now=NOW + 175 * MINUTE)
+    stale = run(healthy, state, now=NOW + 175 * MINUTE)[0]
     assert len(stale) == 1 and stale[0].startswith("default/digest ")
 
 
@@ -62,14 +62,14 @@ def test_a_job_failing_every_run_fires_even_though_last_run_at_stays_fresh() -> 
     later = NOW + 200 * MINUTE
     # Still running punctually — and failing every time.
     failing = [job("triage", cadence_min=15, last_ok_ago_min=-199, status="error")]
-    stale, _, _, _ = run(failing, state, now=later)
+    stale = run(failing, state, now=later)[0]
     assert len(stale) == 1, "a job that runs but never succeeds must page"
 
 
 def test_a_mass_stall_arrives_as_one_message_not_one_per_job() -> None:
     healthy = [job(f"j{i}", cadence_min=15, last_ok_ago_min=1) for i in range(6)]
     state = settle(healthy)
-    stale, _, _, _ = run(healthy, state, now=NOW + 300 * MINUTE)
+    stale = run(healthy, state, now=NOW + 300 * MINUTE)[0]
     assert len(stale) >= FIXTURE_CONFIG["FLEET_ROLLUP_AT"], (
         "six simultaneously stale jobs must reach the roll-up threshold, or the "
         "fleet-death case posts six separate pages"
@@ -86,16 +86,16 @@ def test_a_healthy_fleet_says_nothing() -> None:
         job("daily", cadence_min=1440, last_ok_ago_min=300),
     ]
     state = settle(jobs)
-    stale, recovered, _, _ = run(jobs, state)
+    stale, recovered = run(jobs, state)[:2]
     assert stale == [] and recovered == []
 
 
 def test_one_late_run_does_not_page() -> None:
     """MISSED_CYCLES > 1 exists so a single late run or one retry is absorbed."""
     state = settle([job("hourly", cadence_min=60, last_ok_ago_min=5)])
-    stale, _, _, _ = run(
+    stale = run(
         [job("hourly", cadence_min=60, last_ok_ago_min=5)], state, now=NOW + 65 * MINUTE
-    )
+    )[0]
     assert stale == [], "a job one cycle late is late, not silent"
 
 
@@ -123,23 +123,23 @@ def test_a_weekly_cron_job_waits_for_its_cadence_and_missed_cycle_grace() -> Non
     }]
     state = settle(weekly)
 
-    before_next_run, _, _, _ = run(
+    before_next_run = run(
         weekly, state, now=NOW + (cadence_minutes - 1) * MINUTE
-    )
+    )[0]
     assert before_next_run == []
 
-    past_grace, _, _, _ = run(
+    past_grace = run(
         weekly,
         state,
         now=NOW + (cadence_minutes * WD.MISSED_CYCLES + 1) * MINUTE,
-    )
+    )[0]
     assert len(past_grace) == 1
 
 
 def test_a_disabled_job_is_not_silence() -> None:
     state = settle([job("seasonal", cadence_min=15, last_ok_ago_min=1)])
     off = [job("seasonal", cadence_min=15, last_ok_ago_min=1, enabled=False)]
-    stale, _, _, _ = run(off, state, now=NOW + 999 * MINUTE)
+    stale = run(off, state, now=NOW + 999 * MINUTE)[0]
     assert stale == [], "deliberately disabled is not a failure to succeed"
 
 
@@ -148,7 +148,7 @@ def test_a_brand_new_job_gets_one_full_threshold_before_it_can_page(capsys) -> N
     onto an already-broken fleet opens with an alert storm for silence that
     predates any observation this watchdog made.
     """
-    stale, _, _, _ = run([job("newborn", cadence_min=15, last_ok_ago_min=999, status="error")])
+    stale = run([job("newborn", cadence_min=15, last_ok_ago_min=999, status="error")])[0]
     assert stale == []
     assert any("SEED" in line for line in log_lines(capsys))
 
@@ -160,10 +160,12 @@ def test_an_ongoing_stall_alerts_once_not_every_tick() -> None:
     """The alert must not become the noise it replaces."""
     jobs = [job("digest", cadence_min=15, last_ok_ago_min=1)]
     state = settle(jobs)
-    first, _, state, _ = run(jobs, state, now=NOW + 200 * MINUTE)
+    result = run(jobs, state, now=NOW + 200 * MINUTE)
+    first, state = result[0], result[2]
     assert len(first) == 1
     for tick in range(1, 6):
-        again, _, state, _ = run(jobs, state, now=NOW + (200 + tick * 2) * MINUTE)
+        result = run(jobs, state, now=NOW + (200 + tick * 2) * MINUTE)
+        again, state = result[0], result[2]
         assert again == [], f"tick {tick} re-announced an already-alerted stall"
 
 
@@ -172,9 +174,10 @@ def test_recovery_clears_the_latch_so_the_next_stall_can_page_again() -> None:
     state = settle(jobs)
     run(jobs, state, now=NOW + 200 * MINUTE)
     healthy = [job("digest", cadence_min=15, last_ok_ago_min=-201)]
-    _, recovered, state, _ = run(healthy, state, now=NOW + 205 * MINUTE)
+    result = run(healthy, state, now=NOW + 205 * MINUTE)
+    recovered, state = result[1:3]
     assert len(recovered) == 1 and recovered[0].startswith("default/digest ")
-    stale, _, _, _ = run(healthy, state, now=NOW + 500 * MINUTE)
+    stale = run(healthy, state, now=NOW + 500 * MINUTE)[0]
     assert len(stale) == 1, "a latch that never clears silences every later stall"
 
 
@@ -194,13 +197,14 @@ def test_a_risen_threshold_cannot_declare_recovery_without_a_new_success() -> No
     stalled = [job("digest", cadence_min=15, last_ok_ago_min=1)]
     state = settle(stalled)
 
-    alerted, _, state, _ = run(stalled, state, now=NOW + 200 * MINUTE)
+    result = run(stalled, state, now=NOW + 200 * MINUTE)
+    alerted, state = result[0], result[2]
     assert len(alerted) == 1, "fixture must alert first, or it proves nothing about recovery"
 
     # Same frozen success, a cadence wide enough that 3x it now exceeds the gap.
     # 200m silent against 3 x 90m = 270m: not overdue, and still no new run.
     spiked = [job("digest", cadence_min=90, last_ok_ago_min=201)]
-    stale, recovered, state, _ = run(spiked, state, now=NOW + 201 * MINUTE)
+    stale, recovered, state = run(spiked, state, now=NOW + 201 * MINUTE)[:3]
 
     assert recovered == [], (
         "declared recovery with no new success — a threshold derived from "
@@ -211,7 +215,8 @@ def test_a_risen_threshold_cannot_declare_recovery_without_a_new_success() -> No
     # And the latch must still be live: a real success afterwards still recovers,
     # so this is a correctness gate rather than a latch that never clears.
     healthy = [job("digest", cadence_min=90, last_ok_ago_min=-202)]
-    _, recovered, state, _ = run(healthy, state, now=NOW + 205 * MINUTE)
+    result = run(healthy, state, now=NOW + 205 * MINUTE)
+    recovered, state = result[1:3]
     assert len(recovered) == 1 and recovered[0].startswith("default/digest ")
 
 
@@ -227,7 +232,7 @@ def test_the_all_clear_carries_the_numbers_behind_it() -> None:
     state = settle(jobs)
     run(jobs, state, now=NOW + 200 * MINUTE)
     healthy = [job("digest", cadence_min=15, last_ok_ago_min=-201)]
-    _, recovered, _, _ = run(healthy, state, now=NOW + 205 * MINUTE)
+    recovered = run(healthy, state, now=NOW + 205 * MINUTE)[1]
 
     assert len(recovered) == 1
     entry = recovered[0]
@@ -296,7 +301,7 @@ def test_a_rearmed_job_cannot_raise_its_own_threshold_by_staying_broken() -> Non
     drifted = [cron_job("triage", cadence_min=360, last_ago_min=0, next_in_min=1560, status="error")]
     assert WD.cadence_seconds(drifted[0]) == 1560 * MINUTE, "premise: the live gap is inflated"
 
-    stale, _, _, _ = run(drifted, state, now=NOW + 20 * 60 * MINUTE)
+    stale = run(drifted, state, now=NOW + 20 * 60 * MINUTE)[0]
     assert len(stale) == 1, (
         "20h of silence must page a 6h job at its pinned 18h threshold, not be "
         "deferred to 24h by a gap the outage itself inflated"
@@ -310,7 +315,7 @@ def test_the_pinned_cadence_does_not_make_the_guard_trigger_happy() -> None:
     healthy = [cron_job("triage", cadence_min=360, last_ago_min=0, next_in_min=360)]
     state = settle(healthy)
     drifted = [cron_job("triage", cadence_min=360, last_ago_min=0, next_in_min=1500, status="error")]
-    stale, _, _, _ = run(drifted, state, now=NOW + 17 * 60 * MINUTE)
+    stale = run(drifted, state, now=NOW + 17 * 60 * MINUTE)[0]
     assert stale == []
 
 

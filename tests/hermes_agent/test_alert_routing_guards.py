@@ -10,7 +10,6 @@ import re
 import yaml
 
 from _alert_routing_shared import (
-    CONFIGURED,
     DEFAULTS,
     DIRECT,
     DIRECT_TASKS,

@@ -65,7 +65,7 @@ def _profile_deliver_targets(channels: dict) -> dict[str, str]:
     env.filters["regex_replace"] = lambda value, pattern, replacement="": re.sub(
         pattern, replacement, value
     )
-    env.filters["zip"] = lambda left, right: zip(left, right)
+    env.filters["zip"] = zip
     rendered = env.from_string(str(expr)).render(hermes_agent_slack_profile_channels=channels)
     return ast.literal_eval(rendered)
 
@@ -132,7 +132,7 @@ def test_resolve_keeps_a_target_that_is_already_one_of_the_channels() -> None:
 
 def _render_nested(value: str, context: dict) -> str:
     rendered = value
-    for _ in range(3):
+    for _render_pass in range(3):
         next_value = Environment().from_string(str(rendered)).render(**context)
         if next_value == rendered:
             break

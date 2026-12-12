@@ -2,8 +2,8 @@
 
 import json
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import yaml
 
@@ -128,6 +128,7 @@ def render_catalog_content(tmp_path, catalog_path, *, role=ROLE, identity="fixtu
          *(["--tags", tags] if tags else [])],
         cwd=ROOT, capture_output=True, text=True, timeout=180,
         env={**os.environ, "ANSIBLE_LOCAL_TEMP": str(tmp_path / "ansible-local")},
+        check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     return json.loads((tmp_path / "rendered-prompts.json").read_text())

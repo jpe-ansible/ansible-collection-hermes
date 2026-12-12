@@ -125,18 +125,19 @@ def now_dt():
 
 def digest(tasks, runs, since=NOW - 900, note="", due=False):
     """The work-log post; quiet runs stay silent."""
-    text, _, _ = DIGEST.build_digest(*board(tasks, runs), now_dt(), since, note, due)
-    return text
+    result = DIGEST.build_digest(*board(tasks, runs), now_dt(), since, note, due)
+    return result[0]
 
 
 def heartbeat(tasks, runs, since=NOW - 900, note="", due=False):
     """The quiet-run post, which is disabled by the production default."""
-    _, _, heartbeat_text = DIGEST.build_digest(*board(tasks, runs), now_dt(), since, note, due)
-    return heartbeat_text
+    result = DIGEST.build_digest(*board(tasks, runs), now_dt(), since, note, due)
+    return result[2]
 
 
 def digest_split(tasks, runs, since=NOW - 900, note="", due=False):
     """(work_log_text, issues_text) with failure routing enabled."""
-    text, issues_text, _ = DIGEST.build_digest(*board(tasks, runs), now_dt(), since, note, due,
-                                               split_failures=True)
-    return text, issues_text
+    result = DIGEST.build_digest(
+        *board(tasks, runs), now_dt(), since, note, due, split_failures=True
+    )
+    return result[:2]

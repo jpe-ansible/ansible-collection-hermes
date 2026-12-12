@@ -174,7 +174,7 @@ def test_the_raw_probe_result_is_persisted_before_the_busy_grace_escalation() ->
     write has to land before `result` can be overwritten by the sustained-busy
     escalation to "down".
     """
-    before_escalation, _, after = WATCHDOG.partition('result="down"\nfi')
+    before_escalation = WATCHDOG.partition('result="down"\nfi')[0]
     assert 'printf \'%s\\n\' "${result}" > "${STATE_DIR}/probe_state"' in before_escalation, (
         "the probe_state file must be written before the busy-grace escalation "
         "can overwrite `result`"

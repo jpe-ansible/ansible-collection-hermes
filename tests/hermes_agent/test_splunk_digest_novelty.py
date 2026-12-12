@@ -47,7 +47,7 @@ def test_first_run_records_a_baseline_without_a_status_post():
 
 
 def test_a_routine_finding_already_posted_today_is_suppressed():
-    _, s0 = step(BASE, None, 0)
+    _text, s0 = step(BASE, None, 0)
     grown = with_new_index(BASE)              # a routine index-level change
 
     second, s1 = step(grown, s0, 1)
@@ -66,7 +66,7 @@ def test_a_critical_condition_posts_once_until_a_successful_run_clears_it():
     dark = {i: h for i, h in BASE.items() if i != "network"}
     first, s0 = step(dark, None, 0)
     second, s1 = step(dark, s0, 1)
-    third, _ = step(dark, s1, 2)
+    third, _state = step(dark, s1, 2)
 
     assert "INGEST SILENCE: index=network" in first
     assert second == third == DIGEST.SILENT
@@ -74,7 +74,7 @@ def test_a_critical_condition_posts_once_until_a_successful_run_clears_it():
 
 
 def test_an_exhausted_routine_search_escalates_before_it_gives_up():
-    _, s0 = step(BASE, None, 0)
+    _text, s0 = step(BASE, None, 0)
 
     # Identical data is not a finding and stays silent.
     flat, s1 = step(BASE, s0, 1)
@@ -87,12 +87,12 @@ def test_an_exhausted_routine_search_escalates_before_it_gives_up():
 
     # Once the stale-host finding has been reported, an unchanged follow-up is
     # silent regardless of elapsed time.
-    exhausted, _ = step(with_stale_host(9, "host-b", hours=3), s2, 9)
+    exhausted, _state = step(with_stale_host(9, "host-b", hours=3), s2, 9)
     assert exhausted == DIGEST.SILENT
 
 
 def test_a_stale_host_posts_once_per_day_as_it_keeps_ageing():
-    _, s0 = step(BASE, None, 0)
+    _text, s0 = step(BASE, None, 0)
     first, s1 = step(with_stale_host(1, "host-b", hours=3), s0, 1)
     assert "host host-b" in first
 
@@ -108,7 +108,7 @@ def test_fully_quiet_runs_remain_silent_without_a_heartbeat():
     baseline, s0 = step(BASE, None, 0)
     assert baseline == DIGEST.SILENT
     grown = with_new_index(BASE)
-    _, s1 = step(grown, s0, 1)                  # real post: the new index
+    _text, s1 = step(grown, s0, 1)  # real post: the new index
     flat, s2 = step(grown, s1, 2)
     assert flat == DIGEST.SILENT
 
@@ -132,19 +132,19 @@ def test_critical_findings_post_when_new_and_stay_silent_while_unchanged():
 
     # A persisting critical condition is already known and does not repeat.
     soon_after = at(0) + dt.timedelta(minutes=5)
-    second, _ = step(dark, s0, soon_after)
+    second, _state = step(dark, s0, soon_after)
     assert second == DIGEST.SILENT
 
 
 def test_composition_tier_is_reached_when_index_and_host_tiers_are_spent():
-    _, s0 = step(BASE, None, 0)
-    _, s1 = step(BASE, s0, 1)
+    _text, s0 = step(BASE, None, 0)
+    _text, s1 = step(BASE, s0, 1)
 
     # A new sourcetype inside an index whose total is unchanged: invisible above
     # the composition tier, so only an escalated search can find it.
     mixed = {i: {h: dict(s) for h, s in hosts.items()} for i, hosts in BASE.items()}
     mixed["os"]["host-a"] = {"syslog": 900_000, "auditd": 100_000}
-    text, _ = step(mixed, s1, 2)
+    text, _state = step(mixed, s1, 2)
 
     assert "sourcetype + composition level" in text
     assert "nothing new at index level, host level" in text
@@ -152,7 +152,7 @@ def test_composition_tier_is_reached_when_index_and_host_tiers_are_spent():
 
 
 def test_the_day_boundary_does_not_repeat_a_still_active_finding():
-    _, s0 = step(BASE, None, 0)
+    _text, s0 = step(BASE, None, 0)
     moved = with_new_index(BASE)
     first, s1 = step(moved, s0, 1)
     assert "index=audit newly reporting" in first
@@ -194,10 +194,10 @@ def test_unchanged_findings_are_silent_across_consecutive_runs():
 
 
 def test_ingest_silence_and_fail_loud_contracts_are_preserved():
-    text, _ = step({"os": {"host-a": {"syslog": 10}}}, None, 0)
+    text, _state = step({"os": {"host-a": {"syslog": 10}}}, None, 0)
     assert "INGEST SILENCE" in text and "index=network" in text and "index=firewall" in text
 
-    outage, _ = step([], None, 0)
+    outage, _state = step([], None, 0)
     assert "SPLUNK INGEST OUTAGE" in outage and "ZERO rows" in outage
 
     assert ":warning: Splunk digest FAILED:" in TEMPLATE, "fail-loud path must stay"

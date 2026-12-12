@@ -19,6 +19,7 @@ under pytest. Plain asserts, no fixtures, no framework.
 import contextlib
 import io
 import re
+from pathlib import Path
 
 from _role_files import role_defaults
 from _kanban_digest_shared import (
@@ -32,7 +33,6 @@ from _kanban_digest_shared import (
     heartbeat,
     load_digest_module,
 )
-from pathlib import Path
 
 
 # --- never post a message whose whole content is "nothing happened" ----------
@@ -91,14 +91,16 @@ def test_a_suppressed_run_advances_the_window_but_not_the_last_post():
     with contextlib.redirect_stdout(buf):
         assert mod.main() == 0
     assert "no usable state file" in buf.getvalue(), "a degraded read remains visible"
-    first_run, first_post, _ = mod.load_state()
+    first_state = mod.load_state()
+    first_run, first_post = first_state[:2]
     assert first_post is not None
 
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         assert mod.main() == 0
     assert buf.getvalue().strip() == mod.SILENT, "the second quiet run is suppressed"
-    second_run, second_post, _ = mod.load_state()
+    second_state = mod.load_state()
+    second_run, second_post = second_state[:2]
     assert second_run > first_run, "the window must always advance"
     assert second_post == first_post, "a suppressed run must not reset the heartbeat"
 

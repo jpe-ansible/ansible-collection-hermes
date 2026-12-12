@@ -51,7 +51,7 @@ def _run(tmp_path, live):
     result = subprocess.run(
         [shutil.which("ansible-playbook"), str(playbook), "-i", "localhost,",
          "-e", f"ansible_python_interpreter={os.sys.executable}"],
-        cwd=ROOT, env=env, capture_output=True, text=True)
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
     return yaml.safe_load(out.read_text())
 

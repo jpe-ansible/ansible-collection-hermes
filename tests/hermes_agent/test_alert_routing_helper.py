@@ -65,7 +65,7 @@ def test_undeclared_content_is_never_keyword_matched() -> None:
     marker, never content sniffing, may declare a failure."""
     mod = _load_route_helper()
     job = {"id": "splunk-error-digest", "deliver": "slack:C_SPLUNK"}
-    _, _, declared = mod._cron_route(
+    _routed_job, _routed_content, declared = mod._cron_route(
         job, "litellm.RateLimitError on llm-router-2 — 52 events, up from 18")
     assert declared is False, "an observed error is a finding, not a declaration"
 
@@ -114,7 +114,7 @@ def _declared(mod, streak_before: int):
 
 def test_the_first_declared_failure_stays_on_the_ladder() -> None:
     mod = _load_route_helper()
-    routed, _, declared = _declared(mod, 0)
+    routed, _content, declared = _declared(mod, 0)
     assert declared is True
     assert "failure_deliver" not in routed, "on-ladder: no forced local opt-out"
 
@@ -134,7 +134,7 @@ def test_a_missing_or_garbage_streak_counts_as_the_first_failure() -> None:
         {"id": "j", "deliver": "slack:C"},
         {"id": "j", "deliver": "slack:C", "failure_streak": "n/a"},
     ):
-        routed, _, declared = mod._cron_route(job, "[ISSUES] failed")
+        routed, _content, declared = mod._cron_route(job, "[ISSUES] failed")
         assert declared is True
         assert "failure_deliver" not in routed
 

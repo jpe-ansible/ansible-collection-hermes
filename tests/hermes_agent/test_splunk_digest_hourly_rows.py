@@ -19,9 +19,9 @@ def test_a_baseline_shorter_than_24_hours_is_never_down():
     def rows_at(hour):
         return [hourly_row("langflow", "host-f", short, at(hour))]
 
-    _, s0 = step(BASE, None, 0, hourly=rows_at(0))
+    _text, s0 = step(BASE, None, 0, hourly=rows_at(0))
     first, s1 = step(BASE, s0, 1, hourly=rows_at(1))
-    second, _ = step(BASE, s1, 2, hourly=rows_at(2))
+    second, _state = step(BASE, s1, 2, hourly=rows_at(2))
     assert "down" not in first + second, "a partial baseline is not a 24-hour median"
 
 
@@ -32,9 +32,9 @@ def test_a_new_series_is_not_down_beside_a_full_history_series():
         return [hourly_row("langflow", "host-f", [10_000] * 12 + [last], at(hour)),
                 hourly_row("os", "host-a", [6_000] * 25, at(hour))]
 
-    _, s0 = step(BASE, None, 0, hourly=rows_at(0, 10_000))
+    _text, s0 = step(BASE, None, 0, hourly=rows_at(0, 10_000))
     first, s1 = step(BASE, s0, 1, hourly=rows_at(1, 2_000))
-    second, _ = step(BASE, s1, 2, hourly=rows_at(2, 2_000))
+    second, _state = step(BASE, s1, 2, hourly=rows_at(2, 2_000))
     assert "down" not in first + second, "a series without 24 hours of history has no baseline"
 
 
@@ -50,9 +50,9 @@ def test_hostless_rows_count_toward_the_index_and_sourcetype_totals():
     # Rows with no host field, or a null one, still carry volume. They are judged in the
     # index and sourcetype totals; only the per-host breakdown leaves them out.
     for host_field in (True, False):
-        _, s0 = step(BASE, None, 0, hourly=_relay(0, 6_000, host_field))
-        _, s1 = step(BASE, s0, 1, hourly=_relay(1, 2_000, host_field))
-        text, _ = step(BASE, s1, 2, hourly=_relay(2, 2_000, host_field))
+        _text, s0 = step(BASE, None, 0, hourly=_relay(0, 6_000, host_field))
+        _text, s1 = step(BASE, s0, 1, hourly=_relay(1, 2_000, host_field))
+        text, _state = step(BASE, s1, 2, hourly=_relay(2, 2_000, host_field))
         assert "index=relay down" in text, f"host field present={host_field}: index total is judged"
         assert "sourcetype syslog in index=relay down" in text, f"host field present={host_field}: sourcetype"
         assert "host None" not in text, f"host field present={host_field}: no per-host finding"
@@ -66,8 +66,8 @@ def test_an_hourly_row_without_buckets_does_not_fail_the_run():
         {"index": "os", "host": "host-a", "sourcetype": "syslog"},
     ]
     for row in empty_rows:
-        _, s0 = step(BASE, None, 0, hourly=[row])
-        text, _ = step(BASE, s0, 1, hourly=[row])
+        _text, s0 = step(BASE, None, 0, hourly=[row])
+        text, _state = step(BASE, s0, 1, hourly=[row])
         assert text == DIGEST.SILENT, f"row {row}: no buckets is no finding"
 
 
@@ -86,9 +86,9 @@ def test_test_senders_and_roster_hosts_are_never_judged_from_hourly_rows():
         return [hourly_row(idx, host, [500] * 24 + [last], at(hour), sourcetype=stype)
                 for idx, host, stype in stypes]
 
-    _, s0 = step(spec, None, 0, hourly=rows_at(0, 500))
+    _text, s0 = step(spec, None, 0, hourly=rows_at(0, 500))
     first, s1 = step(spec, s0, 1, hourly=rows_at(1, 0))
-    second, _ = step(spec, s1, 2, hourly=rows_at(2, 0))
+    second, _state = step(spec, s1, 2, hourly=rows_at(2, 0))
     assert "down" not in first + second, "test senders and roster-only hosts are never down"
 
 

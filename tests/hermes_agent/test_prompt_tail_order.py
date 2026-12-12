@@ -3,7 +3,6 @@
 import re
 from pathlib import Path
 
-import yaml
 from jinja2 import Environment
 
 from _role_files import direct_plan_var

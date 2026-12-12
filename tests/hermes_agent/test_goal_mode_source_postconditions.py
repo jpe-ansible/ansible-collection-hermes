@@ -5,6 +5,7 @@ from conftest import (
     _task,
 )
 
+
 def test_installed_source_postconditions_fail_closed() -> None:
     read_task = _task("Read installed Hermes pinned-source patches")
     assert "ansible.builtin.slurp" in read_task
@@ -110,7 +111,6 @@ def test_installed_source_postconditions_fail_closed() -> None:
     assert "update the pinned-source patches" in assert_task["ansible.builtin.assert"][
         "fail_msg"
     ]
-
 
 
 def test_cron_cli_exit_code_condition_covers_the_retired_patch() -> None:

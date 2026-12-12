@@ -81,6 +81,7 @@ def test_hindsight_targets_return_only_when_the_service_is_enabled() -> None:
             "ansible_managed": "test render",
         },
     )
+
     def target_names(text: str) -> set[str]:
         return set(re.findall(r"^# --- ([a-z][a-z0-9-]*) -{3,}$", text, re.MULTILINE))
 

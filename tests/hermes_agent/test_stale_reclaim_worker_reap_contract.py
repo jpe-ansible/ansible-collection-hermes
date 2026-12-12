@@ -137,7 +137,7 @@ def test_stale_reclaim_reuses_the_shared_identity_helper_from_the_timeout_path()
 
 
 def test_stale_reclaim_signals_the_process_group_not_just_the_pid() -> None:
-    terminate, _ = _build_reclaim(own_pid=1, pid_alive=False)
+    terminate, _log = _build_reclaim(own_pid=1, pid_alive=False)
     calls, info = _reclaim(terminate, 12345, started_at="fingerprint")
     assert calls == [(-12345, signal_module.SIGTERM)]
     assert info["terminated"] is True
@@ -148,7 +148,7 @@ def test_stale_reclaim_sigkill_escalation_is_process_group_scoped() -> None:
     # The shared _sigkill(kill, pid) helper both reapers now call through
     # (test_worker_reap_contract.py patches the same body) closes the
     # process-group gap for the stale-reclaim path too, in the same patch.
-    terminate, _ = _build_reclaim(own_pid=1, pid_alive=True)
+    terminate, _log = _build_reclaim(own_pid=1, pid_alive=True)
     calls, info = _reclaim(terminate, 12345, started_at="fingerprint")
     assert calls == [
         (-12345, signal_module.SIGTERM),
@@ -158,7 +158,7 @@ def test_stale_reclaim_sigkill_escalation_is_process_group_scoped() -> None:
 
 
 def test_stale_reclaim_refuses_to_signal_the_gateways_own_pid() -> None:
-    terminate, _ = _build_reclaim(own_pid=12345, pid_alive=True)
+    terminate, _log = _build_reclaim(own_pid=12345, pid_alive=True)
     calls, info = _reclaim(terminate, 12345, started_at="fingerprint")
     assert calls == []
     assert info["termination_attempted"] is False
@@ -166,22 +166,22 @@ def test_stale_reclaim_refuses_to_signal_the_gateways_own_pid() -> None:
 
 def test_stale_reclaim_refuses_pid_zero_negative_or_init() -> None:
     for unsafe_pid in (0, -5, 1):
-        terminate, _ = _build_reclaim(own_pid=99999, pid_alive=True)
-        calls, _ = _reclaim(terminate, unsafe_pid, started_at="fingerprint")
+        terminate, _log = _build_reclaim(own_pid=99999, pid_alive=True)
+        calls, _info = _reclaim(terminate, unsafe_pid, started_at="fingerprint")
         assert calls == [], f"signaled unsafe pid {unsafe_pid}"
 
 
 def test_stale_reclaim_refuses_a_pid_the_os_recycled_for_something_else() -> None:
     # Upstream's fingerprint refusal, not the role's: a live PID whose spawn
     # fingerprint no longer matches is reported as recycled and never signalled.
-    terminate, _ = _build_reclaim(own_pid=1, pid_alive=True, recycled=True)
+    terminate, _log = _build_reclaim(own_pid=1, pid_alive=True, recycled=True)
     calls, info = _reclaim(terminate, 12345, started_at="fingerprint")
     assert calls == []
     assert info["pid_recycled"] is True
 
 
 def test_stale_reclaim_never_signals_an_unverified_live_worker_by_bare_number() -> None:
-    terminate, _ = _build_reclaim(own_pid=1, pid_alive=True)
+    terminate, _log = _build_reclaim(own_pid=1, pid_alive=True)
     calls, info = _reclaim(terminate, 12345, started_at="unverified")
     assert calls == []
     assert info["signal_refused"] is True
@@ -189,7 +189,7 @@ def test_stale_reclaim_never_signals_an_unverified_live_worker_by_bare_number() 
 
 
 def test_stale_reclaim_treats_a_dead_unverified_pid_as_gone() -> None:
-    terminate, _ = _build_reclaim(own_pid=1, pid_alive=False)
+    terminate, _log = _build_reclaim(own_pid=1, pid_alive=False)
     calls, info = _reclaim(terminate, 12345, started_at="unverified")
     assert calls == []
     assert info["terminated"] is True

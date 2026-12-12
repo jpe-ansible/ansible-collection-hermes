@@ -32,7 +32,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import yaml
 from jinja2 import Environment
 from _role_files import role_defaults, role_tasks_text
 

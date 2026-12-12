@@ -129,14 +129,14 @@ def test_worker_reap_helper_landed_before_the_function_it_guards() -> None:
 def test_reap_signals_the_process_group_not_just_the_pid() -> None:
     # A worker's children (start_new_session=True makes it its own process
     # group leader) are the actual leak; signaling only the PID misses them.
-    reap, _ = _build_enforce(own_pid=1, pid_alive=False)
+    reap, _log = _build_enforce(own_pid=1, pid_alive=False)
     calls, killed = _run(reap, 12345, "fingerprint")
     assert calls == [(-12345, signal_module.SIGTERM)]
     assert killed is False  # SIGTERM alone was enough
 
 
 def test_reap_escalates_to_sigkill_on_the_process_group_if_sigterm_survives() -> None:
-    reap, _ = _build_enforce(own_pid=1, pid_alive=True)
+    reap, _log = _build_enforce(own_pid=1, pid_alive=True)
     calls, killed = _run(reap, 12345, "fingerprint")
     assert calls == [
         (-12345, signal_module.SIGTERM),
@@ -146,21 +146,21 @@ def test_reap_escalates_to_sigkill_on_the_process_group_if_sigterm_survives() ->
 
 
 def test_reap_refuses_to_signal_the_gateways_own_pid() -> None:
-    reap, _ = _build_enforce(own_pid=12345, pid_alive=True)
-    calls, _ = _run(reap, 12345, "fingerprint")
+    reap, _log = _build_enforce(own_pid=12345, pid_alive=True)
+    calls, _killed = _run(reap, 12345, "fingerprint")
     assert calls == []
 
 
 def test_reap_refuses_pid_zero_negative_or_init() -> None:
     for unsafe_pid in (0, -5, 1):
-        reap, _ = _build_enforce(own_pid=99999, pid_alive=True)
-        calls, _ = _run(reap, unsafe_pid, "fingerprint")
+        reap, _log = _build_enforce(own_pid=99999, pid_alive=True)
+        calls, _killed = _run(reap, unsafe_pid, "fingerprint")
         assert calls == [], f"signaled unsafe pid {unsafe_pid}"
 
 
 def test_reap_refuses_a_pid_the_os_recycled_for_something_else() -> None:
-    reap, _ = _build_enforce(own_pid=1, pid_alive=True, recycled=True)
-    calls, _ = _run(reap, 12345, "fingerprint")
+    reap, _log = _build_enforce(own_pid=1, pid_alive=True, recycled=True)
+    calls, _killed = _run(reap, 12345, "fingerprint")
     assert calls == []
 
 
@@ -168,14 +168,14 @@ def test_fingerprinted_row_is_not_subject_to_the_legacy_command_line_check() -> 
     reap, log = _build_enforce(
         own_pid=1, pid_alive=False, cmdline="/usr/bin/some-other-service --serve"
     )
-    calls, _ = _run(reap, 12345, "fingerprint")
+    calls, _killed = _run(reap, 12345, "fingerprint")
     assert calls == [(-12345, signal_module.SIGTERM)]
     assert log.lines == []
 
 
 def test_legacy_row_with_a_worker_command_line_is_signalled() -> None:
     reap, log = _build_enforce(own_pid=1, pid_alive=True)
-    calls, _ = _run(reap, 12345, None)
+    calls, _killed = _run(reap, 12345, None)
     assert calls[0] == (-12345, signal_module.SIGTERM)
     assert log.lines == []
 

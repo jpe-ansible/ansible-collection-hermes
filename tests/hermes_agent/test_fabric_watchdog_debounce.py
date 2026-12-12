@@ -39,6 +39,17 @@ DOWN_TITLE = "fabric watchdog: probe DOWN"
 RECOVERED_TITLE = "fabric watchdog: probe recovered"
 
 
+class FakeResponse:
+    def __enter__(self) -> FakeResponse:
+        return self
+
+    def __exit__(self, *exc: object) -> bool:
+        return False
+
+    def read(self) -> bytes:
+        return b""
+
+
 class Watchdog:
     """One rendered fabric-watchdog.sh, its stubs, and its temporary state dir."""
 
@@ -139,23 +150,15 @@ def test_steady_state_sends_nothing(watchdog: Watchdog) -> None:
     assert watchdog.posts() == []
 
 
-def test_the_success_watchdog_publishes_only_to_the_ntfy_hub(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_success_watchdog_publishes_only_to_the_ntfy_hub(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """The absence-of-success half of this role publishes through the same hub."""
     requested: list[str] = []
 
-    class _Response:
-        def __enter__(self) -> _Response:
-            return self
-
-        def __exit__(self, *exc: object) -> bool:
-            return False
-
-        def read(self) -> bytes:
-            return b""
-
-    def fake_urlopen(request: urllib.request.Request, timeout: float) -> _Response:
+    def fake_urlopen(request: urllib.request.Request, timeout: float) -> FakeResponse:
         requested.append(request.full_url)
-        return _Response()
+        return FakeResponse()
 
     monkeypatch.setattr(success_watchdog, "NTFY_URL", NTFY_URL)
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)

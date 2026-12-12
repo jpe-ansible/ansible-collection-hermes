@@ -73,6 +73,7 @@ def _resolve(env_overrides: dict[str, str]) -> dict[str, str]:
         "HERMES_SLACK_DIGEST_CHANNEL": "C_DIGEST",
         **env_overrides,
     }
+
     def _lookup(plugin: str, name: str) -> str:
         """Stand in for Ansible's lookup plugin against the simulated env.
 
@@ -93,7 +94,7 @@ def _resolve(env_overrides: dict[str, str]) -> dict[str, str]:
     ]
     source = DEFAULTS
     ctx: dict[str, object] = {}
-    for _ in range(4):  # a few passes is plenty for this shallow dependency graph
+    for _pass_number in range(4):  # a few passes is plenty for this shallow dependency graph
         for name in names:
             tpl = str(source[name])
             rendered = _ENV.from_string(tpl).render(**ctx, lookup=_lookup)

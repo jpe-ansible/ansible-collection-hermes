@@ -108,8 +108,8 @@ def test_a_flapping_job_posts_its_mute_under_its_own_stale_title(tick) -> None:
     tick([job("digest", cadence_min=15, last_ok_ago_min=1)])
     posts: list[dict] = []
     t = NOW
-    for _ in range(3):
-        t += 100 * MINUTE
+    for cycle in range(3):
+        t = NOW + (100 + cycle * 105) * MINUTE
         posts += _without_slot_waits(
             tick([job("digest", cadence_min=15, last_ok_ago_min=1)], now=t)
         )

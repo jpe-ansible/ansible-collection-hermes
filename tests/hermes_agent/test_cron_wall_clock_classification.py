@@ -51,7 +51,10 @@ WALL_CLOCK_ERROR = (
 )
 
 TASK_NAME = "Classify local stops and fallback exhaustion in delivered failures"
-PROVIDER_BRANCHES = ('re.search(r"\\b429\\b", text)', 'if provider_reachable and "timed out" in lower:')
+PROVIDER_BRANCHES = (
+    're.search(r"\\b429\\b", text)',
+    'if provider_reachable and "timed out" in lower:',
+)
 
 
 def _patched() -> str:
@@ -93,7 +96,6 @@ def test_the_wall_clock_branch_wins_over_every_provider_branch() -> None:
 def test_the_unpatched_classifier_reaches_the_provider_timeout_branch() -> None:
     """Proof the excerpt reproduces the bug rather than assuming it."""
     assert "exceeded aggregate wall clock" not in UPSTREAM_EXCERPT
-    assert "timed out" in WALL_CLOCK_ERROR.lower() or True
     # Nothing above the provider branch matches our error: `script timed out`
     # is a startswith, and our message starts with "Cron job '...'".
     assert not WALL_CLOCK_ERROR.lower().startswith("script timed out")

@@ -33,7 +33,7 @@ def _tasks(text):
     parts = re.split(r"^- name:\s*", text, flags=re.M)[1:]
     out = []
     for p in parts:
-        name, _, body = p.partition("\n")
+        name, _separator, body = p.partition("\n")
         out.append((name.strip().strip('"'), body))
     return out
 

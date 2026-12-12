@@ -67,7 +67,7 @@ def test_a_job_owned_by_another_identity_is_not_checked():
 def test_hermes_is_not_checked_while_its_switch_is_off():
     job = _job(identities=["hermes"], deliver=f"slack:{MAIN}", failure_deliver=f"slack:{MAIN}")
     assert _direct_passes(job, identity="hermes")
-    _, context = _direct(job, identity="hermes")
+    _message, context = _direct(job, identity="hermes")
     assert context["hermes_agent_refuse_main_channel_targets"] is False
 
 
@@ -118,7 +118,9 @@ def test_the_allowed_forms_pass():
 
 
 def test_the_failure_names_the_job_and_the_rejected_entry():
-    message, _ = _direct(_job(deliver="slack:C0EXAMPLEALL:1700.1", failure_deliver="local"))
+    message, _context = _direct(
+        _job(deliver="slack:C0EXAMPLEALL:1700.1", failure_deliver="local")
+    )
     assert message is not None
     assert "pulse" in message and "slack:C0EXAMPLEALL:1700.1" in message
 
@@ -127,7 +129,7 @@ def test_the_switch_turned_on_for_hermes_refuses_daily_summary():
     job = _shipped_job("daily-summary", identity="hermes")
     assert job["deliver"] == f"slack:{MAIN}"
     assert _direct_passes(job, identity="hermes")
-    message, _ = _direct(job, identity="hermes", refuse=True)
+    message, _context = _direct(job, identity="hermes", refuse=True)
     assert message is not None
     assert "daily-summary" in message and f"slack:{MAIN}" in message
 

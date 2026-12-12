@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 from jinja2 import Environment, FileSystemLoader
 
-from _role_files import render_hermes_runtime_unit, role_defaults, role_tasks, template_text
+from _role_files import render_hermes_runtime_unit, role_defaults, role_tasks
 
 ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 DEFAULTS = role_defaults(ROLE)

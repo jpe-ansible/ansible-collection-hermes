@@ -21,7 +21,7 @@ from _splunk_triage_shared import GUARD, JOB, OTLP, RAFT, TMPMOUNT, TRIAGE, at, 
 def test_the_report_leads_with_the_fault_not_the_host():
     """The defect this replaces: "openbao-02 / syslog — 18.0k events (was 17.9k)"
     told the operator a counter moved and nothing about what was wrong."""
-    text, _ = TRIAGE.build_report(rows({RAFT: {"openbao-02": 3520}}), at(1), None)
+    text, _state = TRIAGE.build_report(rows({RAFT: {"openbao-02": 3520}}), at(1), None)
     body = text.splitlines()[1]
     assert "storage.raft: failed to heartbeat" in body, \
         "the first thing on a finding line must be the error signature"
@@ -42,7 +42,7 @@ def test_first_run_reports_counts_and_claims_no_change():
 def test_one_fault_across_many_hosts_is_one_finding():
     """The fleet-wide tmp.mount failure is one defect on 30 machines. Grouping by
     host printed it 30 times and buried the singleton faults that matter."""
-    text, _ = TRIAGE.build_report(
+    text, _state = TRIAGE.build_report(
         rows({TMPMOUNT: {f"host{i:02d}": 50 for i in range(30)}}), at(1), None)
     assert text.count("tmp.mount") == 1, "one signature is one line"
     assert "30 hosts" in text, "but the blast radius must still be visible"
@@ -57,22 +57,22 @@ def test_steady_signature_is_presented_once_per_day():
     assert "storage.raft" not in text, "a steady signature must not repeat within the day"
     assert "No new signatures" in text, "the day gets one exhausted-search line"
     assert "1 error signature(s)" in text, "and it names the space it covered"
-    text, _ = TRIAGE.build_report(data, at(3), state)
+    text, _state = TRIAGE.build_report(data, at(3), state)
     assert text == TRIAGE.SILENT, "after that, silence for the rest of the day"
 
 
 def test_a_new_utc_day_resets_the_ledger():
     data = rows({RAFT: {"openbao-02": 400}})
-    _, state = TRIAGE.build_report(data, at(1), None)
-    _, state = TRIAGE.build_report(data, at(2), state)
+    _text, state = TRIAGE.build_report(data, at(1), None)
+    _text, state = TRIAGE.build_report(data, at(2), state)
     text, state = TRIAGE.build_report(data, at(3), state)
     assert text == TRIAGE.SILENT
-    text, _ = TRIAGE.build_report(data, at(1, day=25), state)
+    text, _state = TRIAGE.build_report(data, at(1, day=25), state)
     assert "storage.raft" in text, "a new UTC day re-presents routine information"
 
 
 def test_a_new_signature_is_flagged_then_tracked_as_steady():
-    _, state = TRIAGE.build_report(rows({RAFT: {"openbao-02": 400}}), at(1), None)
+    _text, state = TRIAGE.build_report(rows({RAFT: {"openbao-02": 400}}), at(1), None)
     both = rows({RAFT: {"openbao-02": 400}, OTLP: {"open-webui": 90}})
     text, state = TRIAGE.build_report(both, at(2), state)
     assert "*NEW*" in text and "trace_exporter" in text
@@ -82,22 +82,22 @@ def test_a_new_signature_is_flagged_then_tracked_as_steady():
 
 
 def test_an_order_of_magnitude_climb_is_escalating():
-    _, state = TRIAGE.build_report(rows({OTLP: {"open-webui": 90}}), at(1), None)
-    text, _ = TRIAGE.build_report(rows({OTLP: {"open-webui": 3100}}), at(2), state)
+    _text, state = TRIAGE.build_report(rows({OTLP: {"open-webui": 90}}), at(1), None)
+    text, _state = TRIAGE.build_report(rows({OTLP: {"open-webui": 3100}}), at(2), state)
     assert "ESCALATING" in text and "3.1k" in text and "90" in text
 
 
 def test_jitter_within_a_band_is_not_an_escalation():
-    _, state = TRIAGE.build_report(rows({OTLP: {"open-webui": 400}}), at(1), None)
-    text, _ = TRIAGE.build_report(rows({OTLP: {"open-webui": 900}}), at(2), state)
+    _text, state = TRIAGE.build_report(rows({OTLP: {"open-webui": 400}}), at(1), None)
+    text, _state = TRIAGE.build_report(rows({OTLP: {"open-webui": 900}}), at(2), state)
     assert "ESCALATING" not in text, "same order of magnitude is normal jitter"
 
 
 def test_a_signature_that_moves_hosts_keeps_its_identity():
     """Identity is the fault, not the machine — a fault spreading to a second
     host is the SAME signature with a wider blast radius, not a new one."""
-    _, state = TRIAGE.build_report(rows({TMPMOUNT: {"a": 400}}), at(1), None)
-    text, _ = TRIAGE.build_report(rows({TMPMOUNT: {"a": 400, "b": 60}}), at(2), state)
+    _text, state = TRIAGE.build_report(rows({TMPMOUNT: {"a": 400}}), at(1), None)
+    text, _state = TRIAGE.build_report(rows({TMPMOUNT: {"a": 400, "b": 60}}), at(2), state)
     assert "*NEW*" not in text, "the same fault on one more host is not a new fault"
 
 
@@ -105,7 +105,7 @@ def test_zero_rows_is_stated_not_smoothed_into_all_clear():
     text, state = TRIAGE.build_report([], at(1), None)
     assert "Zero rows" in text and "ingest has stopped" in text
     assert "no errors" not in text.lower()
-    text, _ = TRIAGE.build_report([], at(2), state)
+    text, _state = TRIAGE.build_report([], at(2), state)
     assert text == TRIAGE.SILENT, "routine zero-rows is once per day too"
 
 
@@ -113,15 +113,15 @@ def test_findings_over_the_cap_are_not_ledgered():
     """A novel finding that did not fit this run must surface on the next one."""
     many = rows({f"sig-{i:02d} failed to do the thing": {"h": 500 - i}
                  for i in range(TRIAGE.MAX_FINDINGS + 3)})
-    _, state = TRIAGE.build_report(many, at(1), None)
-    text, _ = TRIAGE.build_report(many, at(2), state)
+    _text, state = TRIAGE.build_report(many, at(1), None)
+    text, _state = TRIAGE.build_report(many, at(2), state)
     dropped = [f"sig-{i:02d}" for i in range(TRIAGE.MAX_FINDINGS, TRIAGE.MAX_FINDINGS + 3)]
     assert any(s in text for s in dropped), \
         "a finding cut by the output cap was ledgered as if it had been posted"
 
 
 def test_the_scope_line_admits_what_the_top_n_cap_hid():
-    text, _ = TRIAGE.build_report(
+    text, _state = TRIAGE.build_report(
         rows({RAFT: {"openbao-02": 400}}, total_sigs=47), at(1), None)
     assert "top 1 of 47 error signatures" in text, \
         "printing only the count it kept would imply it saw them all"
@@ -133,7 +133,7 @@ def test_unusable_rows_are_dropped_not_guessed():
         {"sig": "z", "host": "x", "sourcetype": "y", "count": "not-a-number"},
         {"sig": "w", "host": "z", "sourcetype": "w", "count": "0"},
     ]
-    _, state = TRIAGE.build_report(noisy, at(1), None)
+    _text, state = TRIAGE.build_report(noisy, at(1), None)
     assert state["counts"] == {TRIAGE.sig_key(RAFT): 400}
 
 
@@ -150,7 +150,7 @@ def test_a_row_without_host_is_reported_not_silently_dropped():
 
 def test_an_older_state_schema_is_treated_as_no_baseline():
     stale = {"schema": TRIAGE.STATE_SCHEMA - 1, "counts": {TRIAGE.sig_key(RAFT): 5}}
-    text, _ = TRIAGE.build_report(rows({RAFT: {"openbao-02": 400}}), at(1), stale)
+    text, _state = TRIAGE.build_report(rows({RAFT: {"openbao-02": 400}}), at(1), stale)
     assert "ESCALATING" not in text and "NEW" not in text
 
 
@@ -158,10 +158,10 @@ def test_a_signature_back_in_the_window_the_same_day_is_steady_not_new():
     """TOP_N truncation drops a mid-band signature out of one run's baseline;
     the per-day seen map keeps its return from reading as NEW."""
     both = rows({RAFT: {"openbao-02": 400}, OTLP: {"open-webui": 90}})
-    _, state = TRIAGE.build_report(both, at(1), None)
-    _, state = TRIAGE.build_report(rows({RAFT: {"openbao-02": 400}}), at(2), state)
+    _text, state = TRIAGE.build_report(both, at(1), None)
+    _text, state = TRIAGE.build_report(rows({RAFT: {"openbao-02": 400}}), at(2), state)
     assert TRIAGE.sig_key(OTLP) in state["seen"], "the seen map outlives the window"
-    text, _ = TRIAGE.build_report(both, at(3), state)
+    text, _state = TRIAGE.build_report(both, at(3), state)
     assert "*NEW*" not in text
 
 
@@ -174,7 +174,7 @@ def test_the_seen_map_is_pruned_by_age_and_size():
 
 def test_delivered_text_never_contains_tool_call_markup():
     """Belt and braces: the script's own output must pass the delivery guard."""
-    text, _ = TRIAGE.build_report(rows({RAFT: {"openbao-02": 400}}), at(1), None)
+    text, _state = TRIAGE.build_report(rows({RAFT: {"openbao-02": 400}}), at(1), None)
     assert GUARD(JOB, "out.md", text) == text
 
 
@@ -217,7 +217,7 @@ def test_a_clipped_signature_says_it_was_clipped():
     """An unmarked cut reads as the whole message and hides where two faults
     that share a prefix actually differ."""
     long_sig = "x" * (TRIAGE.SIG_CHARS + 40)
-    text, _ = TRIAGE.build_report(rows({long_sig: {"a": 30}}), at(1), None)
+    text, _state = TRIAGE.build_report(rows({long_sig: {"a": 30}}), at(1), None)
     assert "…" in text
     assert TRIAGE.clip_sig("y" * TRIAGE.SIG_CHARS) == "y" * TRIAGE.SIG_CHARS, \
         "an exactly-full-width signature must NOT be marked as truncated"

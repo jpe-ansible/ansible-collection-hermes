@@ -27,9 +27,9 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-import yaml
-from _role_files import role_defaults
 from jinja2 import Environment
+
+from _role_files import role_defaults
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE = REPO_ROOT / "roles" / "hermes_agent"

@@ -8,7 +8,7 @@ than duplicated so a patch task rename only needs updating once.
 
 The verbatim upstream snippets themselves live in _pinned_sources.py and the
 PATCHED_* constants derived from them (plus the _task/_apply_runtime_patch
-helpers and REPO_ROOT/ROLE_ROOT) live in _patched_sources.py, both
+helpers and ROLE_ROOT) live in _patched_sources.py, both
 re-exported here so `from conftest import PINNED_*`/`PATCHED_*` keeps
 working. Split out because a version bump only ever edits those strings,
 while the fixtures below change for unrelated reasons — and because this
@@ -23,7 +23,6 @@ import sqlite3
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-import yaml
 from jinja2 import Environment
 
 from _pinned_sources import (
@@ -32,7 +31,6 @@ from _pinned_sources import (
     PINNED_CREATE_TASK_SOURCE,
     PINNED_CRON_DELIVERY_SOURCE,
     PINNED_CRON_SUBMIT_SOURCE,
-    PINNED_CRON_TIMEOUT_SOURCE,
     PINNED_GOAL_COMPLETION_SOURCE,
     PINNED_PROTOCOL_RETRY_SOURCE,
     PINNED_PROTOCOL_VIOLATION_SOURCE,
@@ -43,7 +41,6 @@ from _pinned_sources_hooks import (
     PINNED_JUDGE_AVAILABLE_SOURCE,
     PINNED_JUDGE_CALL_SOURCE,
     PINNED_JUDGE_ERROR_SENTINEL_SOURCE,
-    PINNED_SYNC_EXTERNAL_MEMORY_SOURCE,
 )
 from _pinned_sources_worker import (
     PINNED_STALE_RECLAIM_TERMINATE_SOURCE,
@@ -51,28 +48,67 @@ from _pinned_sources_worker import (
     PINNED_WORKER_SPAWN_SOURCE,
 )
 from _pinned_goal_loop import (
-    KANBAN_GOAL_CONTINUATION_TEMPLATE,
     KANBAN_GOAL_FINALIZE_TEMPLATE,
     PINNED_KANBAN_GOAL_LOOP_SOURCE,
 )
 from _patched_sources import (
-    REPO_ROOT,
     ROLE_ROOT,
     PATCHED_COMPRESSOR_SCAN_SOURCE,
     PATCHED_CRON_BOOKKEEPING_SOURCE,
     PATCHED_CRON_DELIVERY_SOURCE,
-    PATCHED_CRON_TIMEOUT_SOURCE,
     PATCHED_GOAL_JUDGE_SOURCE,
     PATCHED_JUDGE_AVAILABLE_SOURCE,
     PATCHED_JUDGE_CALL_SOURCE,
     PATCHED_KANBAN_GOAL_LOOP_SOURCE,
     PATCHED_RUN_AGENT_SOURCE,
-    _apply_rendered_runtime_patch,
     _apply_runtime_patch,
     _replace_task,
     _task,
 )
 from _role_files import role_defaults, role_tasks, role_tasks_text
+
+# Names imported by tests from this module are intentional test-harness exports.
+__all__ = [
+    "ACTIVE_STATUSES",
+    "JUDGE_ERROR",
+    "KANBAN_GOAL_FINALIZE_TEMPLATE",
+    "PATCHED_JUDGE_AVAILABLE_SOURCE",
+    "PATCHED_JUDGE_CALL_SOURCE",
+    "PATCHED_KANBAN_GOAL_LOOP_SOURCE",
+    "PATCHED_TURN_ITERATION_PREP_SOURCE",
+    "PATCHED_TURN_TRUNCATION_SOURCE",
+    "PINNED_BOOST_CAP_SOURCE",
+    "PINNED_COMPRESSOR_SCAN_SOURCE",
+    "PINNED_CREATE_TASK_SOURCE",
+    "PINNED_CRON_DELIVERY_SOURCE",
+    "PINNED_CRON_SUBMIT_SOURCE",
+    "PINNED_GOAL_COMPLETION_SOURCE",
+    "PINNED_JUDGE_AVAILABLE_SOURCE",
+    "PINNED_JUDGE_CALL_SOURCE",
+    "PINNED_JUDGE_ERROR_SENTINEL_SOURCE",
+    "PINNED_KANBAN_GOAL_LOOP_SOURCE",
+    "PINNED_PROTOCOL_RETRY_SOURCE",
+    "PINNED_PROTOCOL_VIOLATION_SOURCE",
+    "PINNED_STALE_RECLAIM_TERMINATE_SOURCE",
+    "PINNED_TC_BOOST_CAP_SOURCE",
+    "PINNED_WORKER_REAP_SOURCE",
+    "PINNED_WORKER_SPAWN_SOURCE",
+    "ROLE_ROOT",
+    "_StubAgent",
+    "_apply_runtime_patch",
+    "_combined_assert_task",
+    "_goal_fields",
+    "_goal_runner_namespace",
+    "_patched_create_task",
+    "_patched_goal_loop",
+    "_replace_task",
+    "_source_postconditions",
+    "_task",
+    "_task_db",
+    "role_defaults",
+    "role_tasks",
+    "role_tasks_text",
+]
 
 
 ACTIVE_STATUSES = (

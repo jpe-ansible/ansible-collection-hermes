@@ -1,16 +1,18 @@
 """Pepper's evidence refresh runs no hooks and persists no token."""
-from pathlib import Path
 import json
 import os
 import shlex
 import subprocess
+from pathlib import Path
 
 from jinja2 import Environment
 
 ROLE = Path(__file__).resolve().parents[2] / 'roles/hermes_agent'
 
 
-def test_service_refresh_bootstraps_and_updates_without_running_hooks_or_persisting_tokens(tmp_path):
+def test_service_refresh_bootstraps_and_updates_without_running_hooks_or_persisting_tokens(
+    tmp_path,
+):
     upstream = tmp_path / 'upstream'
     checkout = tmp_path / 'checkout'
     upstream.mkdir()
@@ -94,8 +96,14 @@ def test_service_refresh_bootstraps_and_updates_without_running_hooks_or_persist
     current_head = git(checkout, 'rev-parse', 'HEAD').stdout.strip()
     for fail_stage in ['login', 'mint']:
         failing_env = dict(environment, PEPPER_VAULT_TEST_FAIL=fail_stage)
-        result = subprocess.run([str(script_path)], cwd=checkout, env=failing_env,
-                                capture_output=True, text=True)
+        result = subprocess.run(
+            [str(script_path)],
+            cwd=checkout,
+            env=failing_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         assert result.returncode != 0
         assert git(checkout, 'rev-parse', 'HEAD').stdout.strip() == current_head
 
@@ -110,7 +118,13 @@ def test_service_refresh_bootstraps_and_updates_without_running_hooks_or_persist
     failed_script_path = tmp_path / 'refresh-failed-fetch.sh'
     failed_script_path.write_text(failed_script)
     failed_script_path.chmod(0o755)
-    result = subprocess.run([str(failed_script_path)], cwd=checkout, env=environment,
-                            capture_output=True, text=True)
+    result = subprocess.run(
+        [str(failed_script_path)],
+        cwd=checkout,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     assert result.returncode != 0
     assert git(checkout, 'rev-parse', 'HEAD').stdout.strip() == current_head

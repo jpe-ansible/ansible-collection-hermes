@@ -112,8 +112,9 @@ def known_profiles(*names):
 def test_stall_alarm_names_the_ready_assignees_that_are_not_real_profiles():
     rows = [{"assignee": "operator", "n": 9}, {"assignee": "hermes", "n": 5}]
     with known_profiles("default", "github-maint"):
-        _, line = DIGEST.stall_alarm({"ready": 14, "running": 0}, NO_RUNS, NO_RUNNING,
-                                     NOW, 2, 3, 1, rows)
+        line = DIGEST.stall_alarm(
+            {"ready": 14, "running": 0}, NO_RUNS, NO_RUNNING, NOW, 2, 3, 1, rows
+        )[1]
     assert "14 ready card(s) name a non-profile assignee" in line
     assert "operator x9" in line and "hermes x5" in line
     assert "Known: default, github-maint" in line
@@ -123,8 +124,10 @@ def test_stall_alarm_adds_no_note_when_every_ready_assignee_is_real():
     """A valid-assignee stall is a different fault; a false accusation sends the
     operator hunting a profile problem that does not exist."""
     with known_profiles("default"):
-        _, line = DIGEST.stall_alarm({"ready": 3, "running": 0}, NO_RUNS, NO_RUNNING,
-                                     NOW, 2, 3, 1, [{"assignee": "default", "n": 3}])
+        line = DIGEST.stall_alarm(
+            {"ready": 3, "running": 0}, NO_RUNS, NO_RUNNING, NOW, 2, 3, 1,
+            [{"assignee": "default", "n": 3}],
+        )[1]
     assert "non-profile" not in line
 
 

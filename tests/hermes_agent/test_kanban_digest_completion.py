@@ -153,7 +153,8 @@ def test_missing_state_file_falls_back_to_the_interval_and_says_so():
 
 def test_corrupt_state_file_falls_back_rather_than_crashing():
     Path(FIXTURE_CONFIG["STATE_PATH"]).write_text("{not json")
-    since, _, note = DIGEST.load_state()
+    state = DIGEST.load_state()
+    since, note = state[0], state[2]
     assert since is None and note
     Path(FIXTURE_CONFIG["STATE_PATH"]).write_text(json.dumps({"schema": 0, "last_run_epoch": 1}))
     assert DIGEST.load_state()[0] is None, "an older schema is not a usable baseline"
@@ -163,7 +164,8 @@ def test_a_future_timestamp_is_not_trusted():
     """A clock step forward would otherwise silence the digest until it caught up."""
     Path(FIXTURE_CONFIG["STATE_PATH"]).write_text(
         json.dumps({"schema": DIGEST.STATE_SCHEMA, "last_run_epoch": NOW}))
-    since, _, note = DIGEST.load_state()
+    state = DIGEST.load_state()
+    since, note = state[0], state[2]
     assert since == NOW and not note, "a valid state file is used as-is"
 
 

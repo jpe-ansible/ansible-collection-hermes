@@ -20,12 +20,14 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 
-from _drain_shared import (  # noqa: F401 - fleet/systemctl are fixtures
+from _drain_shared import (
     converge_sentinel,
     fleet,
     load,
     systemctl,
 )
+
+__all__ = ("fleet", "systemctl")
 
 
 def test_a_store_paused_by_an_operator_stays_paused(tmp_path, fleet, systemctl) -> None:

@@ -44,7 +44,7 @@ def test_only_requested_cards_that_are_blocked_are_selected() -> None:
 
 
 def test_read_is_side_effect_free_and_unblock_runs_as_hermes_only_when_needed() -> None:
-    read, _, unblock = TASKS
+    read, unblock = TASKS[0], TASKS[2]
     expression = read["ansible.builtin.command"]["argv"].strip()[2:-2]
     argv = _env().compile_expression(expression)(
         hermes_agent_bin="/usr/local/bin/hermes",

@@ -166,7 +166,14 @@ def test_runner_kill_and_wait_accept_no_matching_process(
     command = [shutil.which("ansible-playbook"), str(playbook), "-i", str(inventory)]
     if check_mode:
         command.append("--check")
-    result = subprocess.run(command, cwd=tmp_path, env=env, capture_output=True, text=True)
+    result = subprocess.run(
+        command,
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
     assert result.returncode == 0, result.stdout + result.stderr
     recorded = calls.read_text(encoding="utf-8").splitlines() if calls.exists() else []
