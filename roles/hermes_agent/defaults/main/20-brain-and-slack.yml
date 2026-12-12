@@ -117,7 +117,7 @@ hermes_agent_cron_min_job_interval_seconds: >-
   {{ (hermes_agent_direct_cron_jobs
       | rejectattr('wall_clock_seconds', 'defined')
       | map(attribute='schedule')
-      | map('cron_min_gap_minutes')
+      | map('jacobpevans.hermes.cron_min_gap_minutes')
       | list | min) * 60 }}
 # The operator's core relationship (Vikunja 1906): ceiling MUST be strictly
 # below the tightest store-mate cadence, or that job's slot is skipped on

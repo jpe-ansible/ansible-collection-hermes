@@ -73,7 +73,8 @@ def _demo() -> None:
     }
     for schedule, expected in cases.items():
         got = cron_min_gap_minutes(schedule)
-        assert got == expected, f"{schedule}: expected {expected}, got {got}"
+        if got != expected:
+            raise AssertionError(f"{schedule}: expected {expected}, got {got}")
     print(f"ok: {len(cases)} cases")
 
 

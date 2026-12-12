@@ -163,7 +163,7 @@
     that:
       - item.wall_clock_seconds | int > 0
       - item.wall_clock_seconds | int < ai_router_request_timeout_seconds | int
-      - item.wall_clock_seconds | int < (item.schedule | cron_min_gap_minutes) * 60
+      - item.wall_clock_seconds | int < (item.schedule | jacobpevans.hermes.cron_min_gap_minutes) * 60
     fail_msg: >-
       Cron job '{{ item.name }}' wall_clock_seconds must be positive, shorter than
       the router request timeout, and shorter than the job's schedule interval.
