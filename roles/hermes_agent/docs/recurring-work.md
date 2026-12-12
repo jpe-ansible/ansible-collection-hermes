@@ -7,9 +7,9 @@ and posts only new findings.
 Every recurring workload is a direct-deliver cron job configured by
 `hermes_agent_direct_cron_jobs` and reconciled by
 `tasks/reconcile_direct_cron.yml`. Each job runs on its own schedule and
-delivers to Slack. Most run an isolated LLM session; a job with
-`no_agent: true` runs its script without one. The task board handles ad-hoc work and
-follow-up cards created by cron jobs.
+delivers to its configured target, Slack or local. Most run an isolated LLM
+session; a job with `no_agent: true` runs its script without one. The task
+board handles ad-hoc work and follow-up cards created by cron jobs.
 
 **Paused (wall clock).** `hermes-nightly-wiki`,
 `splunk-triage`, `splunk-security`, `anomaly-hunt`, `review`, `backlog-sweep`
@@ -52,12 +52,11 @@ channel are configured. Delivery goes through the primary gateway's
   proves it stopped posting, and an unreadable job store fails it too. Every refused
   target fails the converge until it is corrected.
 
-**Every direct-cron job posts a full report, not a sentence**, and every one
-carries the anti-fabrication evidence contract — both live in the pinned
+**Every agent direct-cron job posts a full report, not a sentence**, and every
+one carries the anti-fabrication evidence contract — both live in the pinned
 prompt catalog (`hermes-direct-cron-footer.md` and its quiet-when-healthy
-variant, appended to every job's prompt in `reconcile_direct_cron.yml` with
+variant, appended to every agent job's prompt in `reconcile_direct_cron.yml` with
 `${DELIVER}` and `${CHANNEL_WHEN_HEALTHY}` filled in).
-check that guarantees new prompt text keeps doing so.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
