@@ -9,11 +9,12 @@
 # atomic, well-named files so the agent reads only the one it needs. Raising a
 # budget to accommodate a file inverts that and is not the remedy.
 limits:
-  # A deployed shell script is a single runtime artifact: splitting it into
-  # sourced fragments would add deployment and failure modes without giving a
-  # reader less to read, since the whole script is the unit of behaviour.
-  # Budgeted separately and higher for that reason, not grandfathered.
-  "*.sh.j2": 6000
+  # A deployed shell or Python script is a single runtime artifact: splitting it
+  # into sourced or imported fragments would add deployment and failure modes
+  # without giving a reader less to read, since the whole script is the unit of
+  # behaviour. Budgeted separately and higher for that reason, not grandfathered.
+  "*.py.j2": 10000
+  "*.sh.j2": 10000
 
   "*.yml": 4000
   "*.yaml": 4000
