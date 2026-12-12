@@ -4,6 +4,9 @@ name: CI Gate
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  # The shared CI runs the full Molecule matrix after merge, including changes it defers on a pull request.
+  push:
+    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -22,6 +25,10 @@ jobs:
     with:
       molecule: true
       molecule_scenarios: '["hermes_ui"]'
+      molecule_scenario_filters: |
+        hermes_ui:
+          - 'roles/hermes_ui_docker/**'
+          - 'molecule/hermes_ui/**'
 
   sanity:
     runs-on: ubuntu-latest
