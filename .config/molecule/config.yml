@@ -1,0 +1,38 @@
+---
+# Merged first, then each scenario's own molecule.yml deep-merges on top
+# (molecule.util.merge_dicts — dicts merge key by key, lists replace
+# wholesale). Molecule finds this file by walking up from cwd looking for a
+# `.git` DIRECTORY, so it applies whether a scenario is run from the repo
+# root or from inside molecule/<scenario>/ in a normal checkout (including
+# CI's).
+#
+# Inside a `git worktree` checkout, the worktree's own `.git` is a FILE (a
+# pointer to the main checkout's `.git/worktrees/<name>`), not a directory, so
+# it fails the upward walk's directory check there — but the walk keeps
+# climbing past `.worktrees/` into the MAIN checkout, whose `.git` IS a
+# directory, and stops there. The config it reads is therefore the MAIN
+# checkout's `.config/molecule/config.yml`, on whatever branch that checkout
+# happens to be on — not the worktree's own copy, and possibly absent or stale
+# relative to it. This is silent: no error, no warning, just a config from a
+# different branch than the one being tested. Run `molecule --base-config
+# .config/molecule/config.yml <command>` from inside a worktree to force it to
+# read the worktree's own copy instead.
+#
+# Only keys byte-identical across every molecule/*/molecule.yml belong here.
+# A scenario needing a different value overrides the whole key in its own
+# file; a scenario needing an additional sibling key (provisioner.env,
+# provisioner.inventory) still gets one, since the merge is per-key, not
+# whole-block replacement.
+dependency:
+  name: galaxy
+  options:
+    requirements-file: ${MOLECULE_PROJECT_DIRECTORY}/requirements.yml
+
+driver:
+  name: docker
+
+provisioner:
+  name: ansible
+
+verifier:
+  name: ansible
