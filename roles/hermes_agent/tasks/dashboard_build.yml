@@ -23,9 +23,8 @@
 # package-lock.json for an npm workspace, so a lone `npm ci` inside web/ would
 # fight that layout.
 #
-# The `creates` guard is DROPPED on an upgrade. web_dist/ is gitignored, so it
-# survives the checkout moving to a new release — the guard would then skip the
-# rebuild forever and serve the previous release's bundle against the new API.
+# Rebuild after each checkout update so the served frontend bundle matches the
+# installed API.
 - name: Build the Hermes dashboard frontend bundle
   ansible.builtin.command:
     cmd: npm run build

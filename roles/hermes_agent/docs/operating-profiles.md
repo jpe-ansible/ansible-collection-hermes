@@ -13,18 +13,11 @@ worker runs under — MCP servers, native toolset floor, `.env` secrets, and
 skills. Named profiles live at `{{ hermes_agent_hermes_home }}/profiles/<name>/`;
 the `default` profile is `{{ hermes_agent_hermes_home }}` itself.
 
-There is **one shared gateway, dispatcher, Kanban board, and Slack bot** for
-every profile — no per-profile gateway service exists. One Slack socket per
-identity: a profile's `.env` renders `SLACK_BOT_TOKEN`/`SLACK_APP_TOKEN` blank
-(`templates/hermes-env-profile.j2`), so the main gateway's adapter is the only
-Socket Mode connection and the runtime never sees one app token twice. Cron is
-the one exception (native-cron reframe): a direct-cron job on a named profile
-(`hermes_home:` in `hermes_agent_direct_cron_jobs`) gets its own cron store,
-which the persistent gateway ticks in that profile's scope and delivers through
-the primary's profile route. See `hermes_agent_profiles` in
-`defaults/main.yml` for the full design comment, the decision rule, and the
-isolation caveat (profile scoping is a config/tool-availability boundary, not
-an OS sandbox: every profile runs as the same `hermes` user in the same LXC).
+Profiles share a gateway, dispatcher, board, and Slack integration. Named
+profiles use scoped configuration and cron stores; the gateway routes
+their results through the primary profile. Profile isolation controls
+configuration and tool access but does not provide OS-level isolation
+because profiles share a service account and filesystem.
 
 **A profile's `config.yaml` overrides the shared config, it does not merge
 with it.** A named profile that omits a section the default profile has (an
@@ -124,9 +117,6 @@ every profile combined. It takes the shared `ai_agent_default_concurrency`
 (`inventory/group_vars/all/`), the same cap the API uses, and that value does
 not track any serving profile. Naming a profile never raises real concurrency by
 itself; changing the shared cap is a separate, deliberate operator decision.
-
-**Verifying a new profile** (manual, not part of the converge — it burns an
-LLM run): see "Profile smoke test" in `docs/HERMES_OPS.md`.
 
 Full page: <https://docs.jacobpevans.com/autonomous-agents/hermes-operating-profiles>
 (concept, table, and the decision rule for the public docs site).

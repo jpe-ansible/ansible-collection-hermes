@@ -26,8 +26,8 @@ def test_a_baseline_shorter_than_24_hours_is_never_down():
 
 
 def test_a_new_series_is_not_down_beside_a_full_history_series():
-    # host-f has 12 hours of history, then a drop. It must not borrow the 24-hour
-    # median of host-a's full history: its own history does not reach the window.
+    # The short-history series must not borrow the 24-hour median of the
+    # full-history series because its own samples do not reach the window.
     def rows_at(hour, last):
         return [hourly_row("langflow", "host-f", [10_000] * 12 + [last], at(hour)),
                 hourly_row("os", "host-a", [6_000] * 25, at(hour))]

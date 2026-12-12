@@ -53,12 +53,8 @@ def test_splunk_triage_prompt_regression_guard_exists() -> None:
 
 
 def test_splunk_parsing_quality_v2_is_retired_in_favour_of_the_direct_cron() -> None:
-    """Native-cron reframe: the replacement is no longer a Kanban card. It is
-    now hermes_agent_splunk_parsing_cron_name, a plain daily direct-cron job
-    (hermes_agent_direct_cron_jobs). `replaced_by_card` is gone from the
-    retired -v2 entry too — nothing reads that field any more; the pairing
-    lives only in this entry's own comment.
-    """
+    """The disabled v2 entry has no replacement-card field. The active
+    direct-cron job uses the shared schedule and prompt defaults."""
     direct = _direct_crons()
     job = direct["splunk-parsing-quality-v2"]
     assert job["enabled"] is False
@@ -70,22 +66,10 @@ def test_splunk_parsing_quality_v2_is_retired_in_favour_of_the_direct_cron() -> 
 
 
 def test_fleet_health_card_exists_and_is_lifted() -> None:
-    """fleet-health was created paused (2026-08-01) and LIFTED (2026-08-02).
+    """Check the fleet-health direct cron's current contract.
 
-    This assertion was inverted deliberately, not relaxed to make a change
-    pass. The card was added paused as the recommended next throttle lift;
-    the preconditions it waited on were then measured on the guest — the
-    brain serving consecutive real completions in 0-1s after the warmup
-    contention was resolved, and both hermes-brain-watchdog.timer and
-    fabric-watchdog.timer reporting enabled AND active. The pause was a
-    state to exit, not an invariant to hold, so the test now pins the exit.
-
-    Native-cron reframe: fleet-health is no longer a Kanban card. It is now a
-    plain hermes_agent_direct_cron_jobs entry, so "lifted" means its `enabled`
-    is a real Jinja gate (not the retired -v2 style literal `false`) and there
-    is no separate paused-jobs list left to re-check it against. What stays
-    invariant is everything that makes the lift cheap and safe: weekly
-    cadence, no skill, read-only over `kanban runs`.
+    The job uses a Jinja enabled gate, has a weekly cadence, needs no skill,
+    and reads Kanban run data.
     """
     direct = _direct_crons()
     job = direct.get("{{ hermes_agent_fleet_health_cron_name }}")
@@ -114,11 +98,9 @@ def test_fleet_health_card_exists_and_is_lifted() -> None:
 
 
 def test_daily_summary_no_longer_depends_on_the_retired_v2_job() -> None:
-    """daily-operator-summary-v2 is disabled (see 120-docs-and-review-crons.yml
-    history) and writes "daily-operator-summary-last" nowhere any more — a
-    prompt that still recalled it would silently always find nothing. The
-    Splunk ingest-volume figure this job used to defer to that job for is now
-    a single bounded query daily-summary runs itself.
+    """Build the ingest-volume report from the daily summary's bounded query.
+
+    The prompt must not depend on state from the disabled summary job.
     """
     prompt = _defaults()["hermes_agent_summary_cron_prompt"]
     assert "daily-operator-summary-last" not in prompt

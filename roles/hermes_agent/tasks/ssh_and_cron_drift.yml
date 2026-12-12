@@ -1,8 +1,7 @@
 ---
-# --- Guest SSH hardening ------------------------------------------------------
-# Flagged by the agent's own security self-audit: password auth was accepted on
-# the guest's sshd. Ansible reaches this guest via proxmox_pct_remote (through
-# the PVE host), not sshd, so this cannot lock out converges.
+# --- SSH hardening ------------------------------------------------------------
+# Disable password authentication on the target system. Ansible uses the managed
+# guest transport rather than sshd, so this setting does not affect converges.
 - name: Disable SSH password authentication
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config
@@ -13,8 +12,8 @@
 
 # --- Cron model-drift recovery ------------------------------------------------
 # Unpinned AGENTIC cron jobs snapshot the global default model at creation and
-# FAIL CLOSED when model.default later changes (upstream spend guard, hermes-agent
-# #44585). Post-migration the seeded fleet is script-only `--no-agent` enqueuers,
+# FAIL CLOSED when model.default later changes. The seeded fleet is script-only
+# `--no-agent` enqueuers,
 # which carry no model_snapshot at all — the `model_snapshot`-defined filter below
 # skips them, so this task is a self-correcting no-op for the current fleet. It is
 # retained so any future agentic seeded job is still auto-recovered on a repoint:
@@ -57,16 +56,9 @@
     and 'not found' not in hermes_agent_model_drift_remove.stdout
   when: not ansible_check_mode
 
-# One-time (but idempotent) migration cleanup: a guest converged before the
-# reframe still runs the OLD `<job>-enqueue` `--no-agent --script` crons in
-# `hermes cron`'s own job store. The script they ran no longer exists on disk,
-# so left in place they would start failing loudly instead of quietly going
-# away when the new bare-named agentic cron fleet takes over (see below — the
-# reframe made bare names the desired end state again, so this is a one-way
-# migration, not a legacy name to keep excluding). Reuses the slurp above;
-# self-safe base64("{}") default makes a missing jobs.json a no-op. Empty loop
-# after the first converge -> idempotent. The same loop also withdraws a job that
-# moved to another profile's home (hermes_agent_moved_off_default_home_cron_names),
+# Remove legacy enqueue jobs during converge so only configured direct-cron
+# entries remain. A missing jobs.json yields an empty list; after cleanup the
+# loop has no changes to make. Jobs moved to another profile are withdrawn too.
 # so a copy left on the default home stops firing.
 - name: "Remove superseded and moved-off cron jobs from the default home"
   ansible.builtin.command: >-

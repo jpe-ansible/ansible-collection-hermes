@@ -6,11 +6,8 @@ guard wraps the raw delivery content. Rendering and running it here means
 these assertions exercise the real function, not a restatement of it — see
 test_alert_routing_helper.py for the sibling pattern this follows.
 
-Two live incidents motivate the checks: an anomaly-sweep cron posted its
-entire "report" as the single word "Interesting", and a separate job posted
-"Now let me check for new tickets since last run..." — a mid-reasoning
-fragment, not a finished turn. Both exited success=True and were delivered as
-normal completed runs.
+The guard rejects short completions and unfinished narration before they are
+delivered as completed runs.
 """
 
 from __future__ import annotations
@@ -84,19 +81,10 @@ def test_a_mid_reasoning_fragment_is_rejected() -> None:
 
 
 def test_a_complete_report_closing_with_the_mandated_attribution_is_delivered() -> None:
-    """The prompt catalog REQUIRES every report to close with an attribution
-    line ("— model: <id>"), which ends in a bare identifier carrying no
-    terminal punctuation. A report that ALSO opens with a narration lead-in
-    therefore satisfied both halves of the truncation heuristic and was
-    failed — while being a finished report that complied with the prompt.
+    """Accept a complete report that has a narration lead-in and attribution.
 
-    Observed twice in production on splunk-triage, both on complete reports;
-    one of them carried the hardware-error finding that opened a separate
-    ticket. The failure is not rare: the lead-in half is entirely at the
-    model's discretion, so any job whose model narrates before reporting is
-    exposed on every run.
-
-    Both texts below are the real openings and closings from those runs.
+    The required attribution ends in a bare identifier, so the guard must
+    distinguish that valid ending from an incomplete response.
     """
     mod = _load_guard()
     for text in (
@@ -114,8 +102,7 @@ def test_a_complete_report_closing_with_the_mandated_attribution_is_delivered() 
 
 
 def test_a_rejection_quotes_the_text_it_judged() -> None:
-    """Vikunja 1935: a verdict of "interrupted" must carry the evidence so it
-    can be audited from the channel without opening the artifact."""
+    """Include the rejected text so readers can inspect it from the channel."""
     mod = _load_guard()
     content = mod._cron_output_validity_guard(
         JOB, "/var/log/x.json", "Now let me check for new tickets since last run...", True)

@@ -199,8 +199,8 @@ def test_direct_cron_can_create_no_agent_script_jobs_without_changing_agentic_jo
     assert "--model" in agentic_job
 
 
-# develop's checksum expression before `no_agent` existed: the desired-state
-# markers of every existing direct cron were written with it.
+# This fixture models the checksum used by jobs that omit the optional
+# no_agent field.
 DEVELOP_CHECKSUM = (
     "{{ ({'schedule': item.schedule, 'prompt': hermes_agent_direct_prompt,"
     " 'skill': item.skill | default(''), 'script': item.script | default(''),"

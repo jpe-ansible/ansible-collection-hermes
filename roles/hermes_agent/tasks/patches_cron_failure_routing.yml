@@ -1,17 +1,10 @@
 ---
-# The two call-site patches that used to route BOTH normal and crashed-job
-# cron deliveries through _cron_route() to the issues channel are GONE:
-# upstream's `_save_compose_deliver` already calls
-# `_deliver_result(job, deliver_content, adapters=adapters, loop=loop,
-# for_failure=not d.success)` (with the comment "Failure summaries ... honor
-# the job's failure_deliver override (NS-788)"), and its own
-# `_deliver_crash_failure` already resolves the same lane with
-# for_failure=True. Both regexps matched a call shape from before that
-# refactor and would have matched zero times against 2026.9.11 — the whole
-# routing half of _cron_route (patches_retry_and_markup.yml) is subsumed.
+# Upstream routes runner-reported failures through the job's failure_deliver
+# setting. This patch handles the separate case where a script-fed job exits 0
+# and declares its own failure in its output.
 #
-# What survives is the one thing upstream cannot see: a script-fed job that
-# exits 0 (runner success=True) and declares its own failure by prefixing
+# A script-fed job that exits 0 (runner success=True) and declares its own
+# failure by prefixing
 # the marker _cron_route strips. Its `for_failure` never picks that up on
 # its own, so it needs to be told. Stashes the flag on d.declared_failure
 # too (a plain dynamic attribute — _RunDelivery is an un-slotted dataclass),
@@ -143,9 +136,8 @@
 # _cron_route — d.declared_failure (set above) is what carries the flag
 # across that boundary, since the local _cron_declared_failure variable is
 # not in scope there.
-# Re-anchored for v0.22.5: the ledger classification moved out of scheduler.py
-# into cron/scheduler_bookkeeping.py (finish_completed_run), where `d` is the
-# same _RunDelivery.
+# _finish_completed_run reads the declared failure flag from the shared delivery
+# object and applies the same failure lane to the run ledger.
 - name: Route the run-ledger classification through the failure lane for a declared failure
   ansible.builtin.replace:
     path: "{{ hermes_agent_install_dir }}/cron/scheduler_bookkeeping.py"

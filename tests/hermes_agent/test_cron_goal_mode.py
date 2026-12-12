@@ -67,8 +67,7 @@ def stub_goals(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 def test_submit_patch_applies_once_to_pinned_source() -> None:
     patched = _apply_runtime_patch(REPLACE_TASK, PINNED_CRON_SUBMIT_SOURCE)
-    # Re-anchored: upstream now threads its own task_id natively into the
-    # call this patch wraps, so the goal-mode runner forwards it too.
+    # Pass the task identifier supplied by upstream through the goal runner.
     assert "_hermes_cron_goal_run, agent, prompt, job_name, task_id)" in patched
     # The upstream call must be gone, not merely shadowed: a `replace` that
     # matched nothing still reports ok on the guest.
@@ -84,10 +83,8 @@ def test_patched_submit_keeps_its_block_indentation() -> None:
     patched = _apply_runtime_patch(REPLACE_TASK, PINNED_CRON_SUBMIT_SOURCE)
     body = [ln for ln in patched.splitlines() if "_cron_future" in ln]
     assert body, patched
-    # Re-anchored (patches_cron_wall_clock.yml): the monitor moved out of
-    # run_job into _run_agent_with_watchdog, losing 4 spaces of indentation
-    # (8 -> 4).
     assert all(ln.startswith("    ") for ln in body), body
+    # The monitor body uses four-space indentation inside its wrapper.
     # Compiles as a standalone block once the shared indent is stripped.
     compile(
         "\n".join(ln[4:] for ln in patched.splitlines()),

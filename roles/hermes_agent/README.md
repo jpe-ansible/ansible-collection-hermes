@@ -50,13 +50,9 @@ not yet live-validated:
   live docs, and docs RAG search.
 
 Browser Use is installed as its official CLI in the Hermes virtual environment.
-It attaches to a loopback-only Chromium CDP service and is available through
-Hermes's existing terminal toolset and the upstream `browser-use` skill; this
+It attaches to the configured browser service and is available through Hermes's
+existing terminal toolset and the upstream `browser-use` skill; this
 does not configure a Browser Use Cloud provider or credential.
-
-See also [docs/HERMES_OPS.md](../../docs/HERMES_OPS.md) for the operations
-runbook (cron fleet, memory, credentials, serving self-heal) — this README
-covers the role's configuration surface; that doc covers running it.
 
 ## Built-in memory is off
 

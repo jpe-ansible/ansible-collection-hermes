@@ -1,17 +1,6 @@
 ---
-# The provider-error formatter truncates its message snippet to 300 characters
-# before the agent hands the error back, so a cron failure is stored already
-# clipped — `mark_job_run` records verbatim what it is given, and nothing in
-# this role truncates. Total stored length is 324: "RuntimeError: " (14) plus
-# "HTTP <code>: " (10) plus the 300. Upstream's September 2026 decomposition
-# moved this formatter out of run_agent.py into agent/api_error_summary.py
-# verbatim (all five bounds, same line shapes) — a pure re-path.
-#
-# That cut lands at a content-dependent position, so the diagnosis survives or
-# dies depending on how long the FIRST line happened to be. Measured across the
-# eight chain-exhaustion records on the guest, five of eight lost it outright:
-#
-#   No deployments available - crossed budget: Exceeded budget   (survived)
+# Provider error summaries limit the snippet to 300 characters before cron storage.
+# Stored output can omit diagnostic details that follow the clipped section.
 #   No deployments available - c                                 (destroyed)
 #   litellm.ContextWindowExceede                                 (clipped)
 #
@@ -32,10 +21,8 @@
     hermes_agent_pinned_patch_expected_matches: 5
   notify: Restart hermes-gateway
 
-# `replace` reports ok when its pattern does not match, so the patch needs its
-# own read-back. Assert the old bound is GONE rather than that the new one is
-# present: a partially applied replace would leave both, and the branch that
-# still carried 300 would be the one that clipped the next diagnosis.
+# The replace task must change every formatter bound. Read back the source and
+# check that the original bound no longer matches, so a partial edit fails.
 # NOT hermes_agent_run_agent_source: patches_verify_cron.yml already defines
 # that name as a task var holding the DECODED source, and a register here shadows
 # it with a slurp result dict. `'text' in <dict>` then tests dict keys and is

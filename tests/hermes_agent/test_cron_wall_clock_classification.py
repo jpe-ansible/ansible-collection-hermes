@@ -1,19 +1,8 @@
-"""The aggregate wall-clock timeout must not be delivered as a provider fault.
+"""Classify aggregate cron timeouts as local stops, not provider faults.
 
-`patches_cron_wall_clock.yml` raises a `TimeoutError` upstream has never seen.
-Upstream's delivery classifier matches on substrings, nothing in it matches
-"exceeded aggregate wall clock", so the error fell through to the provider
-branches and the operator was told a provider timed out and a fallback chain
-was exhausted. No provider was slow and no fallback was attempted — the job hit
-our ceiling and we stopped it. Upstream's own comment in that function calls a
-line naming the wrong subsystem worse than no line at all.
-
-The bug is branch ORDER as much as branch content, so these tests apply the
-role's patch to the classifier and check where the new branch LANDS. For a
-straight run of `if ...: return` guard clauses, source order is evaluation
-order, so a branch proven to sit above every provider branch is proven to win.
-The predicate itself is exercised against the exact error string the role's own
-wall-clock patch raises, so neither half is asserted as mere text.
+These checks apply the role patch to the classifier, verify that the local-stop
+branch precedes provider branches, and exercise its predicate against the
+wall-clock timeout error.
 """
 
 from __future__ import annotations
@@ -94,7 +83,7 @@ def test_the_wall_clock_branch_wins_over_every_provider_branch() -> None:
 
 
 def test_the_unpatched_classifier_reaches_the_provider_timeout_branch() -> None:
-    """Proof the excerpt reproduces the bug rather than assuming it."""
+    """Check that the excerpt reaches the provider-timeout branch."""
     assert "exceeded aggregate wall clock" not in UPSTREAM_EXCERPT
     # Nothing above the provider branch matches our error: `script timed out`
     # is a startswith, and our message starts with "Cron job '...'".
@@ -118,11 +107,9 @@ def test_the_anchor_is_re_emitted_so_no_branch_is_dropped() -> None:
         assert branch in patched
 
 
-# The shape stored by the job store, including the 324-char cap upstream
-# applies before the record is written. The cause survives that cap; what the
-# operator never saw was the classifier discarding it, not the truncation. The
-# fallback group names are placeholders: the classifier never reads them, and
-# a registry name belongs in the registry alone.
+# The shape stored by the job store includes its 324-character cap. The
+# fallback group names are placeholders because the classifier does not read
+# them.
 FALLBACK_ERROR = (
     "RuntimeError: HTTP 429: litellm.BadGatewayError: BadGatewayError: "
     "OpenAIException - Error code: 502. Received Model Group=hermes-default\n"

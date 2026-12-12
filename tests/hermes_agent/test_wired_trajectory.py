@@ -122,7 +122,7 @@ def test_step_rate_is_cadence_normalized():
     assert MOD.max_step_rate(slow) < MOD.STEP_IMPLIED_RATE_PER_HOUR
 
 
-# --- verdict gate (Vikunja 1859): post only a climb inside the horizon -------
+# --- verdict gate: post only a climb inside the horizon ----------------------
 
 
 def test_verdicts_are_named_for_every_shape():

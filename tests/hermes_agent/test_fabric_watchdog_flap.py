@@ -1,9 +1,7 @@
-"""A flapping job collapses into ONE mute post; the mute lifts once it is stable.
+"""A flapping job collapses into one mute post until it is stable.
 
-2026-09-27: a retired burst cron produced seven watchdog posts in five hours
-(alert, recover, alert, ...) for zero operator action. The mute says the JOB is
-wrong; the watchdog keeps its own clock running underneath so a job that stops
-flapping and simply dies still pages once the mute expires.
+The watchdog keeps its clock running while a job is muted so a later stall can
+still alert after the mute expires.
 
 Runs under pytest from the repo root.
 """

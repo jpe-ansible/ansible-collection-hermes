@@ -65,18 +65,10 @@ def test_flap_coalescing_state_is_persisted() -> None:
 
 
 def test_a_flap_episode_is_not_cleared_while_the_brain_is_still_down() -> None:
-    """THE PROPERTY THAT KEEPS ONE OUTAGE TO ONE MESSAGE PAIR.
+    """Keep the flap episode active until the brain recovers.
 
-    flap_summary_check runs every invocation and used to clear the whole
-    episode — cooldown window, flap count, sustained-page re-arm — as soon as
-    the cooldown timer elapsed, regardless of state. During a wedge whose down
-    phase outlasts the cooldown that disarmed every gate mid-outage: the next
-    edge was no longer inside a cooldown, so it alerted as a fresh outage, and
-    the episode repeated one down + one up message per flap cycle for hours.
-
-    An episode ends when the brain is UP. While it is down the window must be
-    extended and nothing cleared, so the `rm -f` must be unreachable until the
-    state is up.
+    While the brain is down, extend the cooldown and preserve its counters.
+    Clear the episode only after the state is up.
     """
     body = WATCHDOG.split("flap_summary_check() {")[1].split("\n}")[0]
 
@@ -102,21 +94,16 @@ def test_recovery_alert_disclaims_queue_verification() -> None:
 
 
 def test_watchdog_is_enabled_by_default() -> None:
-    """Regression guard for the 2026-08-01 flip. A silent revert back to false
-    would leave the fleet with no auto-pause the next time the brain drops —
-    exactly the incident that prompted enabling it."""
+    """The watchdog defaults to enabled so it can pause cron jobs when the
+    brain is unavailable."""
     assert "hermes_agent_brain_watchdog_enabled: true" in DEFAULTS
 
 
 def test_probe_is_a_real_completion_not_a_liveness_endpoint() -> None:
-    """THE TRAP THIS WATCHDOG EXISTS TO AVOID.
+    """Check a completion rather than only an HTTP health response.
 
-    A probe against /v1/models or any bare health endpoint can return 200 while
-    the engine is wedged and generating nothing — confirmed live 2026-07-16,
-    where a broken batch scheduler kept answering HTTP 200 with
-    finish_reason=error and zero tokens. The probe must hit chat/completions
-    with a real message body and verify BOTH a real finish_reason AND a
-    nonzero completion_tokens count, not just a 200 status code.
+    A successful status code does not establish that the model can generate
+    output; the probe checks both the finish reason and completion token count.
     """
     assert 'PROBE_URL="${BASE_URL}/chat/completions"' in WATCHDOG
     assert '\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"ping\\"}]' in WATCHDOG

@@ -2,7 +2,7 @@
 
 `files/curriculum/` owns the manifest, grading, and submission workflow for
 the repeatable job set that measures whether the agent is actually useful.
-Prompt bodies come from the floating `v1` `ai-llm-prompts` catalog. The complete
+Prompt bodies come from the configured prompt catalog. The complete
 curriculum is deployed to `$HERMES_HOME/curriculum/` on every converge.
 
 | Artifact | Role |
@@ -53,72 +53,42 @@ only when the Slack bot token is set, matching the other Slack-gated config.
 
 ## Brain-health watchdog (no cron-failure spam)
 
-The cron fleet above talks to a **single-deployment brain** (the real model id in
-`hermes_brain_model`, served by one Mac Studio via the `llm_router` proxy) with
-**no viable fallback**. When
-that brain is unreachable, two upstream facts combine badly: each cron run is a
-**fresh, stateless session**, and upstream *always* delivers a failure —
-*"Failed jobs always deliver regardless of the `[SILENT]` marker; only successful
-runs can be silenced."* So a brain outage makes every seeded job fail and DM the
-operator (twice an hour for `splunk-security` alone), while nothing pages that the
-brain is even down — `service_deadman` watches DNS/Traefik/HAProxy/OpenBao, not
-the LLM fabric.
+The cron fleet uses one configured brain without a fallback. Each run uses a
+fresh, stateless session, and failures are delivered even when the prompt
+requests silence. If the brain is unavailable, cron failures can repeat without
+notifying the operator that the brain is down.
 
-This watchdog closes both gaps with a small `systemd` timer
-(`hermes-brain-watchdog.timer`, every 60s, run as the `hermes` user):
+The watchdog probes the brain with a `systemd` timer and manages
+brain-dependent cron jobs when the service changes state:
 
-1. **Probe** the default brain end-to-end through the same router URL the crons use — a
-   1-token completion, so it catches a connection error *and* a reachable-but-
-   wedged brain. It hits the already-active model (no cold-model spawn) and keeps
-   it warm, matching the intended 24/7 posture.
-2. **Debounce** — declare DOWN only after `down_after` consecutive failures (3 ≈
-   3 min) and UP after `up_after` successes (2). This rides brief bounces
-   (rotation flips, cold reloads) so the watchdog never becomes a *new* source of
-   spam.
-3. **On a transition** — `hermes cron pause` (or `resume`) the brain-dependent
-   fleet (`hermes_agent_brain_dependent_cron_names`; user/agent jobs are never
-   touched), confirm each job's new state by
-   reading `hermes cron list --all` back rather than trusting the command's exit
-   code, and alert
-   **exactly once** per edge via an **ntfy** push to the `keystone` feed other
-   homelab outages page on. Paused jobs don't fire, so the outage stops
-   producing spam instead of amplifying it.
-4. **Flap coalescing** — debounce alone doesn't stop a genuinely *unstable*
-   backend from alerting on every edge (confirmed live: a 31h-unstable backend
-   produced dozens of up/down DM pairs). Completing the first down/up cycle
-   opens a `flap_cooldown_seconds` cooldown window; any further edge inside it
-   is coalesced (counted, window extended) instead of alerting. Once the
-   window finally elapses with the brain stable, one summary reports the whole
-   episode ("unstable since X, N flaps, stabilized at Y"); a clean single
-   cycle with nothing coalesced clears silently since its two normal alerts
-   already told the story.
+1. **Probe** the default brain through its configured endpoint with a one-token
+   completion. This detects connection failures and unresponsive completions.
+2. **Debounce** — declare DOWN after `down_after` consecutive failures and UP
+   after `up_after` successes.
+3. **On a transition** — pause or resume the configured brain-dependent cron
+   jobs, verify their state with `hermes cron list --all`, and send one
+   notification. User and agent jobs are not changed.
+4. **Coalesce flaps** — combine repeated state changes during
+   `flap_cooldown_seconds` into one summary.
 
-Pausing loses no coverage a run would otherwise achieve — the brain is down either
-way — it just makes the gap visible **once** instead of drowning it in 500s.
-Gated on the same Slack tokens that seed the fleet (no fleet → nothing to guard).
+Pausing prevents repeated failures while the brain is unavailable. The watchdog
+uses the same Slack configuration as the seeded cron fleet.
 
-Cron-failure delivery text itself (raw exception strings like a mid-stream
-fallback error or "no available server") comes from Hermes Agent's own
-always-deliver cron failure path — upstream, not rendered by this role — and
-offers no config hook to translate or filter it (verified against the pinned
-version's docs: error tracebacks are explicitly never touched by any
-user-facing translation setting). This watchdog's pause/resume already
-suppresses that spam for a full brain outage; a single transient error on an
-otherwise-healthy brain can still deliver its raw text once. Tracked as an
-upstream ask, not fixable from this role without inventing a delivery-layer
-proxy this repo doesn't otherwise need.
+Cron failures are delivered by the upstream cron failure path and cannot be
+translated or filtered by this role. The watchdog pauses jobs when the brain is
+unavailable; an isolated transient failure can still be delivered.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `hermes_agent_brain_watchdog_enabled` | `true` | Deploy + start the watchdog timer |
-| `hermes_agent_brain_watchdog_interval` | `60s` | Probe cadence (`OnUnitActiveSec`) |
-| `hermes_agent_brain_watchdog_probe_timeout` | `15` | Per-probe curl deadline (seconds) |
+| `hermes_agent_brain_watchdog_interval` | `180s` | Probe cadence (`OnUnitActiveSec`) |
+| `hermes_agent_brain_watchdog_probe_timeout` | `45` | Per-probe curl deadline (seconds) |
 | `hermes_agent_brain_watchdog_down_after` | `3` | Consecutive fails → pause + alert |
 | `hermes_agent_brain_watchdog_up_after` | `2` | Consecutive oks → resume + alert |
 | `hermes_agent_brain_watchdog_flap_cooldown_seconds` | `3600` | Post-cycle window that coalesces further edges into one summary |
-| `hermes_agent_brain_watchdog_ntfy_topic` | `keystone` | ntfy topic for the page |
+| `hermes_agent_brain_watchdog_ntfy_topic` | configured | notification topic |
 | `hermes_agent_ntfy_publish_token` | `''` | Optional bearer token for the ntfy hub; shared by every hermes_agent ntfy publisher |
-| `hermes_agent_brain_watchdog_healthcheck_url` | `''` (env `DEADMAN_HC_URL_HERMES_BRAIN`) | External deadman OK-ping target; empty = ping skipped |
+| `hermes_agent_brain_watchdog_healthcheck_url` | `''` (environment variable) | External deadman OK-ping target; empty = ping skipped |
 
 ## Telling a watchdog pause from a human pause
 
@@ -142,49 +112,16 @@ state:
   ntfy page it already sent. A human pause instead shows up in the
   Ansible/Terrakube run history for whichever playbook ran.
 
-## Watchdog self-monitoring ("who watches the watchdog")
+## Watchdog self-monitoring
 
-The watchdog's ntfy alert only fires when its *probe* detects the brain
-down, and it runs **on this LXC** — so a powered-off LXC, a masked timer, or a
-wedged systemd silences it with no page. Two mechanisms cover that blind spot,
-one external and one same-repo.
+The watchdog sends an external deadman ping after each healthy probe. The
+external service can alert when the watchdog stops running; an empty
+`hermes_agent_brain_watchdog_healthcheck_url` disables the ping.
 
-**External deadman (the real absence detector).** On every healthy probe the
-watchdog pings a healthchecks-style deadman URL (`hc_ping`, from
-`hermes_agent_brain_watchdog_healthcheck_url`). The ping stops whenever this host
-is gone, its timer is dead, or the brain is unreachable — and "brain unreachable"
-includes a silent serving host, since the probe runs the completion end-to-end.
-When the pings stop, the external service pages on its own, with no dependency on
-anything running here. This mirrors the `service_deadman` convention in the
-sibling `ansible-proxmox-apps` repo: the full ping URL comes from the environment
-(`DEADMAN_HC_URL_HERMES_BRAIN`), so the check is **provisioned out-of-band** in
-the healthchecks instance and its URL exported at converge. Empty URL = no-op, so
-the watchdog runs unchanged until the check is provisioned. Provisioning that
-external check (and exporting its URL) is the one manual step this does not — and
-cannot, read-only — automate.
+A systemd `OnFailure=` handler sends an urgent notification when a probe
+process crashes. Normal brain state changes exit successfully and use the
+watchdog's transition notifications. Systemd `StartLimit*` settings limit
+repeated crash notifications.
 
-**Same-repo stopgap (fast crash paging).** A systemd
-`OnFailure=` on `hermes-brain-watchdog.service` triggers
-`hermes-brain-watchdog-alert.service`, which fires an urgent ntfy push. It
-only triggers on a **crashed probe cycle** (an unhandled script error) —
-normal brain up/down transitions always `exit 0` and are alerted separately by
-the watchdog script itself, so this never doubles up with the alert above.
-The alert script runs as root with no dependency on the hermes user or
-`.env`, so a broken watchdog environment can't also silence it.
-
-**Fast, but narrow.** The `OnFailure=` stopgap catches only the watchdog
-*process* crashing — not the timer being disabled/masked, nor systemd itself
-wedging. Those are exactly the cases the external deadman ping above covers
-(a masked timer stops pinging, so the check pages), which is why both exist:
-the `OnFailure=` unit pages within one cycle on a crash, and the external
-deadman backstops every silent-absence case the crash path structurally
-cannot see. Repeat alerts are rate-limited by systemd's own `StartLimit*` on
-the alert unit (not the watchdog's probe cadence: `StartLimitIntervalSec=1h`,
-`StartLimitBurst=1`), so a persistently crashing watchdog pages once per hour
-instead of every probe cycle.
-
-The alert script path (`/usr/local/bin/hermes-brain-watchdog-alert.sh`) and
-the `StartLimit*` thresholds are literals in
-`templates/hermes-brain-watchdog-alert.service.j2` and `tasks/main.yml`, not
-role variables — they are operational constants tied 1:1 to this alert unit
-that nothing currently overrides per-host.
+The alert script path and `StartLimit*` thresholds are defined in the alert
+unit template and task file rather than role variables.

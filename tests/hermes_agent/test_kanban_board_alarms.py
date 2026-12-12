@@ -1,17 +1,10 @@
 """Self-check for the three board-health alarms in the master Kanban digest
 (kanban-digest.py.j2): stalled board, task-timeout rate, blocked-task growth.
 
-The gap these close: a production incident ran for hours while every health
-signal stayed green — a queue can sit full with zero workers running, tasks
-can time out repeatedly, and blocked tasks can pile up, all silently. These
-alarms route to the issues channel via the digest's existing send_to_issues()
-path, never the work log, and are never heartbeat-suppressed.
-
-Contract 4 is the honesty one: the gateway's own dispatcher warning ("0
-workers spawned. Check profile health...") has asserted a cause the data does
-not establish — it fired on a configured max_in_progress cap and cost an
-operator an hour of misdirected investigation. The stall alarm must never
-repeat that mistake.
+The alarms report stalled ready work, task timeouts, and blocked-task growth.
+They use the digest's existing send_to_issues() path and remain visible when
+the heartbeat is suppressed. Stall messages report measured state without
+guessing at a cause.
 
 Runs bare (`python3 tests/hermes_agent/test_kanban_board_alarms.py`) or under
 pytest. Plain asserts, no fixtures, no framework.
@@ -106,9 +99,7 @@ def test_stall_alarm_fires_once_the_streak_reaches_the_threshold():
 
 
 def test_stall_alarm_fires_on_a_run_wedged_at_the_cap_even_though_something_is_running():
-    """The bug this alarm exists to fix: at max_in_progress=1, a single wedged
-    run shows running=1 forever, so "running == 0" would never trigger. The
-    real incident had ready=17, running=1, zero finishes, for hours."""
+    """A run at the concurrency cap can stall while ready work remains."""
     board = {"ready": 17, "running": 1}
     ticks, line = DIGEST.stall_alarm(board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=1)
     assert ticks == 3 and line is not None
@@ -134,9 +125,7 @@ def test_stall_alarm_resets_when_the_ready_queue_is_empty():
 
 
 def test_stall_alarm_with_a_readable_cap_states_the_fact_not_a_spawn_failure():
-    """The exact defect this alarm exists to not repeat: the gateway's own
-    warning blamed venv/PATH/credentials when the real cause was a configured
-    max_in_progress=1 cap. This alarm must never make that same leap."""
+    """Report the configured concurrency cap without guessing at other causes."""
     board = {"ready": 3, "running": 0}
     line = DIGEST.stall_alarm(
         board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=1
@@ -147,7 +136,7 @@ def test_stall_alarm_with_a_readable_cap_states_the_fact_not_a_spawn_failure():
 
 
 def test_stall_alarm_readable_cap_reports_the_actual_running_count_not_zero():
-    """The real incident's shape: running=1 at cap=1, nothing finishing."""
+    """Report the concurrency cap and lack of completed runs as observed."""
     board = {"ready": 17, "running": 1}
     line = DIGEST.stall_alarm(
         board, NO_RUNS, NO_RUNNING, NOW, 2, threshold=3, max_in_progress=1

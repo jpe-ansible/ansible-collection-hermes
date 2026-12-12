@@ -38,12 +38,8 @@
          in hermes_agent_cron_scheduler_source)
         and ('_cron_session_id, cancel_event,'
          in hermes_agent_cron_scheduler_source)
-      # The patch writes the clock-start pair as one contiguous insertion; the
-      # submit only needs to come AFTER it (upstream may add lines between —
-      # v2026.8.19 inserted usage-audit lines there, which changes nothing
-      # about the guarantee that the wall clock starts before the submit).
-      # Indentation dropped from 8 to 4 spaces when the monitor moved out of
-      # run_job into _run_agent_with_watchdog (2026-09 re-anchor).
+      # The wall clock and copied context are inserted together before submit.
+      # The monitor body uses four-space indentation.
       - >-
         ('_cron_started_monotonic = time.monotonic()\n    '
          ~ '_cron_context = contextvars.copy_context()  # wall clock starts before submit')
@@ -110,18 +106,16 @@
   ansible.builtin.assert:
     quiet: true
     that:
-      # Retired as a role patch (2026-09): upstream now guards the None case
-      # structurally rather than needing a guarded comparison —
-      # `_watch_inactivity` returns immediately when the limit is unset, and
-      # the watchdog thread is only started when it is not. Asserted
-      # directly against that guard so a regression back to an unguarded
-      # comparison still fails the converge loudly.
+      # Upstream guards an unset inactivity limit before comparing it.
+      # The watchdog starts only when the limit is configured.
+      # Assert the guard so the comparison stays safe when the limit is absent.
+      # This keeps a missing limit from starting an unnecessary watchdog.
+      # The expression below is the upstream guard.
       - >-
         'if _cron_inactivity_limit is None:\n            return'
         in hermes_agent_cron_scheduler_source
     fail_msg: >-
-      Upstream Hermes no longer structurally guards the inactivity
-      comparison against an unset limit in _watch_inactivity
-      (cron/scheduler.py). This is an upstream regression, not a missing
-      role patch — the retired inactivity-comparison-guard patch needs to
-      be restored, not re-anchored.
+      Upstream Hermes must guard the inactivity comparison against an unset
+      limit in _watch_inactivity (cron/scheduler.py). Keep the guard so the
+      watchdog runs only when an inactivity limit is configured and the
+      comparison cannot use a missing limit.

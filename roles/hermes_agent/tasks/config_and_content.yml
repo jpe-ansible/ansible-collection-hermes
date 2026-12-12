@@ -153,16 +153,13 @@
 - name: Deploy the Hermes managed config shared by every profile
   ansible.builtin.import_tasks: managed_config.yml
 
-# SOUL.md = the persona/behavior surface upstream loads FRESH on every message
-# (no restart needed) — the role the AGENTS.md chain plays for Claude Code.
-# The bundle composes it at BUILD time from the ai-llm-prompts v1 flake input:
-# auto-ai-agent/autonomous-base.md + auto-ai-agent/hermes.md, with their OKF
-# frontmatter stripped (see nix-hermes lib/bundle.nix). Edit intent in these
-# v1 sources. nix-hermes vendors no prompt of its own.
+# SOUL.md supplies the shared persona and behavior text.
+# The configured bundle composes the shared base with the Hermes variant
+# and removes document frontmatter. Hermes reloads this file for every
+# message, so edits take effect without a service restart.
 #
-# Ansible owns the file; Hermes self-edits MEMORY.md, not SOUL.md, so no
-# agent-written state is overwritten. backup:true preserves the pre-management
-# content once on first converge.
+# Ansible owns SOUL.md while Hermes owns MEMORY.md. The backup preserves
+# existing content on the first converge.
 - name: Deploy the Hermes SOUL.md (shared behavioral base + Hermes variant)
   ansible.builtin.copy:
     content: "{{ hermes_agent_soul_composition }}"

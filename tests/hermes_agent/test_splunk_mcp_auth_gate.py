@@ -1,16 +1,8 @@
-"""A delivered-but-dead Splunk MCP credential fails the converge, not the fleet.
+"""A delivered but invalid Splunk MCP credential fails converge.
 
-The splunk cards' `enabled` gate deliberately excludes the token (defaults:
-"queries simply fail to authenticate until then"), which is the right inert
-posture for an UNSEEDED token — but it also meant a SEEDED, expired token
-401'd every hourly triage run for a week with nothing in the repo or the
-converge hinting at it (WS1, 2026-07-31). This pins the converge-time gate
-that closes the gap: a hidden probe POSTs an MCP initialize against the
-gateway route with the delivered token (accepting 401/403 as well as 200 so
-an auth failure surfaces as a real status rather than an opaque no_log module
-failure), and a separate visible assert fails the converge on anything but
-200 — ordered before the enqueuer reconcile so a converge cannot (re-)enable
-cards against a credential it just proved dead.
+The hidden probe sends an MCP initialize request with the configured token and
+keeps the authorization header out of logs. A visible assertion requires a
+successful status before dependent cron jobs are reconciled.
 
 Runs bare (`python3 tests/hermes_agent/test_splunk_mcp_auth_gate.py`) or under
 pytest.
@@ -27,11 +19,7 @@ GATE = "Assert the Splunk MCP token authenticates against the gateway route"
 
 
 def test_the_gate_exists_and_runs_before_cards_are_reconciled() -> None:
-    """Native-cron reframe: the Splunk-dependent jobs (splunk-triage,
-    splunk-security, splunk-parsing, splunk-deepdive, anomaly-hunt) are now
-    plain hermes_agent_direct_cron_jobs entries, so the task the gate must
-    precede is "Reconcile the agentic direct-deliver digest crons", not the
-    retired per-workload Kanban enqueuer reconcile."""
+    """Run the probe and assertion before reconciling dependent cron jobs."""
     probe = MAIN_TASKS.find(PROBE)
     gate = MAIN_TASKS.find(GATE)
     reconcile = MAIN_TASKS.find("Reconcile the agentic direct-deliver digest crons")
@@ -47,9 +35,7 @@ def test_the_probe_never_logs_the_bearer_token() -> None:
 
 
 def test_the_probe_is_read_only_and_does_not_abort_on_a_bad_status() -> None:
-    """A stale/expired token must reach the visible assert as a real status
-    code, not an opaque no_log module failure — that opacity is what let a
-    401ing token run silently for a week (WS1, 2026-07-31)."""
+    """Pass authentication failures to the visible assertion as status codes."""
     block = MAIN_TASKS[MAIN_TASKS.find(PROBE):MAIN_TASKS.find(PROBE) + 1200]
     assert "changed_when: false" in block, "the probe must not report changed"
     assert "401" in block and "403" in block, (

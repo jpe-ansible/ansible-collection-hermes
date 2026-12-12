@@ -1,10 +1,6 @@
 ---
-# --- Brain: the LiteLLM router (the fabric front door, OpenAI-compatible /v1) ---
-# Reached by its neutral Traefik FQDN — never a hardcoded IP. The router routes by
-# model alias, so the agent just names the model it wants. The api key is the
-# router master key, env-sourced (SOPS/Doppler).
-# The model comes from the router role alias in inventory/group_vars/all/.
-# Physical model IDs remain centralized in the router/MLX catalog.
+# Use the configured router alias and endpoint. The router maps model
+# aliases to deployments and keeps physical model IDs in one registry.
 hermes_agent_model: "{{ hermes_brain_model }}"
 hermes_agent_locked_profile_model: "{{ llm_router_review_aliases.local }}"
 hermes_agent_model_provider: custom
@@ -38,31 +34,14 @@ hermes_agent_brain_catalog_entry: >-
 hermes_agent_model_context_length: "{{ hermes_agent_brain_catalog_entry.context_window }}"
 # Match the official MLX server's output cap and preserve input headroom.
 hermes_agent_model_max_tokens: "{{ hermes_agent_brain_catalog_entry.max_output_tokens }}"
-# Hermes classifies the brain endpoint by HOSTNAME STRING, never by DNS
-# resolution (agent/model_metadata.py is_local_endpoint: loopback, RFC-1918
-# IP literals, container suffixes, dot-less names). Our router base_url is an
-# FQDN, so Hermes applies its strict REMOTE-provider timeouts — 120s stream
-# read, 180s stale-stream kill — to a local model whose thinking-mode prefill
-# on a 20-60K context legitimately exceeds both. Confirmed live 2026-07-08:
-# "Stream stale for 180s (threshold 180s) ... Killing connection" followed by
-# a 0-char truncated stub that surfaces as "Model generated invalid tool
-# call". These overrides restore the values Hermes itself auto-applies to
-# endpoints it recognizes as local (read 1800s; stale kept enabled but far
-# above any healthy prefill).
-# The read value is the innermost link of the fabric-wide timeout chain, so it is
-# sourced from the single-source-of-truth constant (group_vars/all/) that the Layer-1
-# assert checks against the router's per-attempt timeout — resolves to 1800.
+# Hermes classifies endpoints by hostname string. A configured router
+# endpoint may receive remote defaults, so set explicit timeouts for the
+# selected model and context length.
+# Use the shared timeout constant so role checks and request budgets agree.
 hermes_agent_stream_read_timeout: "{{ ai_stream_read_timeout_seconds }}"
 hermes_agent_stream_stale_timeout: 900
-# Non-streaming counterpart of the stale bound above. Same misclassification,
-# same consequence: run_agent._resolved_api_call_stale_timeout_base only
-# returns infinity for an endpoint is_local_endpoint recognizes, so an FQDN
-# router falls through to the implicit 90s remote default. Under router
-# contention a large agent prompt legitimately exceeds it and the call dies
-# with "Non-streaming API call timed out after 90s". Setting the upstream
-# HERMES_API_CALL_STALE_TIMEOUT escape hatch to the streaming stale value
-# keeps both paths on one number and, being explicit, also exempts it from
-# the implicit-only wall-clock run-budget cap.
+# Give non-streaming calls the configured stale limit too. This prevents
+# a shorter client default from interrupting a valid long inference.
 hermes_agent_api_call_stale_timeout: "{{ hermes_agent_stream_stale_timeout }}"
 # Upstream HERMES_CRON_TIMEOUT is an inactivity reset, not an aggregate job
 # deadline: every API/tool/stream activity refreshes it. Keep that native guard
@@ -119,18 +98,10 @@ hermes_agent_cron_min_job_interval_seconds: >-
       | map(attribute='schedule')
       | map('jacobpevans.hermes.cron_min_gap_minutes')
       | list | min) * 60 }}
-# The operator's core relationship (Vikunja 1906): ceiling MUST be strictly
-# below the tightest store-mate cadence, or that job's slot is skipped on
-# every hang, guaranteed. Any factor below 1.0 satisfies that on its own —
-# once the held job is killed at `ceiling` seconds, the pool is free again
-# before the tight job's SECOND upcoming slot, so at most one slot is ever
-# lost per hang instead of the unbounded run the old flat constant allowed.
-# 0.5, not something closer to 1.0, is a deliberate margin on top of that
-# floor, not a measured figure: the wall-clock check itself only runs once
-# per poll (_POLL_INTERVAL granularity) and the kill path (raise, unwind,
-# executor shutdown) is not instant, and a half-cadence margin absorbs both
-# without needing to measure either — while still leaving legitimately more
-# run time (30 min at today's schedules) than 2300s ever needed to justify.
+# The per-store ceiling stays below the tightest cadence so a hung job releases
+# its slot before the next scheduled run. The poll interval and cleanup path
+# consume part of that margin, so the ceiling leaves additional recovery time
+# while allowing normal jobs enough time to complete.
 hermes_agent_cron_pool_safety_factor: 0.5
 # Capped 1s under the router's per-attempt timeout so the Layer-1 assert
 # below (`< ai_router_request_timeout_seconds`) holds by construction, not by
@@ -156,8 +127,8 @@ hermes_agent_run_budget_seconds: >-
 # makes a hung-but-connected MCP upstream fail a data card's tool call in 3 min
 # instead of 5 — the card then fails/requeues via max_retries + kanban
 # failure_limit within its max_runtime, so a dead MCP never freezes the sole
-# worker slot indefinitely (Vikunja 815). 180s still allows a legitimately slow
-# bounded Splunk search. The brain call is separately bounded by
+# worker slot indefinitely. 180s still allows a slow bounded Splunk search.
+# The brain call is separately bounded by
 # hermes_agent_stream_stale_timeout above.
 hermes_agent_mcp_tool_timeout_seconds: 180
 # Each Hermes instance uses its own router-key alias. The default guest keeps

@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
 
 # PINNED_STALE_RECLAIM_TERMINATE_SOURCE is upstream v0.22.5 text: _sigkill and
-# _terminate_reclaimed_worker, run as written (fingerprint refusal, host-local
+# _terminate_reclaimed_worker, run as written (fingerprint refusal, same-host
 # check and UNVERIFIED branch included).
 
 RECLAIM_SIGNAL_SAFETY_PATCH_NAME = (
@@ -129,7 +129,7 @@ def _reclaim(terminate, pid: int, started_at: Any = None) -> tuple[list[tuple[in
 
 def test_stale_reclaim_reuses_the_shared_identity_helper_from_the_timeout_path() -> None:
     # Both enforce_max_runtime (timeout) and detect_stale_running (stale
-    # heartbeat) reap a host-local worker for different reasons but must not
+    # heartbeat) reap a worker on the same execution host for different reasons but must not
     # diverge in how they do it — a single shared helper, not two.
     cfg = _task(LEGACY_GUARD_TASK_NAME)["ansible.builtin.blockinfile"]
     assert cfg["insertbefore"] == r"^def enforce_max_runtime\("

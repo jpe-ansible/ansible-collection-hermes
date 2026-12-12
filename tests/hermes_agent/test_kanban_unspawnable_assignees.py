@@ -1,14 +1,7 @@
-"""Self-check for the Kanban digest's unspawnable-assignee diagnostic.
+"""Check the digest's unspawnable-assignee diagnostic.
 
-The gap it closes: "in_progress 0/1 (cap)" is true and useless when every ready
-card names an assignee that is not a profile on disk. The dispatcher skips those
-cards silently on every tick, so a dead board reads as a capped one — that is
-how a board sat at 14 ready / 0 finished for 238 consecutive ticks (P1,
-2026-08-11) with the alarm firing the whole time and saying nothing useful.
-
-Split out of test_kanban_board_alarms.py: that module covers the three
-board-health alarms, this one covers why a stall happened. Separate concerns,
-and the per-file token budget wants files that do one job.
+The diagnostic distinguishes ready tasks assigned to unknown profiles from
+work that is waiting on the concurrency cap.
 """
 import importlib.util
 import re

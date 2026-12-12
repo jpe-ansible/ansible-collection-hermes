@@ -1,20 +1,8 @@
-"""A checkout can end up with remote.origin.fetch naming the release tag
-under refs/heads/ — `+refs/heads/<tag>:refs/remotes/origin/<tag>` — which is
-exactly what ansible.builtin.git's own fetch() writes if it ever concluded
-the tag was a branch (its is_remote_branch() check is a substring match
-against `git ls-remote -h`, so a same-named or containing branch existing
-on the remote at ANY past run is enough to bake this in permanently).
-Measured live on hermes-donna's real checkout: that literal value, stored
-from a run before this fix. Once stored, any LATER plain
-`git fetch --tags origin` (no explicit refspec — what a bare
-`ansible.builtin.git` fetch falls back to) resolves that stored refspec and
-fails, even though the pin task's own explicit-refspec fetch works fine:
-`fatal: couldn't find remote ref refs/heads/v2026.8.27`.
+"""Normalize tag refspecs so later fetches resolve the pinned release.
 
-Part 1 reproduces that exact stored state and the fetch failure with real
-git, against a local-only bare repo (no network), then proves the fix's
-normalized value resolves it. Part 2 pins the shipped fix task's shape, so
-a future edit can't silently drop the `when` gate or the normalized value.
+The first check reproduces the stored refspec and fetch behavior with a local
+bare repository. The second checks that the task retains its condition and
+normalized value.
 """
 
 from __future__ import annotations
@@ -64,11 +52,8 @@ class StaleSingleBranchTagConfigReproduction(unittest.TestCase):
         _git("clone", "-q", "--bare", str(source), str(self.origin), cwd=root)
         _git("clone", "-q", str(self.origin), str(self.checkout), cwd=root)
 
-        # Reproduce the exact stored state measured on hermes-donna directly
-        # -- git's own clone/branch heuristics for a tag named `--branch`
-        # vary across versions and did not reproduce it here on git 2.47.3,
-        # but the STATE this fix must handle is this stored value, however
-        # it got written.
+        # Set the persisted refspec directly so the test covers the stored
+        # configuration regardless of which command produced it.
         result = _git(
             "config", "remote.origin.fetch", STALE_FETCH_REFSPEC, cwd=self.checkout
         )

@@ -1,4 +1,4 @@
-"""Self-check for the Splunk triage repeat floors (operator rule, 2026-11-23).
+"""Check the Splunk triage repeat floors.
 
 The SAME finding posts at most once per ROUTINE_REPEAT_MIN (rolling 24h), or
 once per CRITICAL_REPEAT_MIN (4h) when critical. A finding's identity is the

@@ -86,18 +86,15 @@
   ansible.builtin.assert:
     quiet: true
     that:
-      # (1) Hermes Agent HARD context floor. The agent refuses to start against
-      #     any model declaring under 64,000 tokens ("below the minimum 64,000
-      #     required"); at 60,000 every seeded cron failed on 2026-07-08.
-      #     context_length is declared explicitly in config.yaml.j2 because
-      #     custom/vLLM providers carry no context catalog Hermes can probe.
+      # (1) Reject models with context windows below 64,000 tokens. Custom
+      #     providers need context_length because Hermes cannot query their catalog.
       - hermes_agent_model_context_length | int >= 64000
       # (3) Client-is-decider timeout chain. The Hermes stream read timeout must
       #     sit BELOW the router's per-attempt timeout so the CLIENT gives up
       #     first (by design) while the router keeps waiting on a healthy
-      #     generation. Both values are the single-source constants in group_vars/all/;
-      #     the outermost link (nix-darwin MLX model server guard, 3600s) lives
-      #     out of this repo's reach and is not assertable here.
+      #     generation. The shared timeout configuration supplies both values;
+      #     the outermost serving timeout is maintained outside this collection.
+
       - hermes_agent_stream_read_timeout | int < ai_router_request_timeout_seconds | int
       # (3b) Cron has two independent bounds. Upstream HERMES_CRON_TIMEOUT is
       #     inactivity-based and resets on activity; the role-managed maximum
@@ -109,35 +106,32 @@
       - hermes_agent_cron_wall_timeout_seconds | int > 0
       - hermes_agent_cron_wall_timeout_seconds | int < ai_router_request_timeout_seconds | int
       # (4) Job-API concurrency cap must be a real cap. Upstream treats 0 as
-      #     "cap disabled" — on a single shared serving deployment that means
-      #     an unbounded request flood lands directly on the brain, which is
-      #     exactly what the cap exists to prevent. Negative values clamp to
-      #     0 upstream, so they are equally forbidden.
+      #     "cap disabled" — an unbounded request flood can overload the brain.
+      #     Negative values clamp to 0 upstream, so they are equally forbidden.
+
       - hermes_agent_api_max_concurrent_runs | int >= 1
       # (5) The brain watchdog's probe deadline must exceed the router's
-      #     rate-limit backoff, or no retry can ever complete inside a probe and
-      #     the watchdog only ever measures "is the slot free right now". This
-      #     invariant was documented in defaults for weeks but never enforced,
-      #     so raising retry_after past the probe timeout would silently degrade
-      #     the watchdog into a saturation detector. Asserted, not narrated.
+      #     rate-limit backoff so a retry can complete within a probe. Otherwise
+      #     the watchdog measures only whether a slot is immediately free.
       - hermes_agent_brain_watchdog_probe_timeout | int > ai_router_retry_after_seconds | int
     fail_msg: >-
       Hermes Agent brain-wiring contract violated (roles/hermes_agent/tasks/assert.yml).
       (1) model.context_length is {{ hermes_agent_model_context_length }}; it must be
-      >= 64000 — the Hermes Agent hard floor that rejected 60000 at startup and
-      failed every seeded cron on 2026-07-08 (raise hermes_agent_model_context_length).
+      >= 64000 — the Hermes Agent minimum (raise hermes_agent_model_context_length).
+
       (3) stream read timeout is {{ hermes_agent_stream_read_timeout }} and the router
       per-attempt timeout is {{ ai_router_request_timeout_seconds }}; read must be < router
-      so the client decides (chain: hermes read < router attempt < nix-darwin server
-      guard 3600). Fix the offending value in group_vars/all/ / roles/hermes_agent/defaults.
+      so the client decides before the router timeout. Fix the offending value in
+      shared timeout configuration or roles/hermes_agent/defaults.
+
       (3b) cron inactivity timeout is
       {{ hermes_agent_cron_inactivity_timeout_seconds }}, cron aggregate wall clock is
       {{ hermes_agent_cron_wall_timeout_seconds }}, and router per-attempt timeout is
       {{ ai_router_request_timeout_seconds }}; both cron limits must be positive and
       lower than the router attempt.
       (4) hermes_agent_api_max_concurrent_runs is
-      {{ hermes_agent_api_max_concurrent_runs }}; it must be >= 1 — 0 disables the
-      upstream cap entirely and exposes the single shared brain to request floods.
+      {{ hermes_agent_api_max_concurrent_runs }}; it must be >= 1 because 0
+      disables the upstream cap and allows unbounded requests.
       (5) brain watchdog probe timeout is
       {{ hermes_agent_brain_watchdog_probe_timeout }} and the router rate-limit
       backoff is {{ ai_router_retry_after_seconds }}; the probe must OUTLIVE one
@@ -199,18 +193,6 @@
       budget costs prefill quadratically, and it is only ever spent by a card
       that is already failing — which is when the serving tier has least room.
       Raise hermes_agent_kanban_goal_max_turns for everything, or not at all.
-
-# The max_retries floor and the assignee/profile-validity checks that used to
-# live here validated hermes_agent_kanban_cards, which no longer exists
-# (native-cron reframe: all 18 former cards are hermes_agent_direct_cron_jobs
-# entries now). Neither field carries over to a plain `hermes cron create` job
-# — see the PR that introduced this change for the explicit gap report on
-# assignee/profile, max_runtime and max_retries not being expressible there.
-
-# The replaced_by_card retirement chain (a direct-cron retirement naming a
-# Kanban card as its replacement) does not exist any more (native-cron
-# reframe): every former card is itself now a hermes_agent_direct_cron_jobs
-# entry, so there is no cron-to-card handoff left to promise or assert.
 
 # A profile can carry the Splunk skill while declaring no splunk MCP server,
 # and nothing notices. The skill loads, the agent believes it can query Splunk,

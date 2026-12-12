@@ -61,12 +61,9 @@
   ansible.builtin.import_tasks: patches_freeform_object.yml
   tags: hermes_patches
 
-# The cron-exit-code patch that used to run here is GONE: upstream's cmd_cron
-# is now generated via `_forward_command(..., forward_return=True)`
-# (hermes_cli/main.py), which already returns cron_command's exit code to the
-# dispatcher. The old regexp anchored on a hand-written `def cmd_cron(args):`
-# that no longer exists, so it matched nothing; the assertion in
-# patches_verify.yml is retargeted at the upstream forwarding call.
+# Upstream forwards cmd_cron through `_forward_command(..., forward_return=True)`,
+# which returns cron_command's exit code to the dispatcher. patches_verify.yml
+# checks the forwarding call.
 
 - name: Read back and assert every pinned-source patch actually applied
   ansible.builtin.import_tasks: patches_verify.yml

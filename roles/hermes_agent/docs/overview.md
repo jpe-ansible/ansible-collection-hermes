@@ -11,14 +11,14 @@
 - Runs the `hermes gateway` daemon under a dedicated non-root `hermes` user via
   systemd. The gateway drives the built-in **cron** scheduler and the **Kanban**
   dispatcher (autonomy) even with no messaging platform configured.
-- Runs the separately authenticated `hermes dashboard` service on the published
-  dashboard port. Traefik exposes it at the no-port `hermes` hostname; the
-  existing `/webhooks/` route and `hermes-api` endpoint remain machine-only.
+- Runs the separately authenticated `hermes dashboard` service on its
+  configured endpoint. The dashboard is user-facing; webhook and API endpoints
+  are machine-only.
 - `HERMES_HOME` (`/var/lib/hermes/.hermes`) lives on a dedicated ZFS data volume —
   memory, skills, profiles, the Kanban DB, sessions and logs — so it is snapshotted
   and replicated to the DR node (the agent's accumulated knowledge is irreplaceable).
-- Points the model backend at the LiteLLM router (`Qwen3-Coder-30B-A3B` via
-  `llm.<subdomain>/v1`, OpenAI-compatible, 262144 context); selects **Hindsight**
+- Points the model backend at the configured LiteLLM router endpoint
+  (`Qwen3-Coder-30B-A3B`, OpenAI-compatible, 262144 context); selects **Hindsight**
   when its service is enabled and Hermes builtin memory otherwise, alongside
   the always-on `MEMORY.md`/`USER.md`; caps `agent.max_turns`
   so a runaway loop can't pin the GPU overnight.
@@ -41,7 +41,7 @@ page continues with the variable surface.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `hermes_agent_home` | `/var/lib/hermes` | data-volume mount = the user home |
-| `hermes_agent_model_base_url` | `https://llm.{{ PROXMOX_SUBDOMAIN }}/v1` (router) | the brain endpoint |
+| `hermes_agent_model_base_url` | configured router endpoint | the brain endpoint |
 | `hermes_agent_model` | `Qwen3-Coder-30B-A3B` | model id (LiteLLM router alias) |
 | `hermes_agent_memory_provider` | `hindsight` when `hindsight_service_enabled`, otherwise `builtin` | external or builtin memory provider |
 | `hermes_agent_max_turns` | `90` | agentic-loop budget |
@@ -53,8 +53,8 @@ page continues with the variable surface.
 | `hermes_agent_slack_home_channel` | `""` | Slack channel ID for proactive posts |
 | `hermes_agent_slack_home_channel_name` | `""` | Slack channel display name |
 | `hermes_agent_a2a_inbound_enabled` | on for `hermes`, or when a token is set | enable the authenticated inbound A2A listener |
-| `hermes_agent_a2a_inbound_port` | `9901` | listener port in `gateway.platforms.a2a.extra.port` |
-| `hermes_agent_a2a_inbound_host` | `0.0.0.0` | listener bind host, applied only when enabled |
+| `hermes_agent_a2a_inbound_port` | configured port | listener port in `gateway.platforms.a2a.extra.port` |
+| `hermes_agent_a2a_inbound_host` | configured address | listener bind address, applied only when enabled |
 | `hermes_agent_a2a_inbound_token` | identity-scoped env/OpenBao lookup | required bearer token when inbound A2A is enabled |
 | `hermes_agent_a2a_peers` | `[]` | inventory-owned `{name, url, token}` outbound peers |
 | `hermes_agent_slack_rich_blocks` | `false` | enable Slack Block Kit rendering |

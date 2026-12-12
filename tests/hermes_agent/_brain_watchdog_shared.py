@@ -1,19 +1,7 @@
-"""Shared fixtures for the Hermes brain-watchdog safety-contract self-checks.
+"""Shared fixtures for the brain-watchdog safety contract checks.
 
-WHY THIS EXISTS. `hermes_agent_brain_watchdog_enabled` was flipped to true
-2026-08-01 (a Caddy llm-gate crash that took the primary AND fallback serving
-legs down at once, twice in one night, with the seeded cron fleet firing into
-a dead brain the whole time — exactly the gap this watchdog closes). Before
-that happened, the watchdog's decision logic needed a contract, because it
-does not merely alert: it `pause`/`resume`s the role-seeded cron fleet. A
-watchdog that pauses the whole fleet on a single unlucky probe would silently
-stop all Hermes work, and the symptom — nothing running — looks identical to
-an idle board.
-
-These are static assertions against the template text, matching the style used
-by test_alert_routing.py and test_goal_mode_contract.py. They pin the
-PROPERTIES that make enabling safe, not the exact numbers — the numbers are
-role variables and an operator may tune them.
+The watchdog pauses and resumes seeded cron jobs. Tests assert that transitions
+are debounced and recovery does not leave jobs paused.
 """
 
 import re

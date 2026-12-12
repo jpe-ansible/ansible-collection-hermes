@@ -1,8 +1,6 @@
 ---
-# hermes-ui deployment (Docker in LXC): hermes-workspace (pulled, pre-built
-# image) and mission-control (built locally from a pinned source tag — see
-# defaults/main.yml for why), plus an optional paperclip fleet board, also
-# built from a pinned source tag (off by default).
+# Deploy the chat UI, operations dashboard, and optional fleet board as
+# independent container services.
 
 # =============================================================================
 # Validation
@@ -22,8 +20,7 @@
       HERMES_UI_MISSION_CONTROL_AUTH_USER / HERMES_UI_MISSION_CONTROL_AUTH_PASS).
     quiet: true
 
-# Docker itself (docker-ce + compose plugin, LXC-conditional fuse-overlayfs,
-# daemon.json) is installed by the docker_engine meta dependency.
+# The docker_engine dependency installs Docker and configures its daemon.
 
 - name: Install git for the mission-control source clone
   ansible.builtin.apt:

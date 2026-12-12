@@ -39,9 +39,8 @@ def test_installed_source_postconditions_fail_closed() -> None:
         and ") == 2" in condition
         for condition in assert_task["ansible.builtin.assert"]["that"]
     )
-    # The judge-timeout patch is retired (upstream reads
-    # auxiliary.goal_judge.timeout from config, #91022); the combined assert
-    # must not carry its condition any more.
+    # The timeout comes from auxiliary.goal_judge.timeout in config, so the
+    # combined assertion must not carry a patched constant condition.
     assert "DEFAULT_JUDGE_TIMEOUT =" not in conditions
     assert "SELECT id, status FROM tasks" in conditions
     assert (
@@ -50,21 +49,15 @@ def test_installed_source_postconditions_fail_closed() -> None:
         in conditions
     )
     assert "goal_max_turns = COALESCE(?, goal_max_turns)" in conditions
-    # The worker-spawn "--quiet" patch is retired (2026-09). v0.22.5 runs the
-    # goal loop on the profile owner, so the owner-side anchors are checked
-    # against the live installed source in "Assert upstream still supplies
-    # the behavior these retired patches used to add", not here.
+    # Upstream handles the worker-spawn "--quiet" option natively, so its
+    # owner-side behavior is checked against installed source in patches_verify.yml.
     assert "WHERE id = ? AND status IN" in conditions
     assert "_TRANSIENT_RETRY_BACKOFF_BASE = 15.0" in conditions
     assert "failure.verdict.status_code == 429 and failure.verdict.retryable" in conditions
     assert "for idx in range(end - 1, start - 1, -1):" in conditions
     assert "_cron_markup_guard(job, output_file," in conditions
-    # A script-declared failure must reach the failure lane, not the runner's
-    # own (possibly True) success flag. The old call-site reroute this used
-    # to check ("_deliver_result(_routed_job, ...)") is retired
-    # (patches_cron_failure_routing.yml) — declared_failure now threads
-    # through the same for_failure lane upstream's own delivery already
-    # reads.
+    # Script-declared failures use the explicit marker and the upstream
+    # for_failure lane, independently of the runner success flag.
     assert "job, deliver_content, _cron_declared_failure = _cron_route(job, deliver_content)" in conditions
     assert "for_failure=not d.success or _cron_declared_failure," in conditions
     # Output-validity guard: wraps the markup guard's call, so it must be
@@ -114,21 +107,10 @@ def test_installed_source_postconditions_fail_closed() -> None:
 
 
 def test_cron_cli_exit_code_condition_covers_the_retired_patch() -> None:
-    """The cron exit-code behavior is upstream-native, not a role patch.
+    """The role relies on the upstream cron CLI to propagate command status.
 
-    Upstream's ``cmd_cron`` used to call ``cron_command(args)`` and discard
-    the return value, so a failed ``hermes cron`` action exited 0. Measured
-    on the live guest 2026-08-16: ``hermes cron run <missing>`` printed
-    "Failed to run job: ... not found" and still returned 0. It is loud to a
-    human and silent to a program, which is why the brain watchdog re-reads
-    job state off ``cron list --all`` rather than trusting ``$?``.
-
-    Retired as a role patch (2026-09): upstream's generated ``cmd_cron`` now
-    forwards the return value itself via ``_forward_command(...,
-    forward_return=True)``. There is no role-patch before/after pair left to
-    unit test — the condition below is asserted against the live installed
-    source in "Assert upstream still supplies the behavior these retired
-    patches used to add"; this test only pins that the condition exists.
+    This check pins the source condition that distinguishes handled failures
+    from successful cron commands.
     """
     conditions = [
         c

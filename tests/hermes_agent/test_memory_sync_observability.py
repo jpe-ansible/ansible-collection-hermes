@@ -34,12 +34,9 @@ ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
 # drift protection as every other PINNED_*_SOURCE fixture in this repo: if
 # upstream reindents or rewords this method, these patches should stop
 # matching and this test should go red, not silently patch nothing).
-# Verbatim upstream shape at v2026.9.11 (fetched and diffed directly against
-# the pinned tag): upstream combined the interrupted-turn guard and the
-# missing-input guard into ONE `if interrupted or not (...)` line, and
-# collapsed the multi-line queue_prefetch_all(...) call to one line, wrapped
-# in its own `if not is_trivial_prompt(user_text):` guard nested one level
-# deeper than the shared try/except that also covers sync_all(...).
+# Verbatim source shape from v2026.9.11: the interrupted-turn and missing-input
+# guards share one condition; queue_prefetch_all(...) has a trivial-prompt
+# guard inside the try/except that also covers sync_all(...).
 PINNED_SYNC_EXTERNAL_MEMORY_SOURCE = '''\
 class _Agent:
     def _sync_external_memory_for_turn(
@@ -89,9 +86,8 @@ def _apply_runtime_patch(name: str, source: str) -> str:
 # what the role actually produces and would assert against itself.
 PATCHED_SOURCE = PINNED_SYNC_EXTERNAL_MEMORY_SOURCE
 for _task_name in (
-    # Rewritten (2026-09): upstream merged the interrupted-turn and
-    # missing-input guards into one line, so what used to be two separately
-    # anchored role patches is now one.
+    # Upstream combines the interrupted-turn and missing-input guards on one
+    # line, so one role patch covers both cases.
     "Patch _sync_external_memory_for_turn to log its interrupted/missing-input skip",
     "Patch _sync_external_memory_for_turn to log its empty-flatten skip",
     "Patch _sync_external_memory_for_turn to log its swallowed exception",
@@ -142,10 +138,8 @@ def _build(*, memory_manager: _FakeMemoryManager | None, session_id: str = "s1")
 
 
 def test_each_gate_logs_a_distinct_message_exactly_once() -> None:
-    # Re-anchored (2026-09): the interrupted-turn and missing-input guards
-    # merged into one combined condition/message, so three gates now, not
-    # four — the individual flag values in the message body still tell a
-    # reader which sub-condition actually fired.
+    # The combined guard reports both condition values; the empty-flatten and
+    # exception paths have separate messages.
     assert PATCHED_SOURCE.count(
         "Hermes external-memory sync/prefetch skipped: interrupted=%s manager=%s"
     ) == 1
@@ -167,10 +161,8 @@ def test_no_gate_logs_message_or_response_content() -> None:
 
 
 def test_interrupted_gate_logs_and_still_returns_without_syncing() -> None:
-    # Re-anchored (2026-09): the interrupted-turn and missing-input guards
-    # merged into one combined condition/message — interrupted=True here,
-    # with manager/final_response/original_user_message all otherwise
-    # satisfied, so the flag values distinguish which sub-condition fired.
+    # The combined guard logs the interrupted flag while its other conditions
+    # remain satisfied, making the skip reason identifiable.
     method, agent, log = _build(memory_manager=_FakeMemoryManager())
     method(original_user_message="hi", final_response="hello", interrupted=True)
     assert len(log.warnings) == 1

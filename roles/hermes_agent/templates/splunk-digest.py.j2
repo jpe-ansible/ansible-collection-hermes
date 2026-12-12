@@ -1,28 +1,16 @@
 #!/usr/bin/env python3
 {{ ansible_managed | comment }}
-"""Deterministic, no-LLM Splunk status digest with a repeat-floor novelty gate.
+"""Deterministic Splunk status digest with repeat-floor novelty control.
 
-STDOUT is delivered verbatim to Slack (cron runs `--no-agent --deliver slack:<ch>`),
-so everything printed here must be TRUE. Never invent data. Missing / zero / stale
-data is ALWAYS an explicit anomaly, never summarized as "no anomalies".
+The script sends its output verbatim to Slack, so missing, stale, and zero-volume
+data is reported explicitly. Findings use stable identities and a ledger limits
+repeat notifications while conditions persist. Novel findings that do not fit
+the output cap remain unledgered for the next run.
 
-THE REPEAT-FLOOR CONTRACT (operator rule, 2026-11-23): the SAME finding posts at
-most once per ROUTINE_REPEAT_MIN (rolling 24h), or once per CRITICAL_REPEAT_MIN
-(4h) when critical. A critical condition posts once while it persists; one that
-clears and recurs inside its floor stays silent. Every observation is a *finding*
-with a stable identity key, and the ledger records when each key last posted.
-
-When nothing routine is novel at the index level the search ESCALATES rather than
-falling back to boilerplate: host level, then sourcetype/composition level. Only a
-genuinely exhausted search prints a "nothing new" line, and that line names the
-search space it covered. Novel findings that did not fit this run's output cap are
-NOT ledgered, so they surface on the next run instead of being lost.
-
-Pure stdlib + the `mcp` client (present in the hermes-agent venv, which runs this
-file — `hermes cron ... --script *.py` executes non-.sh scripts via Python). Reads
-secrets from the .env file, never prints them. The MCP streamable-http teardown
-emits a harmless "Session termination failed: 202" on STDERR only; it never reaches
-STDOUT, and the single terminal print() keeps the delivered payload clean.
+The search escalates from index-level to host-level and sourcetype-level data
+before reporting that no new findings exist. The script uses standard-library
+modules and the MCP client, reads credentials from the environment file, and
+keeps diagnostics off standard output.
 """
 import asyncio
 import datetime as dt
@@ -46,11 +34,8 @@ TEST_SENDER_HOSTS = {{ hermes_agent_splunk_digest_test_senders | to_json }}
 TEST_SENDER_SOURCETYPES = {{ hermes_agent_splunk_digest_test_sourcetypes | to_json }}
 # Hosts whose rows are all these sourcetypes are inventory, not logs: sparse, never in the fleet.
 SPARSE_SOURCETYPES = {{ hermes_agent_splunk_digest_sparse_sourcetypes | to_json }}
-# WARNING: the MCP server IGNORES the `earliest` argument. Live proof 2026-07-28:
-# -1h, -24h and -7d returned identical rows. This digest is right only because its
-# window equals the server default. splunk-triage.py.j2 writes `earliest=... latest=now`
-# inline in the SPL instead. Do the same here before changing this value from -24h,
-# and verify against the REST API rather than trusting the argument.
+# The MCP ignores earliest. Keep the SPL time bounds aligned with EARLIEST so
+# reports use the configured window.
 EARLIEST = "{{ hermes_agent_splunk_digest_window }}"
 ROW_LIMIT = 1000  # the MCP tool's maximum; the truncation guard fails loudly past it
 BACKUP_OUTCOME_AFTER_HOUR_UTC = {{ hermes_agent_splunk_digest_backup_outcome_after_hour_utc }}
@@ -716,23 +701,18 @@ def build_digest(results, now, state, backup_outcomes=None, hourly=None):
 
 
 def failure_key(root):
-    """Stable identity for a fault, so an UNCHANGED failure is one finding and a
-    genuinely different one is a new finding. Type plus the same truncated
-    message the post carries — anything narrower (type alone) would hide a
-    changed cause; anything wider (a timestamped repr) would make every run
-    novel and re-create the flood this gate exists to stop."""
+    """Build a stable fault identity from its type and truncated message.
+
+    Identical causes share a key, while a changed cause gets a new key.
+    """
     return f"digest-failure:{type(root).__name__}:{str(root)[:200]}"
 
 
 def failure_report(root, state, now):
-    """A digest failure, gated by the SAME ledger as every other finding.
+    """Report a digest failure through the findings ledger.
 
-    A persisting fault is not news after its first post (printing it every run
-    once turned one outage into 24 posts a day). A changed cause is a new key and
-    posts at once; verbatim repeats are suppressed and COUNTED, never swallowed.
-
-    Returns (text, payload) exactly like build_digest, so main() treats both
-    paths identically.
+    Identical causes remain silent; changed causes post immediately. Preserve
+    the last successful baseline so recovery reports current deltas.
     """
     today = now.strftime("%Y-%m-%d")
     ledger_entries = load_ledger_entries(state, now)
@@ -778,12 +758,9 @@ def suppression_of(state, today):
 
 
 def recovery_line(state, now):
-    """One line when a previously-failing digest succeeds, else None.
+    """Return a recovery line when stored failure state exists.
 
-    Recovery is the single most useful message this script can send and it was
-    never sent: the failure path posted forever and the success path knew
-    nothing about it, so a fixed outage just went quiet — indistinguishable from
-    the cron dying.
+    Include the count of identical repeats suppressed while the failure persisted.
     """
     failure = (state or {}).get("failure")
     if not isinstance(failure, dict) or not failure.get("key"):

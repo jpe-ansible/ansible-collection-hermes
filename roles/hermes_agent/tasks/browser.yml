@@ -1,50 +1,30 @@
 ---
-# Browser capability: Hermes 0.23 browser_exec plus the Browser Use CLI on
-# every Hermes guest. browser_exec uses Hermes's bundled browser-harness;
-# Browser Use remains available through the terminal toolset and its skill,
-# attached to the loopback-only CDP service below.
+# Browser capability uses system Chromium and the Browser Use CLI.
+# Browser sessions run with each agent's configured credentials and tools.
+# Keep sessions isolated because they retain cookies and authentication state.
+# The managed execution container also provides the terminal and browser
+# access boundary. Centralized extraction uses the configured extraction
+# service.
 #
-# WHY PER-INSTANCE, not a shared browser container. Hermes auto-spawns a local
-# Chromium for private/loopback/LAN URLs whatever backend is configured, and
-# most of what these agents read IS internal (Splunk, Zammad, Vikunja, Traefik,
-# the docs site) — a central browser would not remove the local one, only add a
-# second thing to run. A browser session is also per-conversation state
-# (cookies, auth, page stack). And the LXC is already the blast-radius boundary
-# for the agent's terminal and web tools; moving the browser outside it
-# relocates that risk rather than reducing it. Clean EXTRACTION is the part
-# worth centralising, and that is Firecrawl — a real service, reached over the
-# network.
-#
-# Identity-agnostic on purpose: the agent identity selects credentials and cron
-# jobs, never OS packages. Both guests get the same browser.
+# Agent identity selects credentials and jobs; browser packages are shared.
 
-# Debian ships Chromium as a real .deb. This matters: on Ubuntu the `chromium`
-# package is a snap transitional shim, snapd does not run in an unprivileged
-# LXC, and the install would report success while leaving a binary that cannot
-# start. The guests are built from the Debian 13 CT template
-# (proxmox_ct_template_debian in tofu-proxmox), so the .deb is what is
-# installed. Re-check this assertion if the template family ever changes.
+# Use a system Chromium package that provides an executable browser build.
+# The Debian package avoids a snap wrapper in restricted containers.
 - name: Assert the guest is Debian before installing Chromium from apt
   ansible.builtin.assert:
     that:
       - ansible_facts['os_family'] == 'Debian'
       - ansible_facts['distribution'] != 'Ubuntu'
     fail_msg: >-
-      Chromium is installed from apt as a real package, which holds on Debian.
-      This guest reports {{ ansible_facts['distribution'] }}. On Ubuntu the
-      chromium package is a snap shim that cannot run in an unprivileged LXC,
-      and the install would succeed while leaving a broken binary. Source
-      Chromium another way rather than letting this pass.
+      Chromium uses a system package supported by this target.
+      The target reports {{ ansible_facts['distribution'] }}. Select a
+      supported browser package rather than leaving an unusable binary.
 
-# state: latest, deliberately, and it is the only floating version in this
-# role. A browser is a security-critical surface reachable by untrusted page
-# content, so "whatever the distro currently ships" is the correct target and
-# every converge re-asserts it. There is no version string for Renovate to
-# own, which is what makes floating safe here rather than invisible: apt is the
-# authority and the converge is the refresh.
+# The system browser is a security-sensitive surface that can load untrusted
+# page content. Use the distribution package and refresh it through package
+# management on each converge.
 #
-# Installing Chromium from apt gives Hermes and the Browser Use CLI one
-# patched system browser rather than a second unmanaged copy in a cache.
+# A single managed system browser serves Hermes and the Browser Use CLI.
 - name: Install Chromium and the fonts a headless render needs
   ansible.builtin.apt:
     name:
@@ -59,12 +39,9 @@
     cache_valid_time: 3600
   notify: Restart hermes-gateway
 
-# Proves the browser starts, not merely that the package resolved.
-# --no-sandbox is required here and is not a weakened check: Chromium's sandbox
-# needs user namespaces an unprivileged LXC does not grant, and the container
-# is the security boundary instead — already how this guest's terminal and web
-# tools are scoped. Upstream surfaces this exact flag as the remedy for
-# "Chromium sandbox launch failed".
+# Verify that the browser starts, not just that its package is present.
+# The configured container boundary supplies isolation when user namespaces
+# are unavailable to the browser sandbox.
 - name: Verify Chromium actually starts headless as the hermes user
   ansible.builtin.command:
     cmd: >-
@@ -75,9 +52,8 @@
   register: hermes_agent_chromium_probe
   changed_when: false
 
-# Browser Use is intentionally a terminal CLI, not Hermes's browser-use cloud
-# provider. It shares the apt-managed Chromium through the loopback-only CDP
-# service below, so no second downloaded browser or cloud credential is needed.
+# Browser Use runs as a terminal CLI and shares the managed system browser.
+# No cloud browser provider or additional browser download is required.
 - name: Probe the installed Browser Use CLI version
   ansible.builtin.command:
     argv:

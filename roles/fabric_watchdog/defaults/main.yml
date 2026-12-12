@@ -1,23 +1,12 @@
 ---
-# fabric_watchdog — minutes-level detection of MCP-fabric / LLM-front-door
-# outages (2026-07-24 incident: the fabric was down for hours and the only
-# signal was Slack going quiet). Runs on the Hermes guest so probes traverse
-# exactly the path Hermes uses (VLAN -> Traefik -> pool). Alerts EXACTLY ONCE
-# per up/down transition, published to the shared ntfy alert hub (see
-# fabric_watchdog_ntfy_url below), which fans out to Slack and Zammad on its
-# own.
+# Probe configured service endpoints on a timer and send one alert per
+# debounced state transition through the configured notification route.
 fabric_watchdog_interval: "2min"
 fabric_watchdog_probe_timeout: 8
-# Hysteresis before an edge is committed and alerted. Transition-only alerting
-# was not enough on its own: with an 8s deadline and no debounce, ONE slow
-# response is a transition and its recovery is another, which is how the 13-day
-# audit below reached 86 messages including recoveries with no matching DOWN.
-#
-# 3 down / 2 up at the 2min cadence = ~6 min to page, ~4 min to clear. These
-# endpoints sit behind health-checked Traefik pools, so anything shorter reports
-# pool churn rather than an outage. Raising the probe timeout instead would only
-# trade a fast false DOWN for a slow one — the blip, not the deadline, is the
-# problem. Never set either to 1; that restores the un-debounced behaviour.
+# Three failed samples trigger an alert; two healthy samples clear it. At a
+# two-minute cadence, the watchdog alerts in about six minutes and clears in
+# about four. Debouncing filters short response delays; increasing the probe
+# timeout alone would only slow decisions.
 fabric_watchdog_down_after: 3
 fabric_watchdog_up_after: 2
 fabric_watchdog_state_dir: /var/lib/fabric-watchdog
@@ -50,8 +39,8 @@ fabric_watchdog_success_ceiling_minutes: 1440
 fabric_watchdog_success_fleet_rollup_at: 5
 # Flap suppression: after this many alert->recover cycles inside the window,
 # one "flapping, muted" post replaces the stream, until the job has stayed
-# under threshold for the quiet period. 2026-09-27: one retired burst cron
-# produced 7 watchdog posts in 5 hours for zero operator action.
+# under threshold for the quiet period. This replaces repeated alert and
+# recovery messages with one notice while the service keeps flapping.
 fabric_watchdog_success_flap_alerts: 3
 fabric_watchdog_success_flap_window_minutes: 360
 fabric_watchdog_success_flap_quiet_minutes: 120
@@ -67,10 +56,9 @@ fabric_watchdog_success_pause_alert_minutes: 240
 fabric_watchdog_user: hermes
 fabric_watchdog_group: hermes
 
-# Alert hub. Same FQDN-first ntfy pattern as hermes_agent_brain_watchdog_ntfy_url
-# (ansible-proxmox-ai's hermes_agent role) and ai_runner_ntfy_url — PROXMOX_
-# SUBDOMAIN plus a topic name, never a raw full-URL secret read straight from
-# the environment.
+# Alert hub URLs use the same configured endpoint pattern as the brain
+# watchdog and AI runner. Construct the route from the deployment domain
+# and topic rather than reading an unvalidated full URL.
 fabric_watchdog_ntfy_topic: "ai"
 fabric_watchdog_ntfy_url: >-
   https://ntfy.{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}/{{ fabric_watchdog_ntfy_topic }}
@@ -97,13 +85,11 @@ fabric_watchdog_targets:
     ok_codes: "200"
   # Hindsight (hermes_agent_memory_provider) has no active liveness check of
   # its own: the plugin's is_available() unconditionally returns True in
-  # local_external mode (verified 2026-07-31 against the pinned hermes-agent
-  # v2026.7.7.2 plugin source — it never actually pings the service), and the
+  # local_external mode without pinging the service, and the
   # converge-time `hermes memory status` probe (verify.yml) is a one-shot,
   # non-fatal check that only runs during a role converge. Between converges,
-  # an outage is invisible until someone notices memory recall going quiet —
-  # this closes that gap the same way as the other two targets. /health is
-  # the same endpoint Traefik's own pool health check uses (hindsight_docker
+  # service loss is otherwise invisible between converges. This probe closes
+  # that gap. It uses the configured /health endpoint (hindsight_docker
   # role) and returns {"status":"healthy","database":"connected"} — 200 only.
   - name: hindsight
     requires_hindsight: true

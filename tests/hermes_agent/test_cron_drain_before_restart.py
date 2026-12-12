@@ -57,7 +57,7 @@ def test_a_claim_left_by_a_dead_runner_does_not_hold_the_restart(tmp_path, fleet
 
 
 def test_a_future_dated_claim_does_not_hold_the_restart(tmp_path, fleet) -> None:
-    """Clock skew must not make a claim fresh forever (upstream #60703)."""
+    """Clock skew must not make a claim fresh forever."""
     store(fleet / "profiles" / "homelab-admin", claim_age_seconds=-3600)
     module = load(tmp_path, fleet, drain_timeout=0)
 
@@ -174,9 +174,8 @@ def test_the_handler_runs_the_wrapper_rather_than_restarting_the_unit() -> None:
 def test_the_drain_decisions_reach_the_converge_output() -> None:
     """`command` captures stdout, so without this the decisions are discarded.
 
-    The wrapper logs a pause decision per store, its wait, and its release
-    count — and at default verbosity a converge showed only "changed". A guard
-    nobody can see deciding is the failure this whole change exists to prevent.
+    The wrapper logs each store's pause decision, wait, and release count so
+    operators can see why the restart waits.
     """
     handlers = yaml.safe_load((ROLE / "handlers" / "main.yml").read_text())
     gateway = next(h for h in handlers if h["name"] == "Restart hermes-gateway")

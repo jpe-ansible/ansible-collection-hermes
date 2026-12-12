@@ -3,7 +3,7 @@ hermes_agent_direct_cron_jobs_core:
 
   # --- Native cron jobs for recurring Kanban work -----------------------------
   # Native cron handles recurring reports, sweeps and digests, not discrete
-  # tasks (see docs/HERMES_OPS.md). Prompts retain each card's recall/delta/
+  # tasks. Prompts retain each card's recall/delta/
   # fingerprint/[SILENT] flow; the dispatcher suppresses bare [SILENT] delivery.
   - name: "{{ hermes_agent_daily_status_cron_name }}"
     schedule: "{{ hermes_agent_daily_status_cron_schedule }}"

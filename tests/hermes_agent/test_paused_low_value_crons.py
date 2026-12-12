@@ -1,7 +1,6 @@
-"""Contract checks: ai-news, daily-innovation, pricing-diff and app-seeding
-are paused (disable-don't-delete) by default, each via its own capability
-flag rather than the bare `*cron_slack_gate` anchor the first three used to
-share — so pausing one can never accidentally re-enable a sibling.
+"""Check that low-value cron jobs remain paused through independent flags.
+
+Separate capability flags prevent one job's enablement from changing a sibling.
 """
 from pathlib import Path
 

@@ -1,14 +1,7 @@
-"""Restart-safe cron worker dispatch needs a reachable user D-Bus session.
+"""Restart-safe cron dispatch needs a user D-Bus session.
 
-Upstream (hermes-agent v2026.9.11+) launches each due cron job in a transient
-`systemd-run --user --scope` so the worker survives a gateway restart. That
-needs `/run/user/<uid>/bus`, which a plain `ansible.builtin.user: system:
-true` account never gets — nothing starts `user@<uid>.service` for it.
-Measured live 2026-09-23: 80 dispatch failures in ~10h with exactly the
-symptom upstream's own bug tracker documents for this gap
-(NousResearch/hermes-agent#110628), whose fix is `loginctl enable-linger
-<user>` plus ordering the long-running service after `user@<uid>.service` so
-a cold boot doesn't race the two.
+The role enables lingering and orders the gateway after the user manager so
+transient cron workers can run and survive gateway restarts.
 """
 
 from __future__ import annotations

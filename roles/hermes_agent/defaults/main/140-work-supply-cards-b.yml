@@ -1,24 +1,11 @@
 ---
-# News scout: read the news and turn it into a few suggestions the operator can
-# act on, tuned to their interests. Two design decisions carry this card:
-#
-# Interests are DERIVED at runtime, not frozen here. The seed list below is the
-# static floor; the living profile is the wiki interests note, which each run
-# refreshes from what Hermes' own memory shows the operator recently worked on.
-# (The previous prompt told the worker to learn from Slack reactions on its
-# past posts — impossible: upstream hard-disables the messaging toolset in
-# every cron context, so a cron worker can send via the `hermes send` CLI but
-# can never read a channel. The learning loop now uses inputs a cron worker
-# actually has: memory recall and explicit operator feedback stored there.)
-#
-# Every reported item must carry a URL that came out of a tool result THIS run.
-# The web toolset was silently non-functional for months (no search backend
-# installed — see the ddgs install in tasks/main.yml), so this card's old
+# The news scout refreshes its interests from memory and uses a small static seed.
+# Suggestions require current-run source URLs and stay within a fixed output cap.
 # "scan major AI sources" instruction was fabrication bait of exactly the
 # daily-status-endpoints shape. The prompt now fails loudly when search is
 # down instead of letting the model improvise headlines.
-# Paused (disable-don't-delete) 2026-10-02: low value relative to the other
-# recurring jobs on this fleet. ANDed into the job's `enabled:` in
+# Paused because this job adds little value alongside the other recurring
+# jobs. Its `enabled:` condition in
 # 43-direct-cron-jobs-core.yml alongside the existing Slack gate.
 hermes_agent_ai_news_enabled: false
 hermes_agent_ai_news_cron_name: ai-news
@@ -51,11 +38,9 @@ hermes_agent_ai_news_cron_schedule: "19 0,12,16,19 * * *"
 # Daily innovation: propose one concrete, genuinely-new improvement per day,
 # checked against a wiki log so it never repeats a past proposal.
 #
-# 07:01, not the old 06:47 (2026-08 stagger pass, +14min): keeps its 45-minute
-# clearance from docs-study above, which moved to 06:16 in the same pass —
-# see that job's comment for the full evidence.
-# Paused (disable-don't-delete) 2026-10-02: low value relative to the other
-# recurring jobs on this fleet. ANDed into the job's `enabled:` in
+# 07:01 keeps a 45-minute gap after docs study so both jobs have time to finish.
+# This job is paused because it adds little value alongside the other
+# recurring jobs. Its `enabled:` condition in
 # 43-direct-cron-jobs-core.yml alongside the existing Slack gate.
 hermes_agent_daily_innovation_enabled: false
 hermes_agent_daily_innovation_cron_name: daily-innovation
@@ -64,22 +49,16 @@ hermes_agent_daily_innovation_cron_schedule: "1 7 * * *"
 # cannot remove its own enqueuer, so it self-gates on a wiki completion marker
 # and fast no-ops once both sub-tasks are done.
 #
-# 07:48, not the old 07:53 (2026-08 stagger pass): keeps 47 minutes clear of
-# daily-innovation's new 07:01 start (was 6 minutes before this pass moved
-# daily-innovation later) and widens the clearance before the hourly
-# fabric-status window opens at 08:00 from 11 to 16 minutes.
-# Paused (disable-don't-delete) 2026-10-02: low value relative to the other
-# recurring jobs on this fleet. ANDed into the job's `enabled:` in
+# 07:48 leaves 47 minutes after daily innovation and clears the hourly
+# fabric-status window. This job is paused because it adds little value
+# alongside the other recurring jobs. Its enabled condition remains in
 # 43-direct-cron-jobs-core.yml alongside the existing Slack gate.
 hermes_agent_app_seeding_enabled: false
 hermes_agent_app_seeding_cron_name: app-seeding
 hermes_agent_app_seeding_cron_schedule: "48 7 * * *"
-# Appended to the app-seeding card body — the daily-status lesson applied
-# before this card ever runs: a worker given tasks but no addresses invents
-# them (measured 2026-07-31 on the fabric-status card: every invented probe
-# returned 000 and a healthy fabric was reported as a total outage). Bases are
-# the Traefik front doors, derived from the same env the services are deployed
-# from; never a literal.
+# Appended to the app-seeding card body so probes use configured service URLs
+# instead of invented addresses. URLs come from deployment variables; do not
+# hard-code them.
 hermes_agent_app_seeding_endpoints: |-
   ENDPOINTS — USE EXACTLY THESE, AND NOTHING ELSE. Do not guess, infer, or
   recall a hostname or port from anywhere else; an address not on this list

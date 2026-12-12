@@ -26,13 +26,9 @@ from conftest import (
 
 
 def test_installed_source_postconditions_hold_only_for_the_patched_sources() -> None:
-    """Split out of test_installed_source_postconditions_fail_closed
-    (token budget): builds every source var _source_postconditions() reads
-    and proves the combined assert task holds against the fully-patched
-    form and goes red the moment any one patch is missing or half-applied.
-    The structural/substring checks on the assert task own `that` list
-    live in test_goal_mode_source_postconditions.py, sharing nothing but
-    the imports above.
+    """Build the source inputs for the combined installed-source assertions.
+
+    The companion test checks the assertion task's structure and conditions.
     """
     completion_source = PINNED_GOAL_COMPLETION_SOURCE
     # Same module as the completion gate, so it rides the same source var.
@@ -41,20 +37,11 @@ def test_installed_source_postconditions_hold_only_for_the_patched_sources() -> 
         "Patch Hermes idempotent create to reconcile goal-mode fields",
         PINNED_CREATE_TASK_SOURCE,
     )
-    # The worker-spawn "--quiet" patch that used to apply here is retired
-    # (2026-09): upstream supplies the goal-mode quiet CLI path natively, so
-    # this snippet rides along unpatched — no assertion in the combined
-    # required-patch task targets its content any more.
+    # Upstream supplies the goal-mode quiet CLI path natively, so this source
+    # is included without a role patch.
     reconcile_source = PINNED_WORKER_SPAWN_SOURCE + reconcile_source
-    # Upstream's September 2026 decomposition moved worker-reap
-    # process-group guarding AND both protocol-violation retirements out of
-    # kanban_db.py (hermes_agent_goal_reconcile_source) into
-    # kanban_db_dispatch.py, checked instead against its own dedicated
-    # hermes_agent_kanban_dispatch_source — see
-    # conftest.PATCHED_KANBAN_DISPATCH_SOURCE, built the same way (real
-    # patch tasks over minimal real fragments), reused here rather than
-    # rebuilt so this file and conftest can't drift apart on the same
-    # fixture.
+    # Worker-reap process-group and protocol-violation checks use the dispatch
+    # source fixture built in conftest.PATCHED_KANBAN_DISPATCH_SOURCE.
     worker_reap_source = _apply_runtime_patch(
         "Patch Hermes worker-reap SIGKILL escalation to signal the worker's process group",
         _apply_runtime_patch(
@@ -153,9 +140,8 @@ def test_installed_source_postconditions_hold_only_for_the_patched_sources() -> 
             cron_scheduler_source=PINNED_CRON_DELIVERY_SOURCE,
         )
     )
-    # Re-anchored (PR I): both protocol-violation checks moved off
-    # reconcile_source onto kanban_dispatch_source with the rest of the
-    # September 2026 kanban_db_dispatch.py decomposition.
+    # Both protocol-violation checks use kanban_dispatch_source with the
+    # worker-reap logic in kanban_db_dispatch.py.
     assert not all(
         _source_postconditions(
             completion_source,

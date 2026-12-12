@@ -4,13 +4,8 @@
 # Fabric watchdog: probe each configured endpoint; on a DEBOUNCED up/down
 # transition, publish one message to the shared ntfy alert hub.
 #
-# Transition-only alerting was NOT enough on its own. The original design
-# assumed "a 2-min cadence with transition-only alerts is already quiet, and the
-# endpoints sit behind health-checked Traefik pools that absorb single-node
-# blips" — but with an 8s probe deadline and no debounce, any single slow
-# response is a transition, and the recovery 2 minutes later is another. A
-# 13-day audit found 86 messages in the work channel, several of them
-# recoveries with no matching DOWN. One blip must not be able to speak.
+# Debounce repeated endpoint samples before alerting. This prevents one delayed
+# response from producing an alert followed by an immediate recovery.
 #
 # Hysteresis matches the brain watchdog: an edge needs DOWN_AFTER/UP_AFTER
 # consecutive identical observations before it is committed and alerted.

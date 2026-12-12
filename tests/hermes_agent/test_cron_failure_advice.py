@@ -26,8 +26,8 @@ from jinja2 import Environment
 from conftest import _task
 
 # Verbatim from cron/scheduler.py at v0.22.5 — the two remedies being overridden.
-# Re-anchored (patches_cron_wall_clock.yml): upstream reworded the no-chain
-# branch to "No backup provider is configured" and "cron-wide default".
+# The pinned no-chain branch uses these message fragments. The patch matches
+# this branch so its guidance stays scoped to the fallback-free path.
 UPSTREAM_FALLBACK_BRANCH = '''\
     return (
         "No backup provider is configured — add one with `hermes fallback add`, "

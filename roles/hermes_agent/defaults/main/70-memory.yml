@@ -1,5 +1,5 @@
 ---
-# --- Memory: best self-hostable as of June 2026 (Agy-validated) ---
+# --- Memory provider settings ---
 # Hindsight owns agent memory; built-in MEMORY.md/USER.md stores stay disabled.
 # The provider name alone is NOT enough: hindsight defaults to CLOUD mode, and
 # with no HINDSIGHT_API_KEY its is_available() returns false — every memory
@@ -12,12 +12,10 @@
 # built-in memory stays off while they wait.
 hermes_agent_memory_provider: >-
   {{ '' if hermes_agent_is_isolated | bool else 'hindsight' }}
-# local_external: the plugin dials the standalone HA Hindsight service (two
-# stateless replicas behind the Traefik pool) instead of running the embedded
-# daemon in-guest. The upstream plugin's mode set is
-# {cloud, local_embedded, local_external}; local_external takes api_url and
-# optional api_key. This deployment passes the tenant bearer key below.
-# local_embedded remains supported for rollback.
+# local_external uses the configured API endpoint instead of the embedded daemon.
+# The plugin accepts cloud, local_embedded, or local_external and reads api_url
+# plus an optional api_key. The configured tenant key is passed below.
+# local_embedded remains available for rollback.
 hermes_agent_memory_mode: local_external
 hermes_agent_memory_api_url: >-
   https://hindsight.{{ lookup('env', 'PROXMOX_SUBDOMAIN')

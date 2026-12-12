@@ -2,10 +2,9 @@
 {% import 'config-context-limits.yaml.j2' as context_limits %}
 {% import 'config-monitoring.yaml.j2' as monitoring %}
 {% import 'config-mcp-common.yaml.j2' as mcp with context %}
-# Hermes Agent runtime config (managed by Ansible; the daemon owns app updates).
-# Brain = the LiteLLM router (OpenAI-compatible front door at https://llm.<sub>/v1;
-# it routes the model alias to whichever backend serves it). Memory = Hindsight
-# (best self-hostable, June 2026); the built-in MEMORY.md/USER.md stores are off.
+# Hermes Agent runtime config managed by Ansible; the daemon owns app updates.
+# Brain requests use the configured LiteLLM endpoint. Memory uses Hindsight;
+# the built-in MEMORY.md/USER.md stores remain disabled.
 
 model:
   provider: {{ hermes_agent_model_shared_provider }}
@@ -19,14 +18,9 @@ model:
   # Read at agent_init.py as the top-priority override in
   # get_model_context_length.
   context_length: {{ hermes_agent_model_context_length }}
-  # ROOT CAUSE of the "Cannot compress further" death loop: the backend
-  # hard-caps one response to 8192 output tokens, but the `custom` provider
-  # profile defaults max_tokens to 65536. Hermes' error_classifier
-  # misclassifies the resulting 400 as context overflow (it matches the
-  # substring "max_tokens" in ANY error) and compresses an already-minimal
-  # conversation. Capping model.max_tokens at the server's real limit means
-  # the oversized request is never sent, so the misclassification never
-  # triggers.
+  # Set the generation ceiling below the provider's response limit. This keeps
+  # a context-overflow response from triggering repeated compression after the
+  # prompt is already minimal.
   max_tokens: {{ hermes_agent_model_max_tokens }}
   # Resolved from .env at runtime (the LiteLLM router master key).
   api_key: '${HERMES_AGENT_MODEL_API_KEY}'
@@ -71,7 +65,7 @@ agent:
   disabled_toolsets: {{ (hermes_agent_disabled_toolsets + ((_pepper_denied | reject('in', ['web', 'search', 'file', 'memory', 'skills'] if _pepper_research else []) | list) if _pepper else [])) | to_json }}
 {{ context_limits.tool_output_tools_delegation(hermes_agent_context_limits) }}
 
-# Local execution backend (the LXC is the blast-radius boundary).
+# The execution container provides the local tool boundary.
 terminal:
   backend: local
   timeout: 180
@@ -94,8 +88,7 @@ display:
   streaming: false
   tool_progress: all
 
-# Native OIDC is mandatory because the Dashboard listens beyond loopback for
-# Traefik. The shared Authelia session makes this transparent after forwardAuth.
+# Native OIDC is mandatory because the dashboard listens beyond loopback.
 dashboard:
   public_url: '{{ hermes_agent_dashboard_public_url }}'
   oauth:
@@ -138,8 +131,7 @@ auxiliary:
     base_url: '{{ hermes_agent_model_base_url }}'
     api_key: '${HERMES_AGENT_MODEL_API_KEY}'
     api_mode: {{ hermes_agent_model_api_mode }}
-    # Upstream's declared judge-timeout default is this key, not the module
-    # constant (goals.py _goal_judge_timeout, #91022).
+    # The goal judge reads its timeout from this configuration key.
     timeout: {{ hermes_agent_kanban_goal_judge_timeout_seconds | float }}
 {% endif %}
 curator:

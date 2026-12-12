@@ -2,11 +2,9 @@
 # Layer 2 — post-converge verification gate.
 #
 # Runs after the gateway (re)start settles (main.yml flushes handlers first).
-# Proves the brain wiring actually WORKS before the converge is called done: the
-# daemon stays up, its journal shows no fatal config rejection, and one real
-# tool-call round-trips through the router at the resolved brain. Any failure
-# rolls the whole play back with an explicit recovery recipe — none of the
-# 2026-07-08 breakages would have reached "converge succeeded" through this gate.
+# Proves the brain wiring works before converge completes: the daemon stays up,
+# its journal shows no fatal config rejection, and a tool call succeeds through
+# the configured router. Any failure stops the play with a recovery recipe.
 #
 # The gate steps live in a block so a failure at ANY step surfaces the same loud
 # rollback hint (rescue) instead of a bare task error. The memory-provider report
@@ -26,11 +24,9 @@
       retries: 5
       delay: 2
 
-    # A second `hermes gateway run` — Studio's auto-spawned child was the
-    # 2026-09-02 case — takes the runtime lock and the Slack app token from the
-    # unit and SIGTERMs it, so "active" above can be true of the wrong process.
-    # Exactly one gateway, and systemd (pid 1) is its parent. A checkout launcher
-    # runs `python3 -I -c <launcher> gateway run`, so match the subcommand, not a path.
+    # A second gateway process can take the runtime lock and terminate the
+    # managed process. Require exactly one gateway process, with systemd as its
+    # parent. Match the subcommand because the executable may be a launcher.
     - name: Gate — exactly one gateway process, owned by systemd
       ansible.builtin.shell: |
         set -o pipefail
@@ -55,11 +51,8 @@
           tags: hermes_units_gateways
       tags: hermes_units_gateways
 
-    # Bound the read to THIS process start: a bare `-n 200` straddles the
-    # restart and re-matches errors the converge just fixed — a false gate
-    # failure observed 2026-07-16 (pre-fix "context window below minimum"
-    # lines from the old config failed the verify of the config that fixed
-    # them). ActiveEnterTimestamp is authoritative for the running unit.
+    # Read only entries from this process start so earlier journal messages
+    # cannot make the current configuration gate fail.
     - name: Read the gateway journal since the restart
       ansible.builtin.shell: >-
         journalctl -u hermes-gateway

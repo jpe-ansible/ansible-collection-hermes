@@ -26,13 +26,9 @@
   register: hermes_agent_goal_mode_sources
   changed_when: false
 
-# These three checks used to be role-owned patches, retired (2026-09)
-# because upstream now does all of it natively. Kept as their own task,
-# separate from the main "required source patch" assert below, because a
-# failure here is an UPSTREAM REGRESSION (a behavior upstream used to
-# supply on its own has gone away), not a role patch that failed to apply
-# — the two need different fail messages so an operator reads the right
-# remediation.
+# These checks verify behaviors supplied by installed upstream source.
+# They have a separate assertion so the fail message distinguishes missing
+# upstream behavior from a role patch that failed to apply.
 - name: Assert upstream still supplies the behavior these retired patches used to add
   when: not ansible_check_mode
   vars:
@@ -46,18 +42,14 @@
     quiet: true
     that:
       # The cron CLI must hand its exit code back to the dispatcher.
-      # Retired as a role patch because upstream's cmd_cron is now
-      # generated via `_forward_command(..., forward_return=True)`, which
-      # already does this.
+      # cmd_cron forwards through _forward_command with return-value handling.
       - >-
         'cmd_cron = _forward_command("cmd_cron", "hermes_cli.cron", '
         ~ '"cron_command", forward_return=True,'
         in hermes_agent_cli_main_source
-      # A goal-mode card must still run the goal loop. v0.22.5 retired the
-      # dispatcher's `chat -q ... -Q` argv: the dispatcher hands the card to
-      # the profile owner, which submits the task prompt, gates the goal loop
-      # on the card's goal_mode, and runs the loop itself. The dispatcher's own
-      # goal_mode gate stays asserted, and the owner-side anchors are checked
+      # The dispatcher hands a goal-mode card to the profile owner, which
+      # submits the task prompt, gates the goal loop on goal_mode, and runs it.
+      # The dispatcher's goal_mode gate and the owner-side anchors are checked
       # in gateway/session_kanban.py. Each anchor is checked with `in`, never
       # `.index()`: a missing needle makes `.index()` raise a Jinja ValueError,
       # which surfaces as a template-error crash instead of this fail_msg.
@@ -71,11 +63,10 @@
         "run_kanban_goal_loop(task_id=context['task_id'], goal_text=context['goal_text'], run_turn=turn,"
         in hermes_agent_session_kanban_source
     fail_msg: >-
-      Upstream Hermes no longer supplies a behavior this role used to patch
-      in itself (cron exit-code propagation, or the goal-mode loop handoff
-      in gateway/session_kanban.py). This is an upstream regression, not a
-      missing role patch — the equivalent role patch needs to be restored,
-      not re-anchored.
+      Installed upstream Hermes source is missing required behavior (cron
+      exit-code propagation or the goal-mode loop handoff in
+      gateway/session_kanban.py). Restore the upstream behavior or its
+      equivalent role patch.
 
 - name: Assert installed Hermes pinned-source patches
   when: not ansible_check_mode
@@ -107,11 +98,8 @@
   ansible.builtin.assert:
     quiet: true
     that:
-      # Upstream's own five-value unpack, not a patch result: the role's arity
-      # patch is retired because the pinned release fixed it upstream. Still
-      # asserted — a drift back to a shorter tuple silently re-opens the
-      # fail-open completion gate this line exists to close. v0.22.5 binds the
-      # fifth value to transport_failed, so the anchor names it.
+      # The installed source unpacks five values. Keep the fifth value
+      # available as transport_failed for the completion gate.
       - "'verdict, reason, _, _, transport_failed = judge_goal(' in hermes_agent_goal_completion_source"
       - >-
         'SELECT id, status FROM tasks WHERE idempotency_key = ?'
@@ -128,13 +116,12 @@
       - >-
         "('triage', 'todo', 'scheduled', 'ready', 'blocked', 'review')"
         in hermes_agent_goal_reconcile_source
-      # Both halves of the protocol-violation behavior, now supplied by upstream
-      # itself rather than by a role patch (both patches retired). The message is
-      # what an operator reads, the failure_limit is what actually decides
-      # whether the card is ever attempted again, and either regressing leaves a
-      # clean-exit card retired on its first violation again. Both moved from
-      # kanban_db.py into kanban_db_dispatch.py along with everything else the
-      # September 2026 decomposition relocated out of that file.
+      # Upstream supplies both protocol-violation details in the dispatch source.
+      # The message describes the failure and the limit controls retry behavior.
+      # Check both so a clean exit without a terminal call remains a failed run.
+      # The code below identifies the message text.
+      # The following assertion checks the failure limit.
+      # Both checks apply to the dispatch implementation.
       - >-
         'without a terminal kanban call counts as failed no'
         in hermes_agent_kanban_dispatch_source
@@ -145,11 +132,8 @@
       # safety condition guarding the timeout path's and the stale-reclaim
       # path's signal sites, and every signal site — each asserted so a
       # partial landing (helper present but a call site unpatched, or vice
-      # versa) fails loudly. Upstream's September 2026 decomposition moved
-      # every one of these out of kanban_db.py into kanban_db_dispatch.py,
-      # and centralized both paths' SIGKILL escalation onto one shared
-      # helper (_sigkill), so one assertion now covers what used to be two
-      # separate call sites.
+      # versa) fails loudly. Both reapers use the shared _sigkill helper, so
+      # one assertion covers their process-group escalation.
       - >-
         'kill is not None and pid > 1 and pid != os.getpid()'
         in hermes_agent_kanban_dispatch_source
@@ -216,19 +200,9 @@
     apply:
       tags: hermes_patches
   tags: hermes_patches
-# Everything above reads the SOURCE TREE, which is not necessarily the code
-# that runs. The venv lives INSIDE the install dir, so
-# <install_dir>/agent/conversation_loop.py and
-# <install_dir>/venv/lib/python3.*/site-packages/agent/conversation_loop.py are
-# two different files, and only the second one is imported once the package is
-# installed non-editably. Every install path is editable as of 2026-08-15 — both
-# upstream's install.sh and the Slack extra below use `uv pip install -e`, and
-# upstream's build backend refuses the non-editable form outright from 0.20.0 —
-# so the source tree IS the imported code and no second copy should exist. This
-# check stays because the failure it catches is silent: if any future path
-# reintroduces a wheel copy, the patch tasks would rewrite the source tree while
-# the daemon kept importing site-packages, and the assertions above would still
-# pass, having checked a file nothing imports.
+# This check confirms the patched source tree is the code imported by the
+# installed environment. If a future install path uses a separate package copy,
+# patch tasks could edit one file while the daemon imports another.
 #
 # This compares the two by checksum. Equal, or no installed copy at all (an
 # editable install, where the source tree IS the imported code), means the

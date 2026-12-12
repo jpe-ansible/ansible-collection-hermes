@@ -1,4 +1,4 @@
-"""Check the pulse contract against captured 2026-10-08 endpoint output."""
+"""Check the pulse contract against captured endpoint output."""
 
 import json
 from pathlib import Path

@@ -69,22 +69,14 @@ def test_no_reconciled_cron_name_is_a_substring_of_another_job():
     already-present, and the drift branch fires `cron remove` for a job that
     does not exist — failing the converge on a fresh guest.
 
-    Caught for real: naming the script job `splunk-error-triage` put it inside
-    the paused `splunk-error-triage-v2`, which `cron list --all` still prints.
-
-    Only reconciled names are checked against the full universe of names that
-    can appear in that listing. There is no Kanban card fleet left to enqueue
-    at all (18/18 native-cron reframe), and the superseded-removal list
-    matches with exact membership, not substring — not a hazard here.
+    Check reconciled names against every name returned by cron list. Exact
+    membership checks prevent a substring collision from triggering removal.
     """
     defaults = role_defaults(REPO_ROOT / "roles" / "hermes_agent")
     direct = {job["name"] for job in defaults["hermes_agent_direct_cron_jobs"]}
     triage = {job["name"] for job in defaults["hermes_agent_triage_jobs"]}
-    # hermes_agent_kanban_safety_net_cron_name is DELETED (native-cron
-    # reframe removed the whole safety-net job); 'kanban-enqueue-safety-net'
-    # survives only as a literal in hermes_agent_superseded_kanban_enqueuer_cron_names
-    # (a name to remove-if-present, never reconciled), so it belongs in the
-    # universe set below, not in the reconciled set here.
+    # The safety-net job is not reconciled. Its cleanup name belongs in the
+    # removal set but not in the active-job set.
     scripts = triage | {
         defaults["hermes_agent_splunk_status_digest_cron_name"],
         defaults["hermes_agent_kanban_digest_cron_name"],

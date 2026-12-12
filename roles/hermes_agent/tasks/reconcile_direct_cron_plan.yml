@@ -48,10 +48,8 @@
     _deliver: "{{ item.deliver | default('slack:' ~ hermes_agent_digest_slack_channel) | trim }}"
     _home: "{{ item.hermes_home | default('') }}"
     _profile: "{{ _home.split('/profiles/')[-1] if '/profiles/' in _home else '' }}"
-    # The profile's report channels, first the shared list default and, when
-    # it is not in context, rebuilt from the single channel of the old map.
-    # A target that is already one of the profile's channels is kept; every
-    # other single Slack target moves to the profile's first channel.
+    # Rebuild the routed report target from the configured profile channel list
+    # when the list is not already available in the current task context.
     hermes_agent_direct_deliver: >-
       {%- set _chan = (hermes_agent_slack_profile_channel_lists[_profile] | list)
          if (hermes_agent_slack_profile_channel_lists is defined
@@ -145,11 +143,8 @@
       stdout: >-
         {{ (hermes_agent_direct_cron_lists | default({}))
            .get(item.hermes_home | default(hermes_agent_hermes_home), '') }}
-    # 'workdir' is IN the checksum, not just the create argv, so a guest
-    # converged before --workdir was added sees this as drift and gets its
-    # existing (no-workdir) job removed and re-created below — a converge is
-    # what heals an already broken job, not just what stops new ones from
-    # breaking.
+    # 'workdir' is part of the checksum as well as the create arguments, so a
+    # changed workdir is detected as drift and the job is recreated.
     hermes_agent_direct_checksum: >-
       {{ ({'schedule': item.schedule, 'prompt': hermes_agent_direct_prompt,
           'skill': item.skill | default(''),

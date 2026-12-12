@@ -1,11 +1,7 @@
-"""The converge-time `hermes memory status` check (verify.yml) used to be pure
-telemetry: `debug: var: stdout_lines` prints the same neutral block whether the
-command exited 0 or crashed, and nothing downstream reads it — a Hindsight
-outage silently degrades memory recall to "no memories" with no operator-visible
-signal (see "Memory resilience" in defaults/main.yml, above
-hermes_agent_hindsight_client_pin). This proves the replacement debug message
-actually renders a distinct HEALTHY/DEGRADED verdict instead of raw text a
-human has to interpret themselves, and that it is still never a hard gate.
+"""Check that memory status reports a HEALTHY or DEGRADED verdict.
+
+The status signal makes memory-service degradation visible while keeping the
+check informational rather than a converge gate.
 """
 
 from __future__ import annotations

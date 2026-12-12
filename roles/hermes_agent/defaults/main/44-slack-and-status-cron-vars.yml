@@ -28,38 +28,24 @@ hermes_agent_slack_reaction_triggers: true
 # the source of truth). Keep the prompt cheap: a short status line, no heavy
 # tool fan-out.
 #
-# Delta discipline (2026-07-18): every fresh session used to re-post the same
-# 4 static status lines every single hour even when nothing changed. Memory
-# (already an always-available cron toolset) is the reuse target — no new
+# Memory retains the last posted status so unchanged lines are not repeated.
+# This reuses the available cron toolset without adding a new
 # state infrastructure — so the job fingerprints its own findings and checks
 # them against its last post before deciding how much to say.
 hermes_agent_daily_status_cron_name: homelab-ai-fabric-status
 # The Slack outcome split is asserted in tests/hermes_agent/test_alert_routing_jobs.py.
 #
-# Moved off minute :00 on 2026-08-05. At that time it was the only HOURLY
-# agentic card. At :00 it started in the same second as the kanban-digest tick
-# (*/15) — 15 collisions a day, every day, against a serving tier that admits
-# ONE in-flight request per model and rejects the rest with an instant 429.
-# Minute :00 also carries three daily/8-hourly cards (nightly-wiki,
-# daily-summary, the 8h self-review), so it was the single most contended
-# minute in the role.
-#
-# HONEST LIMIT: this separates STARTS, not overlap. Agentic cards here carry
-# max_runtime of 25-45m, so a long run still spans the next card's start. The
-# structural fix is capacity or admission control, not a minute offset —
-# tracked separately. This is the cheap half.
+# This schedule avoids starting with the kanban-digest tick and reduces
+# simultaneous model requests. It separates start times but does not prevent
+# long-running jobs from overlapping later runs.
 hermes_agent_daily_status_cron_schedule: "4 * * * *"
 hermes_agent_daily_status_cron_prompt_file: hermes-daily-fabric-status.md
 
-# The catalog body names the checks but not a single endpoint, so the worker
-# invented them — and every one it invented was wrong. Measured 2026-07-31: it
-# curled localhost:8000 and :8001 for an API that listens on
-# hermes_agent_api_server_port and a dashboard on hermes_agent_dashboard_port,
-# localhost ports for two services that live behind their own FQDNs, and a
-# domain that does not resolve at all. Every probe returned 000, so it posted an
-# hourly total-outage alarm while MCP returned its documented 406 protocol
-# response and the LLM endpoint returned 401 (reachable, but not a health
-# signal). That card now reports to the issues channel, where the operator
+# The prompt uses configured endpoints so probes target deployed services
+# instead of invented addresses. A reachable endpoint can still return a
+# response that does not establish health, so report unknown health separately
+# from a service outage. The card reports to the configured issues channel,
+# where an operator
 # asked for near-silence, so fabricated alarms are the one failure mode that
 # would make the channel worthless.
 #

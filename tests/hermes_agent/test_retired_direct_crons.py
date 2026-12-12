@@ -38,13 +38,9 @@ def test_every_disabled_direct_cron_has_a_recognised_pause_task():
     # The pause tasks name the job through a var, so resolve every *_cron_name
     # that a `cron pause` line references and compare on real names.
     #
-    # ponytail: this certifies its property BY PROXY — it recognises syntactic
-    # shapes, so it really means "a pause exists IN A SHAPE LISTED HERE". The
-    # loop form below had to be added for exactly that reason after #188 moved
-    # to it, and a THIRD shape will read as no pause at all the same way. When
-    # that happens the fix is to add the shape, never to relax the assert.
-    # (The proxy-free version — resolving what the play actually runs — means
-    # executing Ansible, which is not worth it for a config-pairing check.)
+    # This checks the supported task shapes for a matching pause. Add any new
+    # shape here without weakening the assertion that every disabled cron has
+    # a corresponding pause task.
     paused = {value for key, value in defaults.items()
               if isinstance(value, str)
               and f"cron pause {{{{ {key} }}}}" in tasks}
@@ -57,11 +53,7 @@ def test_every_disabled_direct_cron_has_a_recognised_pause_task():
                for job in jobs if isinstance(job, dict)
                for field in job
                if f"cron pause {{{{ item.{field} }}}}" in tasks}
-    # A third shape (native-cron reframe, "Pause the *-v2 crons the reframe
-    # replaces 1-for-1"): `cron pause {{ item }}` looped over a literal list
-    # of job-name strings, not a var or a dict field. Recognised the same
-    # proxy way — a bare `cron pause {{ item }}` line followed by its own
-    # `loop:` block of literal names.
+    # A loop can pause literal job names, so include that supported shape.
     bare_loop = re.search(
         r"cron pause \{\{ item \}\}.*?\n\s*loop:\n((?:\s*-\s*\S+\n)+)", tasks, re.S)
     if bare_loop:
@@ -72,27 +64,6 @@ def test_every_disabled_direct_cron_has_a_recognised_pause_task():
         f"direct cron(s) disabled in defaults with no `cron pause` task: {missing}. "
         "enabled:false only stops reconcile from re-creating the job — the cron "
         "already on the guest keeps firing until something pauses it.")
-
-
-# test_a_retirement_that_names_a_card_leaves_that_card_able_to_run DELETED
-# (native-cron reframe): `replaced_by_card` no longer exists anywhere in
-# hermes_agent_direct_cron_jobs — confirmed by grepping defaults/main.yml for
-# it (zero matches). Every retirement now that used to name a replacement
-# kanban card instead replaces one -v2 direct-cron entry with a bare-named
-# direct-cron entry of its own (see "Pause the *-v2 crons the reframe
-# replaces 1-for-1" in tasks/main.yml); only docs-sync is still an actual
-# Kanban card, and nothing retires in its favour. There is no
-# machine-checkable "names a card" pairing left to pin.
-
-
-# test_the_kanban_card_body_asks_for_a_full_report was removed:
-# kanban-card-body.md.j2 no longer exists (18/18 native-cron reframe) and
-# there is no shared wrapper/footer for direct-cron jobs at all —
-# reconcile_direct_cron.yml passes each job's prompt_var/prompt_file content
-# straight through unmodified. Whether a converted job's own prompt text still
-# asks for a full report is therefore only checkable by reading that prompt,
-# which for catalog-sourced (prompt_file) jobs lives in the external
-# ai-llm-prompts v1 catalog.
 
 
 if __name__ == "__main__":

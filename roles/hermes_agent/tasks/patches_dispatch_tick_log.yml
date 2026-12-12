@@ -4,12 +4,8 @@
 # guarded or skipped work leaves no trace, and "ready work, nothing spawned"
 # surfaces only as the six-tick stuck warning. One INFO line per board per
 # tick names every non-zero outcome the DispatchResult already carries.
-# Upstream's September 2026 decomposition moved the spawn-result loop this
-# helper feeds out of kanban_watchers.py's mixin class into its own module,
-# gateway/kanban_watchers_dispatcher.py (_log_spawn_results), verbatim body
-# and all. The helper follows it: defining it beside the class it no longer
-# lives in and calling it from a different module is a NameError on the
-# first tick, not a smaller diff.
+# The dispatcher owns _log_spawn_results, so this helper is defined in the
+# same module where the dispatch loop calls it.
 - name: Add the dispatch tick line helper
   ansible.builtin.blockinfile:
     path: "{{ hermes_agent_install_dir }}/gateway/kanban_watchers_dispatcher.py"
@@ -47,11 +43,8 @@
   notify: Restart hermes-gateway
 
 - name: Log every dispatch tick outcome, not only spawns
-  # The loop moved verbatim into _log_spawn_results (gateway/
-  # kanban_watchers_dispatcher.py) — same body, same `return any_spawned`
-  # contract the caller in kanban_watchers.py still depends on, which this
-  # replace does not touch (it only rewrites the for-loop body, not the
-  # function's own header/footer).
+  # Rewrite only the result loop and preserve the function's existing
+  # `return any_spawned` contract.
   ansible.builtin.replace:
     path: "{{ hermes_agent_install_dir }}/gateway/kanban_watchers_dispatcher.py"
     regexp: |-
@@ -74,14 +67,8 @@
 # "ready work, nothing spawned" case is logged from the streak counter: on
 # the first idle tick and every tenth after (one line per ~10 min at the
 # default 60 s interval).
-# Rewritten: upstream restructured the if/else block this used to anchor on
-# into a single ternary assignment (`bad_ticks = bad_ticks + 1 if
-# ready_pending and not any_spawned else 0`), so there is no `bad_ticks +=
-# 1` line left to append a log statement inside. Adds a standalone
-# conditional log right after the ternary instead, gated on the exact same
-# predicate so it fires on the same ticks the old if-branch would have.
-# `max_in_progress` also moved: it is no longer a local in this function,
-# only reachable via `dispatcher.settings.max_in_progress`.
+# Add a conditional log after the tick counter update using the same predicate.
+# Read max_in_progress from dispatcher.settings.
 - name: Log ready work that nothing was spawned for
   # Idempotent: the negative lookahead skips a converge that already landed
   # this block — without it, a second converge would re-match the
@@ -109,11 +96,8 @@
   register: hermes_agent_dispatch_tick_readback
   changed_when: false
 
-# Keyed on the patched result, not the anchors: a regexp that matches nothing
-# reports ok and leaves the source unpatched. The helper and the loop it feeds
-# both moved to kanban_watchers_dispatcher.py (2026-09 re-path); the
-# ready-work-nothing-spawned line has not moved and is asserted against
-# kanban_watchers.py.
+# Assert the patched helper and its consumer in their source modules.
+# A regexp with no match can succeed, so checks bind to the resulting code.
 - name: Assert the dispatch tick log is wired in
   when: not ansible_check_mode
   ansible.builtin.assert:

@@ -138,9 +138,9 @@ def test_unusable_rows_are_dropped_not_guessed():
 
 
 def test_a_row_without_host_is_reported_not_silently_dropped():
-    """Observed live: `stats count by ... host` omits `host` entirely when it is
-    unset, and one such row carried 44727 events. Dropping it would print a
-    confident total that understates real error volume."""
+    """Rows without a host field stay in the report under the no-host key.
+    Keeping their counts preserves the total instead of silently dropping
+    those events."""
     real = [{"sig": TMPMOUNT, "sourcetype": "syslog", "count": "44727"}]
     text, state = TRIAGE.build_report(real, at(1), None)
     assert state["hosts"] == {TRIAGE.NO_HOST: 44727}
@@ -182,11 +182,7 @@ def test_delivered_text_never_contains_tool_call_markup():
 
 
 def test_the_window_is_written_inline_in_the_spl():
-    """PROVEN LIVE 2026-07-28: `splunk_run_query`'s `earliest` ARGUMENT IS
-    IGNORED — the same query returned byte-identical results for -1h, -24h and
-    -7d. Every hourly digest was therefore a ~24h figure under a "last 1h"
-    heading, which is how one host read as 18k errors/hour when its true hourly
-    rate was 36. The window must be in the SPL, where Splunk applies it."""
+    """Apply time bounds in SPL, where the query engine enforces the window."""
     assert f"earliest={TRIAGE.EARLIEST} latest=now" in TRIAGE.SPL, \
         "the search string itself must carry the window"
     assert TRIAGE.SPL.index("earliest=") < TRIAGE.SPL.index("| eval sig="), \

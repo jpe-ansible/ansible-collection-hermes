@@ -1,57 +1,18 @@
 #!/usr/bin/env python3
 {{ ansible_managed | comment }}
-"""Deterministic, no-LLM Splunk triage digest keyed on ERROR SIGNATURES.
+"""Deterministic Splunk triage digest keyed on normalized error signatures.
 
-Rendered once per entry in `hermes_agent_triage_jobs` — the indexes, search
-terms, window and title are the only things that differ between jobs, so adding
-one is config rather than code.
+Each configured job uses shared rendering and differs only in its search
+settings. The script sends output verbatim, reports missing data explicitly,
+and never invents findings.
 
-WHAT THIS REPORTS, AND WHY IT CHANGED (operator requirement, 2026-07-28). The
-previous version grouped by `host, sourcetype` and printed volume:
+Splunk groups events by normalized message signature. Query windows are written
+directly in SPL because the MCP ignores its earliest argument. Stable finding
+keys and a ledger limit repeat notifications while conditions persist; new
+findings that exceed the output cap remain available for the next run.
 
-    openbao-02 / syslog — 18.0k events (was 17.9k)
-    node-c / syslog — 442 events (was 425)
-
-A counter moving says nothing about what is wrong. This version clusters events
-by their MESSAGE SIGNATURE — the raw line with timestamps, pids, IPs, hex ids
-and numbers normalised out — so the same data reads:
-
-    :rotating_light: *NEW* `bao[<pid>]: <ts> [ERROR] storage.raft: failed to
-    heartbeat to: peer=<ip>:<n> ... error="dial tcp <ip>:<n>: connect: no
-    route to host"`
-        3.5k events · openbao-02
-
-Same query cost, same novelty machinery; the unit of analysis is the fault
-rather than the machine. Host and sourcetype survive as the escalation ladder's
-rollup tiers, which is what they were actually good for.
-
-THE WINDOW BUG THIS ALSO FIXES. `splunk_run_query`'s `earliest` ARGUMENT IS
-IGNORED by the MCP server — proven live on 2026-07-28 by calling the tool with
-earliest=-1h, -24h and -7d and getting byte-identical results all three times
-(one host reported 5890 in every case). Every number the hourly digest has ever
-printed was really a ~24h figure under a "last 1h" heading, which is why one
-host looked like it was emitting 18k errors an hour when its true hourly rate
-was 36. The window is therefore written INLINE in the SPL, where Splunk applies
-it; the argument is still passed as well, so the job stays correct if the server
-is ever fixed.
-
-STDOUT is delivered verbatim to Slack (cron runs `--no-agent --deliver slack:<ch>`),
-so everything printed here must be TRUE. Never invent data. Zero rows, a missing
-baseline, and a failed query are ALWAYS stated as themselves, never smoothed into
-"no errors".
-
-THE REPEAT-FLOOR CONTRACT (operator rule, 2026-11-23): the SAME finding posts at
-most once per ROUTINE_REPEAT_MIN (24h, rolling), or once per CRITICAL_REPEAT_MIN
-(4h) when it is critical — a signature absent from the previous run, or one that
-climbed an order of magnitude. A finding's identity is the fault, never the band
-its count landed in, so a count wobbling across a band edge is not a new issue. Every finding here is a delta against the
-previous run: the baseline advances each run, so nothing restates itself while a
-condition merely persists. A run with nothing left to say escalates to the host
-and sourcetype rollups, then prints its one "nothing new" line for the day and
-goes [SILENT] thereafter.
-
-Pure stdlib + the `mcp` client (present in the hermes-agent venv, which runs this
-file). Reads secrets from the .env file, never prints them.
+The script uses the MCP client, reads credentials from the environment file,
+and keeps diagnostics off standard output.
 """
 import asyncio
 import datetime as dt
@@ -83,17 +44,11 @@ WINDOW = EARLIEST.lstrip("-")
 # carry the fault, short enough to read on a phone.
 SIG_CHARS = 120
 
-# Signature normalisation, applied by Splunk so the clustering happens where the
-# data is. ORDER MATTERS: the syslog header first (it is anchored), then the
-# specific shapes, then the catch-all digit rule — reversing those last two would
-# turn `2026-07-27T16:22:41Z` into `<n>-<n>-<n>T<n>:<n>:<n>Z` and split one fault
-# across as many signatures as it has distinct timestamps, which is the exact
-# failure this whole change exists to remove.
+# Normalize the syslog header and specific token shapes before applying the
+# catch-all digit rule. This order preserves each timestamp as one placeholder.
 #
-# Anything NOT normalised here stays part of the signature, which is the right
-# default: an unrecognised varying token splits a fault into several signatures
-# (visible, annoying, fixable) whereas over-normalising merges genuinely
-# different faults into one (invisible, and it hides the thing you needed).
+# Unrecognized tokens remain part of the signature. Broad normalization could
+# merge distinct faults into one signature.
 SED_RULES = [
     r's/^<\d+>//',                                              # syslog PRI
     r's/^[A-Z][a-z]{2} +\d+ \d+:\d+:\d+ \S+ //',                # BSD syslog header
@@ -632,12 +587,10 @@ def build_report(results, now, state):
 
 
 def failure_report(detail, state, now):
-    """(text, payload) for a failed run, under the same repeat floor as findings.
+    """Report a failure through the same ledger as findings.
 
-    Printing every failure unconditionally turned one MCP outage into an [ISSUES]
-    post every run. The same cause now posts once per routine window; a changed
-    cause is a new key and posts at once. The baseline is carried over untouched
-    so the first successful run still reports real deltas.
+    Identical causes remain silent for the routine window; a changed cause posts.
+    Preserve the prior baseline so the next successful run can report deltas.
     """
     key = "failure:" + hashlib.sha1(detail.encode("utf-8", "replace")).hexdigest()[:12]  # noqa: S324
     ledger = load_ledger(state, now)

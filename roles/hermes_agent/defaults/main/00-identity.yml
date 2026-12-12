@@ -1,31 +1,17 @@
 ---
-# hermes_agent role — NousResearch Hermes Agent (the autonomous agent), run
-# headless 24/7 in a dedicated LXC. NOT the hermes-infer/hermes-chat LLM serving
-# stack (that just serves the Hermes-4 *model*). Native install (install.sh
-# bundles Python/uv + Node) system-wide as root; the gateway runs as a dedicated
-# non-root 'hermes' user whose HERMES_HOME is on a persisted ZFS data volume.
-# Restart-on-failure is applied DRY by systemd_restart_policy (Phase 9).
-
+# Hermes Agent runs as a dedicated non-root service account. The role
+# installs its runtime and configures the headless gateway service.
+#
 # --- Agent identity: the ONE variable a second agent overrides -----------------
-# Set this per host group and every SHARED-SERVICE handle below derives from it:
-# Slack env-var names, the memory bank id, the Kanban project and intake label,
-# the secret-store field prefix, and the telemetry service name.
+# Set the identity per agent so shared service handles derive from the
+# same value: credentials, memory scope, tracker project, and telemetry.
 #
-# Roster agents get an OS user and data home derived from their identity. Legacy
-# agents retain the existing guest-local user and home. Systemd unit names and
-# listening ports remain unchanged because each agent has its own container.
+# Rostered agents derive their account and data home from identity.
+# Existing identities keep their configured systemd names and ports.
 #
-# Every default below is written so that hermes_agent_id: hermes reproduces the
-# pre-existing literal EXACTLY. That is the review property — converging the
-# existing agent after this change must produce a zero-change diff.
-#
-# Sourced from hermes_agent_identity, which inventory/load_tofu.yml sets per
-# guest from its deployment.json tag. The indirection is NOT stylistic: three
-# operational playbooks load THIS FILE through `vars_files` to reuse the seeded
-# cron list, and play vars_files outranks inventory host/group vars — so a
-# literal here would override the per-guest value and hand one agent the other's
-# Slack, Vikunja, OpenBao and memory-bank handles. Resolving through a name this
-# file never defines keeps the guest's own value authoritative in that path too.
+# The default identity preserves the current role output. Resolve it
+# through inventory input so shared playbooks do not override an agent's
+# own service handles when they load these defaults.
 hermes_agent_id: "{{ hermes_agent_identity | default('hermes', true) }}"
 
 # hermes_agent_isolated (bool, optional): own secret domain, no shared memory or shared tool routes.

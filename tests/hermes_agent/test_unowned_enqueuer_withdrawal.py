@@ -79,7 +79,7 @@ def test_the_cron_snapshot_lookup_runs_for_unowned_jobs_too():
 
 
 def test_the_defaults_comment_does_not_claim_enabled_false_removes():
-    """The comment previously asserted behaviour the code did not implement."""
+    """Keep comments aligned with the ownership-based withdrawal behavior."""
     text = role_defaults_text(DEFAULTS_PATH)
     idx = text.find(f"{OWNERSHIP_GATE}:")
     assert idx != -1, f"{OWNERSHIP_GATE} not found in defaults"

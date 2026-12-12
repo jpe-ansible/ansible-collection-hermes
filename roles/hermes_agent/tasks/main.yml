@@ -1,11 +1,11 @@
 ---
-# NousResearch Hermes Agent — native install + headless gateway daemon. Idempotent.
+# Hermes Agent uses a native runtime install and a headless gateway service.
 #
-# The agent runs arbitrary terminal + web tools, so it runs as a NON-root dedicated
-# user; the LXC is the blast-radius boundary. Ansible owns the PLATFORM (user,
-# install, config, systemd); the Hermes daemon owns its own app lifecycle
-# (`hermes update`) — install once behind a `creates` guard; never pin a moving 'latest'.
+# The agent runs terminal and web tools as a dedicated non-root user. The
+# execution container is the isolation boundary. Ansible manages the user,
+# install, configuration, and systemd units; Hermes manages app updates.
 #
+
 # The phases below are ORDER-DEPENDENT and the order is the deploy's safety
 # property, not a style choice: contracts are asserted before anything installs,
 # patches are applied before their assertions verify them, config/content land
@@ -151,7 +151,7 @@
     hermes_runtime_bin: "{{ hermes_agent_bin }}"
     hermes_runtime_hermes_home: "{{ hermes_agent_hermes_home }}"
     hermes_runtime_user: "{{ hermes_agent_user }}"
-    # The isolated guest's proxy admits no browser download host.
+    # The isolated install policy does not allow browser downloads.
     hermes_runtime_installer_skip_browser: "{{ hermes_agent_is_isolated }}"
   environment: "{{ hermes_agent_guest_environment }}"
   tags: hermes_runtime_install

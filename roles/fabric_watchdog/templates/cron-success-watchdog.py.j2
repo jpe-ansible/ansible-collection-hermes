@@ -4,10 +4,9 @@
 
 The endpoint probes in this role answer "is the fabric reachable". They say
 nothing about whether scheduled work is still COMPLETING. A fleet whose jobs
-all fail — or stop firing entirely — leaves every probe green, so the only
-signal was an error per run, which is indistinguishable from ordinary noise and
-identical in shape whether the fleet is dying or merely grumpy. Silence has to
-page as loudly as failure.
+all fail — or stop firing entirely — leaves every probe green. A per-run error
+signal does not distinguish a failing job from an unhealthy fleet. Silence has
+to page as loudly as failure.
 
 The clock this watches is TIME SINCE THE LAST SUCCESSFUL RUN, per job. Never an
 error count, never an error rate: a job that has stopped running at all emits no
@@ -107,12 +106,9 @@ NTFY_TOKEN = "{{ fabric_watchdog_ntfy_token }}"
 
 
 def log(message: str) -> None:
-    """Every evaluation, not just every firing.
+    """Write one decision line for every evaluation.
 
-    A prior watchdog in this estate exited 0 in silence for 28 consecutive ticks
-    and hid a real halt for 14 minutes. Silent success is the failure mode this
-    guard is designed against, so each job gets a decision line every tick and
-    stdout is journald.
+    Each tick records the job result and alert decision; stdout goes to journald.
     """
     print(f"cron-success-watchdog: {message}", flush=True)
 
@@ -454,12 +450,8 @@ def evaluate(stores: list, state: dict, now: float) -> tuple[list, list, list]:
         )
 
         # Recovery is "a NEW success landed", never "the gap fell under the
-        # threshold". Those are not the same claim, because `limit` is derived
-        # from OBSERVED cadence and moves on its own: on 2026-08-31 this branch
-        # declared three jobs recovered while none had succeeded, because the
-        # measured cadence spiked (72m -> 192m, 82m -> 202m) and tripled the
-        # threshold above a silence that was still growing. The alert side was
-        # right the whole time and kept re-firing minutes later.
+        # threshold". The limit is derived from observed cadence and can change
+        # without a run succeeding, so a changing threshold cannot prove recovery.
         #
         # So pin the success clock as it stood when we alerted and require it to
         # have ADVANCED. A moving threshold can then no longer clear its own
@@ -508,11 +500,8 @@ def evaluate(stores: list, state: dict, now: float) -> tuple[list, list, list]:
             if muted:
                 log(f"{name}: RECOVERED while muted (not posted); {detail}")
                 continue
-            # Carries `detail` for the same reason the stale message does. The
-            # all-clear used to post the bare name while the numbers behind it
-            # went only to the log, so a false recovery was indistinguishable in
-            # Slack from a true one — the asymmetry is what made the bug above
-            # cost a day to find instead of a minute.
+            # Include `detail` so the all-clear carries the same success-clock
+            # evidence as the stale alert.
             recovered.append(Alert(f"{name} ({detail})", name))
             log(f"{name}: RECOVERED; {detail}")
         elif overdue:

@@ -49,8 +49,8 @@ def test_cron_wall_clock_verify_assert_runs_with_real_ansible(tmp_path: Path) ->
     patch_tasks = yaml.safe_load(PATCH_TASKS.read_text())
     verify_tasks = yaml.safe_load(VERIFY_TASKS.read_text())
     verify = deepcopy(next(task for task in verify_tasks if task["name"] == VERIFY_TASK_NAME))
-    # The included role task reads guest slurp output. This test slurps its
-    # patched local fixture below, then runs the unchanged assert and `that` list.
+    # The included role task reads slurp output. This test reads its patched
+    # local fixture below, then runs the unchanged assert and that list.
     verify.pop("vars")
     inventory = tmp_path / "inventory.yml"
     inventory.write_text(

@@ -1,11 +1,8 @@
-"""Verbatim upstream Hermes source snippets: task/goal/cron-delivery half.
+"""Pinned upstream source snippets used by role patch contract tests.
 
-Split from _pinned_sources.py (over the repo's per-file token budget) —
-worker-reap snippets moved to _pinned_sources_worker.py, and
-judge/memory/dispatch snippets to _pinned_sources_hooks.py. A version bump only ever edits these strings, and
-an agent re-anchoring a patch should read the snippets without the fixtures,
-and vice versa. Every constant is upstream source EXACTLY as shipped — never
-the expected post-patch form, which is what let seven dead patches stay green.
+The snippets are grouped by source area and re-exported through conftest so
+tests can apply role patches to the same upstream shapes. Keep each fragment
+verbatim, including indentation, and refresh it with the pinned release.
 """
 
 from __future__ import annotations
@@ -24,11 +21,9 @@ def create_task(conn, *, idempotency_key=None, goal_mode=False, goal_max_turns=N
     raise RuntimeError("insert path")
 '''
 PINNED_GOAL_COMPLETION_SOURCE = "            verdict, reason, _, _, transport_failed = judge_goal(\n"
-# Verbatim upstream lines at the pinned release, indentation included. A copy
-# that drifts from upstream silently stops patching and the test goes green on
-# nothing — these sat at v2026.7.7.2 while the role installed a much later
-# release, which is how seven patches came to match zero times with every test
-# passing. Re-verify with scripts/verify-pinned-patches.py on a version bump.
+# Keep this upstream fragment verbatim, including indentation, because role
+# patches depend on its exact structure. Refresh it when the pinned version
+# changes.
 # v0.22.5: both retry paths call one shared ladder, boosted_output_cap() in
 # agent/turn_truncation.py. Its ceiling term is the substitution point.
 PINNED_TC_BOOST_CAP_SOURCE = (
@@ -88,17 +83,10 @@ PINNED_CRON_SUBMIT_SOURCE = (
     "        _cron_context.run, agent.run_conversation, prompt, task_id=task_id)\n"
     "    _inactivity_timeout = False\n"
 )
-# Exact upstream v2026.9.11 monitor targeted by the aggregate-deadline patch —
-# _run_agent_with_watchdog (cron/scheduler.py), from _cron_timeout's
-# computation through the final `return result`. Fetched directly from
-# github.com/NousResearch/hermes-agent at the pinned tag, not hand-typed:
-# upstream moved inactivity detection off the poll loop onto its own daemon
-# thread (_watch_inactivity/_inactivity_watchdog_loop) since v2026.8.3, and a
-# hand-copied "close enough" snippet is exactly what let seven dead patches
-# stay green before. Keep the complete control flow, not only replacement
-# anchors: the transformed fixture is compiled and executed with fake time/
-# futures/threading in the behavioral tests, so a syntactically valid but
-# incorrectly composed patch cannot pass.
+# The complete monitor source is pinned because tests execute its timeout and
+# inactivity control flow. Full source lets tests verify patch composition
+# with fake time, futures, and threads. Refresh the fixture when the pinned
+# upstream version changes.
 PINNED_CRON_TIMEOUT_SOURCE = '''\
     _cron_timeout = _cron_inactivity_seconds()
     _cron_inactivity_limit = _cron_timeout if _cron_timeout > 0 else None

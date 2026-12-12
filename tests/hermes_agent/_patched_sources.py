@@ -1,12 +1,8 @@
 """Derived PATCHED_* source constants for hermes_agent goal-mode tests.
 
-Split out of conftest.py (2026-09, token budget): everything here is
-produced by running the role's own patch tasks over the verbatim upstream
-fragments in _pinned_sources.py / _pinned_goal_loop.py — never hand-copied,
-so a hand-typed "expected" string can never drift from what the role
-actually produces. conftest.py re-exports everything here (`from conftest
-import PATCHED_*` keeps working) and owns the actual pytest fixtures,
-which change for unrelated reasons.
+Role patch tasks produce these constants from the source fixtures in
+_pinned_sources.py and _pinned_goal_loop.py. The helpers stay centralized
+so patch checks share the same rendered source and task lookups.
 """
 
 from __future__ import annotations
@@ -105,11 +101,10 @@ PATCHED_CRON_DELIVERY_SOURCE = (
     # patches_verify.yml so a version bump that drops it fails loudly rather
     # than NameError-ing the guard above at runtime.
     + '\ndef _is_cron_silence_response(text: str) -> bool:\n'
-    # The two call-site patches that used to route deliveries through
-    # _cron_route() to the issues channel are retired (patches_cron_failure_
-    # routing.yml) — upstream 2026.9.11 already calls _deliver_result/
-    # _deliver_crash_failure with the right for_failure lane on its own, so
-    # PINNED_CRON_DELIVERY_SOURCE needs no patch to reach that behaviour.
+    # Upstream routes runner-reported failures through each job failure-delivery
+    # setting. This fixture patches the self-declared failure path handled by
+    # _cron_route().
+
     + _apply_runtime_patch(
         "Route cron delivery content through the output-validity guard",
         _apply_runtime_patch(
@@ -117,8 +112,8 @@ PATCHED_CRON_DELIVERY_SOURCE = (
             PINNED_CRON_DELIVERY_SOURCE,
         ),
     )
-    # What survives from that retired pair: a script-fed job that exits 0
-    # and declares its own failure. Minimal literal fragments — the real
+    # A script-fed job that exits 0 can declare failure in its output. Minimal
+    # literal fragments — the real
     # call-site shape each regexp anchors on, not a hand-copied "expected"
     # patched string — feed the two surviving patches (
     # patches_cron_failure_routing.yml).
@@ -151,11 +146,9 @@ PATCHED_CRON_BOOKKEEPING_SOURCE = _apply_runtime_patch(
     "Route the run-ledger classification through the failure lane for a declared failure",
     "            scheduler._delivery_lane_value(job, for_failure=not d.success)),\n",
 )
-# cron/scheduler.py carries the opt-in goal-mode runner too, and
-# patches_verify.yml asserts on all of it against ONE source string — so this
-# snippet has to represent every scheduler patch, not just the delivery pair.
-# Built by running the real patch tasks, never by pasting their expected
-# output: a hand-copied snippet is what let seven dead patches stay green.
+# Goal-mode and wall-clock patches transform the same scheduler source.
+# Apply them in order because the wall-clock patch targets the adjacent context
+# line. Tests derive this fixture by executing the role patch tasks.
 PATCHED_CRON_DELIVERY_SOURCE += (
     _task("Patch Hermes cron scheduler with an opt-in goal-mode runner")[
         "ansible.builtin.blockinfile"
@@ -176,10 +169,9 @@ for _cron_timeout_task_name in (
     "Initialize the independent cron timeout result flags",
     "Keep polling whenever either cron deadline is enabled",
     "Bound the final cron poll to the exact remaining wall budget",
-    # "Guard the native inactivity comparison when that detector is
-    # disabled" was retired by PR A (b3054ce1): its negative-lookahead
-    # regexp on "Enforce the aggregate cron wall clock in the native poll
-    # loop" already excludes the case that guard used to patch separately.
+    # The aggregate timeout replacement guards the disabled inactivity
+    # detector too, so a separate guard patch is unnecessary.
+
     "Enforce the aggregate cron wall clock in the native poll loop",
     "Raise the aggregate cron timeout before the inactivity handler",
 ):
@@ -194,12 +186,12 @@ PATCHED_CRON_DELIVERY_SOURCE += (
 )
 PATCHED_RUN_AGENT_SOURCE = PINNED_SYNC_EXTERNAL_MEMORY_SOURCE
 for _run_agent_task_name in (
-    # Rewritten (2026-09): upstream combined the interrupted-turn guard and
-    # the missing-input guard into ONE `if interrupted or not (...)` line,
-    # merging what used to be two separately-anchored role patches.
+    # Upstream combines the interrupted-turn and missing-input guards, so one
+    # role patch logs both condition values.
     "Patch _sync_external_memory_for_turn to log its interrupted/missing-input skip",
     "Patch _sync_external_memory_for_turn to log its empty-flatten skip",
     "Patch _sync_external_memory_for_turn to log its swallowed exception",
+
 ):
     PATCHED_RUN_AGENT_SOURCE = _apply_runtime_patch(_run_agent_task_name, PATCHED_RUN_AGENT_SOURCE)
 PATCHED_KANBAN_GOAL_LOOP_SOURCE = _apply_runtime_patch(
@@ -221,9 +213,8 @@ PATCHED_JUDGE_AVAILABLE_SOURCE = _apply_runtime_patch(
     PINNED_JUDGE_AVAILABLE_SOURCE,
 )
 PATCHED_GOAL_JUDGE_SOURCE = (
-    # The judge-timeout patch is retired: upstream reads the timeout from the
-    # auxiliary.goal_judge.timeout config key (#91022), which the role sets in
-    # config.yaml.j2, so no patched constant line belongs in this source.
+    # The role supplies the judge timeout through auxiliary.goal_judge.timeout
+    # in config.yaml.j2, so no patched constant line belongs in this source.
     PINNED_JUDGE_ERROR_SENTINEL_SOURCE
     + PATCHED_KANBAN_GOAL_LOOP_SOURCE
     + PATCHED_JUDGE_CALL_SOURCE

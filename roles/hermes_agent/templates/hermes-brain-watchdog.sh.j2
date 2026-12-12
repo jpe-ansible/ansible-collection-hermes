@@ -1,31 +1,16 @@
 #!/usr/bin/env bash
 # {{ ansible_managed }}
 #
-# Hermes brain-health watchdog. Rendered by the hermes_agent role and run on a
-# systemd timer (every {{ hermes_agent_brain_watchdog_interval }}) as the hermes
-# user. It exists because Hermes cron runs are stateless and upstream ALWAYS
-# delivers a failure notification ("Failed jobs always deliver regardless of the
-# [SILENT] marker") — so when the single-deployment brain (hermes_brain_model) is
-# unreachable, every seeded cron fires, 500s, and DMs the operator, twice an hour
-# per job, with nobody getting one clean "the brain is down" signal.
-#
-# Fix: probe the brain end-to-end; on a DEBOUNCED transition, `hermes cron
-# pause`/`resume` the role-seeded fleet and alert EXACTLY ONCE per edge via the
-# shared ntfy alert hub. Paused jobs don't fire, so a brain outage stops
-# producing spam instead of amplifying it. Pausing loses no coverage a run
-# would otherwise achieve — the brain is down either way — it just makes the
-# gap visible once.
+# Hermes brain-health watchdog. The role runs it on a systemd timer.
+# It probes the configured brain endpoint and pauses or resumes role-managed
+# jobs on debounced transitions, then sends one alert per state edge.
+# Pausing prevents repeated job failures from obscuring service-level status.
 set -uo pipefail
 
 # --- Rendered config ---------------------------------------------------------
 HERMES_BIN="{{ hermes_agent_bin }}"
-# Probe the ROUTER ALIAS the agent itself requests, not a physical model id.
-# The alias resolves to whatever the brain currently is, so it tracks a
-# brain-sync repoint for free — which is what reading the state file was for.
-# Reading that file instead made the watchdog monitor a backend the agent had
-# stopped using: it would report healthy while the real brain was wedged, and
-# 404 (pausing the whole cron fleet) if that physical id ever stopped
-# resolving. Same variable the agent uses, so the two cannot diverge.
+# Probe the configured model alias and endpoint used by the agent.
+# This keeps health checks aligned with the active request configuration.
 MODEL="{{ hermes_agent_model }}"
 BASE_URL="{{ hermes_agent_model_base_url }}"
 PROBE_URL="${BASE_URL}/chat/completions"
@@ -39,8 +24,7 @@ BUSY_GRACE_PROBES="{{ hermes_agent_brain_watchdog_busy_grace_probes }}"
 RECONCILE_PAUSED="{{ 1 if hermes_agent_brain_watchdog_reconcile_paused else 0 }}"
 NTFY_URL="{{ hermes_agent_brain_watchdog_ntfy_url }}"
 NTFY_TOKEN="{{ hermes_agent_ntfy_publish_token }}"
-# External deadman OK-ping target (silent-Mac / LXC-down backstop). Full ping URL
-# from the environment; empty = no-op. See defaults + hc_ping below.
+# Optional external health-check ping; an empty URL disables the ping.
 HEALTHCHECK_URL="{{ hermes_agent_brain_watchdog_healthcheck_url }}"
 STATE_DIR="{{ hermes_agent_hermes_home }}/brain-watchdog"
 # Flap coalescing: once a down/up cycle completes cleanly, further edges
@@ -57,13 +41,8 @@ SUSTAINED_FLAP_REARM="{{ hermes_agent_brain_watchdog_sustained_flap_rearm_second
 # a Jinja comment start in this .j2 and mangle the template.
 JOB_COUNT="{{ hermes_agent_brain_dependent_cron_names | length }}"
 
-# Brain-dependent cron fleet — the only jobs this watchdog touches (never
-# user/agent-created jobs). This is the complete brain-dependent set, not the
-# narrower seeded list: `hermes_agent_seeded_cron_names` covers only the
-# script-fed `<job>-enqueue` crons, which do not call the brain, while the
-# enabled `*-v2` jobs that DO call it were absent — so a brain outage paused a
-# fleet of enqueuers and left every brain-dependent job firing. One list for
-# both pause paths, derived in defaults, so they cannot drift apart again.
+# This list contains role-managed jobs that call the brain. Script-fed jobs
+# that only enqueue work are excluded; pause and resume use the same list.
 SEEDED_JOBS=(
 {% for job in hermes_agent_brain_dependent_cron_names %}
   "{{ job }}"
@@ -79,23 +58,17 @@ API_KEY="${HERMES_AGENT_MODEL_API_KEY:-}"
 # THREE states, not two: up | busy | down. Busy is the one that matters — see
 # "Saturation is not an outage" below.
 #
-# Healthy iff HTTP 200 AND the body carries a real finish_reason. HTTP code
-# alone is NOT health: when the MLX engine's batch scheduler wedges (2026-07-16
-# broadcast_shapes incident) every completion returns HTTP 200 with
-# `"finish_reason":"error"` and zero tokens — the code-only probe stayed green
-# for hours while every cron failed. A connection error, a 5xx, an auth 4xx, or
-# a 200-wrapped error body all read as DOWN — the same failures that fail a cron.
+# A probe is healthy only when HTTP 200 includes a valid finish reason and
+# completion tokens. Transport errors and error bodies indicate down state.
 #
-# SATURATION IS NOT AN OUTAGE. The serving host admits one request at a time
-# (proxy.concurrencyLimit) and rejects the rest with an instant 429 — measured
-# at 18.8us, i.e. a live server declining work, not a dead one. Over 2026-08-01
-# .. 08-05, 57% of all gate requests were 429 and the watchdog counted every one
-# of them as DOWN, so ordinary contention paused the whole cron fleet and paged.
-# Meanwhile the REAL work path tolerates exactly this for ~320s
-# (llm_router rate_limit_retries x retry_after), so the watchdog was declaring
-# outages in conditions where every job it protects succeeds. That asymmetry —
-# not the 429 — was the defect. Same classification the MLX-side watchdog
-# already uses (nix-ai modules/mlx/mlx-watchdog.sh: `429 -> busy`).
+# A 429 means the service is reachable but busy, not down. The router retries
+# busy responses, so classifying them as DOWN would pause jobs during contention.
+# Curl rc 28 is also busy because the router may still be retrying. Other curl
+# failures indicate reachability faults.
+#
+# Busy responses preserve state; sustained busy probes escalate to DOWN.
+# ponytail: grep on the body, no jq and no temp file on the guest.
+
 #
 # curl rc 28 (our own deadline) is ALSO busy, and is in fact the common case:
 # the router sleeps retry_after between rate-limit retries, so a saturated brain
@@ -133,9 +106,10 @@ probe_state() {
   # stop|length|tool_calls = the model really generated; "error" (or a body
   # with no finish_reason at all) = broken regardless of the 200. The
   # finish_reason check alone is not enough: LiteLLM can remap an upstream
-  # finish_reason "error" to "stop" (core_helpers "Unmapped finish_reason
-  # 'error', defaulting to 'stop'", seen live 2026-07-16), so also require
-  # completion_tokens >= 1 — a wedged engine always reports 0.
+  # finish_reason "error" to "stop", so also require
+
+  # completion_tokens >= 1; an error response contains no generated tokens.
+
   if [[ "${code}" == "200" ]] \
     && grep -Eq '"finish_reason"[[:space:]]*:[[:space:]]*"(stop|length|tool_calls)"' <<< "${body}" \
     && grep -Eq '"completion_tokens"[[:space:]]*:[[:space:]]*[1-9]' <<< "${body}"; then
@@ -202,14 +176,11 @@ ntfy_push() {
 }
 
 # --- External deadman OK-ping ------------------------------------------------
-# The ntfy hub push above only pages on a DETECTED brain outage, and it runs ON
-# this LXC: a powered-off LXC, a masked timer, or a wedged systemd silences it
-# with no page. So every healthy probe pings an external healthchecks-style
-# deadman. When the ping STOPS — this host gone, timer dead, or the brain
-# unreachable (which includes a silent Mac serving host) — the external service
-# pages on its own. Empty URL = no-op. ponytail: OK-ping only, no /fail; a
-# detected-down is already paged by the ntfy hub, and the deadman exists for the
-# SILENT/absence case those pages structurally cannot cover.
+# The external deadman receives a ping after every healthy probe. If the
+# watchdog, its timer, or the brain becomes unavailable, pings stop and the
+# external service can alert. An empty URL disables the ping. Send only healthy
+# pings because a detected DOWN state is handled by the notification above.
+
 hc_ping() {
   [[ -n "${HEALTHCHECK_URL}" ]] || return 0
   curl -fsS --max-time 8 "${HEALTHCHECK_URL}" >/dev/null 2>&1 || true
@@ -228,13 +199,10 @@ alert() {
 }
 
 # --- Flap coalescing: one summary instead of dozens of up/down DM pairs ------
-# The debounce above rides brief bounces, but a genuinely UNSTABLE backend
-# (rotation flapping for hours) still produces one clean alert per edge --
-# confirmed live as dozens of DM pairs over 31h. Fix: the first down/up cycle
-# alerts normally (unchanged UX for the common case), and completing it opens
-# a cooldown window. Any further edge inside that window is coalesced (counted,
-# window extended) instead of alerting; once the window finally elapses with
-# the brain stable, one summary covers everything that was coalesced.
+# The debounce handles brief bounces. During sustained instability, the first
+# down/up cycle alerts normally and opens a cooldown window. Further edges in
+# that window are counted and coalesced; once the brain stays stable through
+# the window, one summary covers the coalesced edges.
 FLAP_COOLDOWN_FILE="${STATE_DIR}/flap_cooldown_until"
 FLAP_COUNT_FILE="${STATE_DIR}/flap_count"
 FLAP_SINCE_FILE="${STATE_DIR}/flap_since"
@@ -242,9 +210,9 @@ FLAP_SINCE_EPOCH_FILE="${STATE_DIR}/flap_since_epoch"
 SUSTAINED_REARM_FILE="${STATE_DIR}/sustained_rearm_until"
 
 # --- Sustained-flap escalation -----------------------------------------------
-# The coalescer only emits a summary on STABILIZE (flap_summary_check). A wedge
-# that flaps for hours never stabilizes -> the summary never fires and the
-# instability is SILENT (INC-17083: 15 flaps over ~2.5h, zero operator alert).
+# The coalescer emits a summary after STABILIZE (flap_summary_check). Sustained
+# instability may not stabilize, so this function pages once while the backend
+# is still flapping.
 # This fires ONE loud page WHILE STILL FLAPPING once the episode crosses either
 # threshold, then re-arms for SUSTAINED_FLAP_REARM so a long wedge pages at most
 # hourly (not per-flap). The coalescer's Splunk-visible edge logging is
@@ -313,13 +281,8 @@ flap_summary_check() {
   (( cooldown_until > 0 )) || return 0
   now_epoch="$(date -u +%s)"
   (( now_epoch >= cooldown_until )) || return 0
-  # An episode ends when the brain is UP, not when a timer expires. While it is
-  # still down the episode is open: extend the window and keep every gate armed.
-  # Clearing here instead (the prior behaviour) reset the cooldown, the flap
-  # count and the sustained-page re-arm mid-outage, so the next edge was no
-  # longer inside a cooldown and alerted as a fresh outage -- one down + one up
-  # message per flap cycle, for as long as the wedge lasted, which is exactly
-  # the spam the coalescer exists to prevent.
+  # Keep the episode open while the brain is down. Each expired cooldown moves
+  # forward without clearing the flap count or sustained-page state.
   if [[ "${state}" != "up" ]]; then
     printf '%s\n' "$(( now_epoch + FLAP_COOLDOWN_SECONDS ))" > "${FLAP_COOLDOWN_FILE}"
     return 0
@@ -337,30 +300,11 @@ flap_summary_check() {
 }
 
 # --- Reconcile the fleet to "running" whenever the brain is healthy -----------
-# Edge-triggered resume alone is not enough, because the pause and the state
-# write are SEPARATE operations in the DOWN branch below:
-#
-#     cron_do pause            <- the fleet is paused here
-#     handle_edge down
-#     state="down"
-#     ...
-#     printf '%s\n' "${state}" > "${STATE_FILE}"   <- persisted only here
-#
-# Kill the process anywhere in that window (SIGKILL, OOM, host reset, container
-# stop) and the fleet is paused while the persisted state still reads "up". The
-# resume branch is gated on state == "down", so it can never fire: the fleet
-# stays paused until a NEW outage happens to complete a full down->up cycle. If
-# the brain never goes down again, it stays paused forever, silently, with every
-# brain-dependent job simply not running.
-#
-# Converging to desired state repairs the interrupted write without needing it
-# to be atomic. A deliberate maintenance path that pauses jobs must stop this
-# timer or persist the matching state, otherwise reconciliation will resume the
-# fleet.
-#
-# Silent by design (logger only, no ntfy): this is repair, not an
-# incident, and paging on it would re-create the noise this watchdog exists to
-# suppress.
+# Reconcile pause state whenever the brain is healthy. Pause and persisted state
+# are written separately, so this check repairs a partial transition by matching
+# the fleet to the desired healthy state.
+# Stop the timer or persist matching state during deliberate maintenance.
+# Log repairs without paging; health transitions use the alert path.
 reconcile_fleet() {
   local board job stuck=0
   [[ "${RECONCILE_PAUSED}" == "1" ]] || return 0
@@ -387,10 +331,6 @@ reconcile_fleet() {
 # a new source of spam.
 #
 # The resume is RECONCILED, not only edge-triggered — see reconcile_fleet below.
-# This comment used to claim "the next real down->up cycle or a converge
-# re-resumes"; the second half was FALSE. There is no `hermes cron resume`
-# anywhere in this role's tasks (only two comments mention the word), so a
-# converge never un-paused anything.
 mkdir -p "${STATE_DIR}"
 STATE_FILE="${STATE_DIR}/state"
 STREAK_FILE="${STATE_DIR}/streak"
@@ -405,17 +345,11 @@ busy="$(cat "${BUSY_FILE}" 2>/dev/null || echo 0)"
 [[ "${busy}" =~ ^[0-9]+$ ]] || busy=0
 
 result="$(probe_state)"
-# Raw per-probe classification, persisted BEFORE the busy-grace-to-down
-# escalation below so a reader sees exactly what this cycle's probe returned.
-# The Vikunja Kanban bridge gates intake on this file rather than standing up
-# a second probe against the same router alias — see hermes_agent_vikunja_
-# bridge_bucket_busy.
+# Persist the raw probe classification before the saturation grace check so
+# consumers can read this cycle direct result.
 printf '%s\n' "${result}" > "${STATE_DIR}/probe_state"
-# Sustained saturation IS a fault: nothing has been able to serve a 1-token
-# probe for BUSY_GRACE_PROBES cycles, which real jobs cannot survive either
-# (the router gives up after ~320s). Escalate to the normal DOWN path rather
-# than staying quiet forever — this is what stops "busy" from becoming a mute
-# switch. Cleared by any single up or down verdict.
+# Sustained saturation follows the DOWN path after the configured grace because
+# the service cannot complete the health probe.
 if [[ "${result}" == "busy" ]] && (( BUSY_GRACE_PROBES > 0 && busy + 1 >= BUSY_GRACE_PROBES )); then
   result="down"
 fi
@@ -423,7 +357,7 @@ fi
 case "${result}" in
   up)
     busy=0
-    hc_ping   # external deadman OK: brain reachable this cycle (silent-Mac / LXC-down backstop)
+    hc_ping   # Send the configured external health-check ping.
     if (( streak < 0 )); then streak=1; else streak=$(( streak + 1 )); fi
     if [[ "${state}" == "down" ]] && (( streak >= UP_AFTER )); then
       cron_do resume

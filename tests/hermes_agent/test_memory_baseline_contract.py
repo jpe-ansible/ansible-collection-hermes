@@ -15,10 +15,7 @@ the same in both directions and equally silent:
 Neither raises anything. The job succeeds, the post goes out, and the only
 symptom is the operator saying they cannot keep up with the noise.
 
-Scope: the inline prompts defined in this role. Prompts that live in the
-``ai-llm-prompts`` v1 catalog are out of scope here — they are not readable from
-this repo — which is exactly why the catalog-sourced ``splunk-digest-last``
-regression needed its own converge-time assertion.
+Scope: role-owned prompt contracts and rendered memory state.
 
 Runs bare (``python3 tests/hermes_agent/test_memory_baseline_contract.py``) or
 under pytest.
@@ -133,16 +130,11 @@ def _fires_per_day(schedule: str) -> int:
 
 
 def test_the_high_cadence_jobs_all_carry_a_baseline() -> None:
-    """A job that runs many times a day and holds no baseline cannot avoid
-    repeating itself — cadence is what turns a missing baseline from a latent
-    flaw into the operator's actual complaint.
+    """High-cadence jobs need a baseline to avoid repeating unchanged results.
 
-    Native-cron reframe: there is no `interval_hours` field any more — cadence
-    is read directly off the crontab `schedule` (>=3 fires/day, i.e. no gap
-    wider than ~8h, the same cutoff the old field used). Scoped to jobs whose
-    prompt lives in this repo (`prompt_var`) AND that are actually reconciled
-    (`enabled` is not the literal `False` the retired -v2 entries carry); a
-    catalog-sourced `prompt_file` job is not readable here.
+    Read cadence directly from each enabled cron schedule. A job fires at least
+    three times per day when no gap exceeds the eight-hour baseline window.
+    Only jobs with an inline prompt are checked here.
     """
     inline = _inline_prompts()
     offenders = []
