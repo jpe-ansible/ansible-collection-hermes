@@ -1,0 +1,24 @@
+---
+galaxy_info:
+  author: jpe-ansible
+  description: >-
+    Installs and configures the Hermes agent gateway, its profiles and scheduled jobs.
+  license: Apache-2.0
+  min_ansible_version: "2.19"
+
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+
+  galaxy_tags:
+    - hermes
+    - ai
+    - agents
+
+dependencies: []

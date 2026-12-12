@@ -1,0 +1,12 @@
+.worktrees/
+.direnv/
+.venv/
+.ansible/
+.molecule/
+__pycache__/
+*.pyc
+.DS_Store
+.ansible-run-logs/
+importer_result.json
+dist/
+tests/output/
