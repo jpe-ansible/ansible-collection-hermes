@@ -1,39 +1,12 @@
 ---
 # Restore the built-in memory store for cron-initiated agents.
 #
-# Upstream USED to build every cron agent with `skip_memory=True`
-# (cron/scheduler.py, "Cron system prompts would corrupt user
-# representations"), and as of v2026.8.19 has reversed that to
-# `skip_memory=False`, adopting the outcome this patch existed to produce.
-# The rebind stays for what upstream still does not do: read the enablement
-# from the loaded `memory.*` config, and silence the memory nudge for a
-# machine-authored prompt. Whether it is now wholly redundant is a question
-# for a deliberate retirement, not a version bump.
+# Cron agents read memory enablement from the loaded memory configuration.
+# This patch binds the configured store while keeping machine-authored prompts
+# free of memory nudges. Disabled memory remains disabled for cron agents.
 #
-# But the flag is coarser than its own comment. agent/agent_init.py gates BOTH
-# subsystems on it — the external provider AND the built-in MEMORY.md/USER.md
-# store — behind one `if not skip_memory:`. So a cron agent gets
-# `_memory_store = None` while the `memory` toolset is still advertised to it,
-# and tools/memory_tool.py answers every call with "Memory is not available.".
-# The model then paraphrases that into its report: the P1 symptom of
-# 2026-08-11 was a triage job posting "Memory is unavailable in this
-# environment" to chat, with no Hermes code emitting that sentence anywhere.
-#
-# The shape below is upstream's own: agent/background_review.py pairs
-# `skip_memory=True` with an explicit `_memory_store` rebind for exactly this
-# reason — keep the external provider out, keep the built-in store in. Values
-# are read from the loaded `memory.*` config rather than hardcoded, so turning
-# memory off in config.yaml still turns it off for cron.
-#
-# Rewritten (2026-09): construction moved out of run_job into its own
-# function, _construct_cron_agent, so the "Run the agent with an
-# *inactivity*-based timeout" comment this used to anchor on no longer sits
-# next to agent construction at all. Rebinds right after the call site
-# instead — job, _cfg and job_id are all still in scope there.
-#
-# blockinfile, not replace: its markers are what make re-inserting idempotent
-# across converges, and `hermes update` self-updates the app out from under this
-# checkout, so the patch has to re-apply every time.
+# blockinfile markers make insertion idempotent across converges and let the
+# patch reapply after the application updates.
 - name: Rebind the built-in memory store for cron agents
   ansible.builtin.blockinfile:
     path: "{{ hermes_agent_install_dir }}/cron/scheduler.py"
@@ -42,8 +15,8 @@
     # The indent filter is load-bearing, not cosmetic. A YAML block scalar
     # strips common leading indentation, so writing the enclosing function
     # body's 8 spaces literally below yields a block at column 0 and a
-    # SyntaxError in the daemon's own module (measured against the real
-    # installed source). Jinja renders after that strip, which is what puts
+    # SyntaxError in the daemon's module. Jinja renders after that strip,
+    # which is what puts
     # the indentation back.
     block: "{{ _hermes_cron_memory_block | indent(8, true) }}"
   vars:
@@ -63,9 +36,8 @@
               )
               agent._memory_store.load_from_disk()
       except Exception as _cron_mem_exc:
-          # Logged, never swallowed. Upstream's own init writes `pass` here, and
-          # that silence is why an absent store read as a model hallucination
-          # for three days instead of as a defect.
+          # Log the failure so the job can report that the memory store is
+          # unavailable instead of treating the read as an empty result.
           logger.warning(
               "Job '%s': built-in memory store unavailable, memory tool will "
               "report unavailable: %s", job_id, _cron_mem_exc,

@@ -119,9 +119,9 @@ def test_a_fast_sibling_cannot_tighten_a_slower_jobs_threshold() -> None:
 
 
 def test_a_run_in_flight_does_not_repin_the_cadence() -> None:
-    """The scheduler advances next_run_at when a run STARTS, while last_run_at and
-    last_status still describe the previous run. Re-pinning on that tick reads
-    two cycles as one cadence (a daily job read as 2872m on 2026-11-01).
+    """The scheduler advances next_run_at when a run starts, while last_run_at
+    and last_status still describe the previous run. Re-pinning on that tick
+    could read two cycles as one cadence.
     """
     day = 24 * 60
 

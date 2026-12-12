@@ -10,7 +10,7 @@
 #  1. agent.disabled_toolsets — the GLOBAL deny floor. Applies to every agent
 #     the gateway spawns and cannot be widened back by any per-job or
 #     per-platform allowlist (upstream layers it on top of per-job lists —
-#     cron/scheduler.py, upstream #25752). Entries here are capabilities no
+#     cron/scheduler.py). Entries here are capabilities no
 #     job class on this platform uses: media generation/analysis, desktop
 #     control, remote connector tools (agents message only through the
 #     platform's own apps), and messaging/media integrations that are not

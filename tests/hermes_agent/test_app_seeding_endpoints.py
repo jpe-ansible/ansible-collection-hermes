@@ -1,11 +1,7 @@
-"""The app-seeding card gets its endpoints handed to it, never invented.
+"""The app-seeding card uses configured service endpoints.
 
-Third instance of the pattern (after fabric-status and the news/docs scouts):
-a card prompt instructing work against services whose addresses the prompt
-never names. The fabric-status incident measured what happens next — the
-worker invents addresses, every probe returns 000, and a healthy service is
-reported broken. This pins the role-side endpoints append before the card is
-ever unpaused.
+These checks ensure the role appends endpoint values to the prompt and tells
+the worker not to invent addresses.
 
 Runs bare (`python3 tests/hermes_agent/test_app_seeding_endpoints.py`) or
 under pytest.

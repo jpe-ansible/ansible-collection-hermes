@@ -126,7 +126,7 @@ def mixed(spec, total_sigs=None):
     return out
 
 
-# Two real signatures, verbatim in shape from the live estate (2026-07-28).
+# Representative signatures used to test error normalization.
 RAFT = ('bao[<pid>]: <ts> [ERROR] storage.raft: failed to heartbeat to: '
         'peer=<ip>:<n> error="dial tcp <ip>:<n>: connect: no route to host"')
 TMPMOUNT = "systemd[<pid>]: Failed to mount tmp.mount - Temporary Directory /tmp."

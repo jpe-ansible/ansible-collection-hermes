@@ -1,27 +1,7 @@
-"""The news scout produces evidence-backed, interest-tied suggestions — or silence.
+"""Check the news scout's search, prompt, and routing contracts.
 
-Two prior incidents shape this contract. The daily-status card, given checks
-but no endpoints, invented addresses and reported a healthy fabric as a total
-outage. And the whole `web` toolset was silently non-functional from first
-deploy until 2026-07-31: no search backend package, no API key, so the backend
-cascade landed on its keyless firecrawl default and every web_search call
-failed — while three card prompts said "using the web toolset" as if it
-worked. A news card is maximal fabrication bait: nothing in the estate
-contradicts an invented headline.
-
-These tests pin the pieces that keep the card honest:
-
-  - the venv actually gets a working, keyless search backend (ddgs), and
-    config.yaml pins the backend so the cascade cannot regress;
-  - the prompt requires a this-run URL for every item, caps volume, names the
-    dedup memory key, and fails loudly when search is down;
-  - the prompt does not promise the impossible reaction-reading loop (upstream
-    hard-disables the messaging toolset in every cron context);
-  - the interest seed exists, is referenced by the prompt, and stays
-    public-safe (this repo is public — technology names only, no addresses);
-  - actionable items are routed to board triage via kanban_create, never to a
-    louder Slack channel (the 4-channel routing decision, PR #274, routes by
-    observation path; suggestions are reading material).
+The tests verify that search is configured, each suggestion cites a current
+source, output is bounded, and actionable items go to board triage.
 
 Runs bare (`python3 tests/hermes_agent/test_news_scout_contract.py`) or under
 pytest.
@@ -55,8 +35,7 @@ def _rendered_prompt() -> str:
 # --- the capability: search must actually exist ------------------------------
 
 def test_the_ddgs_backend_is_installed_into_the_venv() -> None:
-    """Without this task the toolset resolves to keyless firecrawl and every
-    web_search call fails — measured live in the deployed venv 2026-07-31."""
+    """Install the credential-free search backend required by web_search."""
     assert re.search(r"uv_bin }} pip install\s*\n?\s*--python {{ hermes_agent_venv_python }}\s*\n?\s*ddgs",
                      MAIN_TASKS), "no uv pip install of ddgs into the Hermes venv"
 
@@ -80,12 +59,9 @@ def test_config_pins_the_web_backend_to_the_shared_variable() -> None:
 
 
 def test_the_converge_asserts_search_availability_before_enabling_cards() -> None:
-    """The converge runs the upstream backend resolution in the deployed venv
-    and fails if it does not resolve available — ordered before the
-    direct-cron reconcile (ai-news is now a plain hermes_agent_direct_cron_jobs
-    entry, not a Kanban card — native-cron reframe), so a converge with dead
-    search cannot (re-)enable a job that depends on it. This gate is what
-    makes 'web works' a precondition for the news scout going live."""
+    """Run the search availability assertion before enabling the news job.
+    This prevents a job from being reconciled when its configured search
+    backend is unavailable."""
     gate = MAIN_TASKS.find("Assert the configured web search backend resolves as available")
     reconcile = MAIN_TASKS.find("Reconcile the agentic direct-deliver digest crons")
     assert gate != -1, "the availability assertion task is missing"
@@ -114,10 +90,10 @@ def test_volume_is_hard_capped_with_a_silent_floor() -> None:
 
 
 def test_dedup_and_learning_use_only_what_a_cron_worker_has() -> None:
-    """Upstream hard-disables the messaging toolset in every cron context, so a
-    cron worker can `hermes send` but can never READ a channel. The old prompt
-    told it to learn from reactions on its past posts — an instruction it could
-    only fail or fake. The loop must run on memory recall instead."""
+    """Use memory recall because cron workers can send messages but cannot read channels.
+
+    The prompt learns from recent work without claiming access to channel reactions.
+    """
     p = _rendered_prompt()
     assert '"ai-news-last"' in p
     assert "recall from memory what the operator recently worked on" in p
@@ -151,24 +127,8 @@ def test_the_seed_is_public_safe() -> None:
 
 # --- activation and routing --------------------------------------------------
 
-# test_the_news_card_is_the_canary_lift_off_the_pause_list DELETED
-# (native-cron reframe): hermes_agent_kanban_paused_jobs is gone, and with it
-# the differential activation it recorded.
-#
-# test_every_scheduled_news_run_gets_a_distinct_dedup_slot DELETED: slot_stamp
-# and interval_hours-keyed idempotency slotting lived only in
-# kanban-enqueue-recurring.sh.j2, which is gone. A direct-cron job's identity
-# is its OS-level cron schedule itself (reconcile_direct_cron.yml's
-# checksum-marker create/remove), not a per-fire slot suffix, so two of its
-# scheduled hours colliding on a slot key is not a class of bug that exists
-# in the new design.
-#
-# ai-news and daily-innovation (and app-seeding) used to share the exact same
-# `enabled: *cron_slack_gate` anchor. Paused 2026-10-02 (low value): each now
-# ANDs its own capability flag (hermes_agent_ai_news_enabled /
-# hermes_agent_daily_innovation_enabled, 140-work-supply-cards-b.yml, both
-# default false) onto the same Slack-credential gate, so pausing one can never
-# silently re-enable or disable a sibling.
+# Each job combines its capability flag with the shared Slack credential gate.
+# This keeps one paused job from changing another job's enabled state.
 
 
 def test_ai_news_and_daily_innovation_share_the_same_slack_gate_suffix() -> None:
@@ -190,14 +150,12 @@ def test_ai_news_and_daily_innovation_share_the_same_slack_gate_suffix() -> None
 
 
 def test_ai_news_is_paused_by_default() -> None:
-    """2026-10-02: low value relative to the rest of the fleet."""
+    """Keep the news job disabled until its capability is enabled."""
     assert DEFAULTS["hermes_agent_ai_news_enabled"] is False
 
 
 def test_the_news_schedule_matches_the_operators_day() -> None:
-    """Four fixed times, not a round interval: before work, midday, just before
-    sign-off, bedtime. Recorded as UTC because hermes_agent_timezone is UTC;
-    these are the EDT (UTC-4) conversions the operator asked for."""
+    """Use four fixed UTC times across the workday rather than a round interval."""
     assert DEFAULTS["hermes_agent_timezone"] == "UTC", (
         "the news schedule below is written in UTC; if the role timezone moves, "
         "these hours must be recomputed rather than inherited"

@@ -1,24 +1,17 @@
 """USER.md is seeded once and then belongs to the agent.
 
-Upstream loads USER.md alongside MEMORY.md whenever ``user_profile_enabled`` is
-set, and Hermes WRITES to it: it is where the agent records what it learns about
-the operator. That makes it categorically different from SOUL.md, which this
-role owns and re-copies on every converge.
+Hermes loads and updates USER.md when ``user_profile_enabled`` is set. The role
+owns SOUL.md and copies it on every converge, so these files need different
+deployment behavior. The assertions check that USER.md is seeded behind its
+own switch, deployed with ``force: false``, and contains only public-safe
+preferences and channel semantics.
 
-The failure this file exists to prevent is quiet and total. A converge that
-deployed USER.md the way it deploys SOUL.md — a plain template with no
-``force: false`` — would overwrite the agent's accumulated profile on every
-single run, and nothing would report it: the file would still be there, still
-well-formed, just reset to the seed. The loss is invisible until someone
-notices Hermes has stopped knowing things it used to know.
-
-So the assertions here are about OWNERSHIP, not content:
+The assertions cover ownership and safe seed content:
 
   - the seed exists and is gated by its own switch;
   - the deploy is non-destructive (``force: false``);
-  - the seed is public-safe, because this repo is public and the template ships
-    in it — working preferences and channel semantics only, never an address,
-    a hostname, or a credential.
+  - the seed contains working preferences and channel semantics, never an
+    address, hostname, or credential.
 
 Runs bare (``python3 tests/hermes_agent/test_operator_profile_seed.py``) or
 under pytest.

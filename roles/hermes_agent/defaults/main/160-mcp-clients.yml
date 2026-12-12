@@ -16,20 +16,6 @@ hermes_agent_context7_mcp_url: >-
   or undef('PROXMOX_SUBDOMAIN required (Doppler)') }}/context7
 hermes_agent_context7_api_key: ""
 
-# --- Qdrant MCP client (persistent vector memory) — REMOVED, see docs MCP ---
-# Was `hermes_agent_qdrant_mcp_enabled`/`_url`, registering the generic
-# qdrant-store/qdrant-find tools over the `agent_memories` collection. Deleted
-# 2026-08: wired into both named profiles' mcp lists since their creation but
-# never referenced by any prompt or skill in this repo OR nix-hermes (grepped
-# both — zero hits on qdrant-store/qdrant-find/agent_memories outside the
-# wiring itself). Hermes already has a real, structured memory system —
-# `memory.provider` selects Hindsight when its service is enabled and builtin
-# memory otherwise, shared across every profile — so this was a second,
-# undifferentiated store with no guidance on which one to use for what: pure
-# confusion risk, not a capability anyone exercised. Re-add it (same shape as
-# the docs MCP client below) only alongside an actual skill or
-# prompt that tells the agent when to reach for it over Hindsight.
-
 # --- Docs MCP client (RAG search over the estate's homelab_docs index) ---
 # Registers the search_docs tool, dialed through the shared agentgateway MCP
 # plane (same posture as context7 above: keyless for the caller, the
@@ -108,7 +94,8 @@ hermes_agent_router_vikunja_write_mcp_enabled: true
 # the READY bucket becomes a Hermes Kanban card, the task moves across the
 # operator's buckets as the card starts and finishes, and the card's recorded
 # result is commented back onto the task. Recurring work still comes from the
-# enqueuer fleet (#83); this is the on-demand, operator-authored half.
+# Recurring work is scheduled by the enqueuer; this route handles on-demand
+# tasks authored by an operator.
 #
 # WHY THIS DOES NOT USE THE VIKUNJA MCP ROUTE ABOVE. Every write here — bucket
 # move, comment, done — needs a WRITE credential, and the gateway's /vikunja
@@ -131,7 +118,7 @@ hermes_agent_vikunja_bridge_service: hermes-vikunja-bridge
 hermes_agent_vikunja_bridge_script_name: vikunja-bridge.py
 hermes_agent_vikunja_bridge_state_name: vikunja-bridge.json
 hermes_agent_vikunja_bridge_env_file: "{{ hermes_agent_hermes_home }}/vikunja-bridge.env"
-# FQDN-first Traefik vhost, no port — the address belongs to DNS.
+# Use the configured service URL and its standard HTTPS port.
 hermes_agent_vikunja_bridge_url: >-
   https://vikunja.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
   or undef('PROXMOX_SUBDOMAIN required (Doppler)') }}
@@ -145,8 +132,8 @@ hermes_agent_vikunja_bridge_bucket_in_progress: "In Progress"
 hermes_agent_vikunja_bridge_bucket_done: "Done"
 hermes_agent_vikunja_bridge_bucket_blocked: "Blocked"
 # A task sitting in Blocked this long needs a human decision, not another
-# retry — the mechanism behind a real incident where a batch of aged blocked
-# cards silently starved their ready children. Also optional: a missing
+# retry because dependent cards cannot progress while a parent is blocked.
+# Also optional: a missing
 # column just means the sweep has nothing to move into.
 hermes_agent_vikunja_bridge_bucket_needs_triage: "Needs Triage"
 # Where a card lands when it failed while the shared brain was saturated

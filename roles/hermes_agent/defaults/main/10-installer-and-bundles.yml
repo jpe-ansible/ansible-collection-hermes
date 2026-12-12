@@ -6,36 +6,23 @@
 # sha256-verified, and (b) the app checkout, via the installer's --branch <tag>.
 #
 # This version is CONVERGED STATE, not an install-time default. Ansible owns the
-# app checkout's ref on every run, so a guest that drifted (the daemon's own
-# `hermes update`, a manual touch) is pulled back to the pin. It used to be
-# seeded once behind a `creates` guard, which let two guests sit two releases
-# behind the pin and one release apart from each other while the source patches
-# anchored to the pin quietly matched nothing.
+# app checkout's ref on every run, so local changes return to the pin. Source
+# patches are anchored to that same release.
 # To move the pinned floor: bump hermes_agent_version AND refresh the sha256
 # (curl the URL below, `sha256sum`), AND set hermes_agent_otlp_sdk_version to the
 # pin in the new tag's ``otlp`` extra, and the hermes_agent_slack_*_version pins to
 # the new tag's ``slack`` extra. A stale checksum fails the converge loudly —
 # by design, that is the tamper/rug-pull guard.
 #
-# Renovate proposes the version; it cannot compute the checksum. The two are
-# kept in step by .github/workflows/fix-installer-sha.yml, which recomputes the
-# sha on the Renovate branch, and by the installer-sha CI gate, which fails ANY
-# pull request whose sha does not match its version. Converge-time failure is
-# too late — by then a broken update has already merged.
-#
-# versioning=semver: upstream switched from date-shaped tags to semver tags after
-# v2026.9.24.
+# Renovate proposes the version. The installer workflow computes its checksum,
+# and CI checks that the checksum matches before a change can merge.
 #
 # The value is a BARE version and the `v` lives in the tag reference below.
 # That is not cosmetic. github-releases hands Renovate versions with the prefix
 # already stripped, and loose versioning does not put it back — so a bump into
 # a `v`-prefixed variable writes a bare version and every consumer that pastes
-# it into a tag reference silently points at a tag that does not exist. That
-# happened on the first real bump: Renovate rewrote v2026.7.7.2 to 2026.8.3,
-# and the installer URL 404'd (the prefix-less tag does not exist upstream).
-# The installer-sha gate caught it before merge. Same version-plus-derived-ref
-# shape the openbao role uses, and the same reason the Hindsight client pin is
-# split.
+# it into a tag reference points at a tag that does not exist. Keep the version
+# value bare and add the prefix only when building the tag reference.
 # Renovate proposes runtime updates for manual compatibility review with the
 # Hindsight plugin; the installer-checksum workflow refreshes the matching
 # installer hash when an approved version change requires it.
@@ -44,11 +31,9 @@ hermes_agent_version: "0.23.5"
 # The upstream tag for the pinned version. Every reference that needs a git ref
 # uses THIS, never hermes_agent_version directly.
 hermes_agent_version_tag: "v{{ hermes_agent_version }}"
-# The app checkout's origin. Ansible owns the checkout ref directly through the
-# dryvist.ai_agents.hermes_runtime install entry point rather than the installer's
-# --branch, so that hermes_agent_version is enforced on EVERY converge instead of
-# only on a guest's first install. HTTPS, not SSH: the guests hold no deploy key
-# and the repository is public.
+# Ansible checks the selected ref on every converge rather than
+# delegating version selection to the installer. The source repository
+# is public and uses HTTPS.
 hermes_agent_repo_url: "https://github.com/NousResearch/hermes-agent.git"
 hermes_agent_installer_url: >-
   https://raw.githubusercontent.com/NousResearch/hermes-agent/{{

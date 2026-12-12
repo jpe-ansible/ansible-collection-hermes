@@ -3,7 +3,7 @@
 # executes, plus the grading sheet and submission runbook.
 # curriculum.yml is the canonical manifest — prompts, order, budgets and each
 # job's machine-checkable success_checks (contract-asserted in assert.yml).
-# Materialized on the guest so the agent can read its own curriculum (the
+# Materialized in the agent's data home so it can read its own curriculum (the
 # `improve` job reviews it) and so a future recurring eval can execute it
 # locally; submissions themselves arrive via the inbound job API.
 - name: Deploy the versioned curriculum (manifest, jobs, grading, runbook)
@@ -37,18 +37,12 @@
   loop_control:
     label: "{{ item.id }}"
 
-# --- Recurring workload fleet (kanban migration #83; reframed to cron) -------
-# Recurring reports/sweeps/digests are agentic direct-deliver cron jobs, not
-# Kanban cards — a card is for a genuine discrete unit of work tracked to
-# completion on a board (docs-sync, below), not "run this at this time,
-# repeatedly". Every job still runs in the gateway's fresh, isolated per-run
-# session (eliminating the persistent-cron-session failure class, INC-17120)
-# and every converted prompt keeps its existing recall-last / work-the-delta /
-# save-fingerprint / [SILENT] structure verbatim — the cron dispatcher natively
-# suppresses delivery on a bare `[SILENT]` response. All the skills referenced
-# (dryvist/splunk-monitor, hermes_agent/github-issues-api, dryvist/github-issues,
-# dryvist/zammad-incidents, dryvist/docs-pr, llm-wiki) are materialized above,
-# so a job's `--skill` resolves when it runs.
+# --- Recurring workload fleet -----------------------------------------------
+# Recurring reports, sweeps, and digests use direct-delivery cron jobs. Kanban
+# cards track discrete work to completion. Each cron fire runs in a fresh,
+# isolated worker session. The dispatcher suppresses delivery on a bare
+# `[SILENT]` response. Referenced skills are materialized above so each job's
+# `--skill` resolves when it runs.
 - name: Ensure the Hermes scripts directory exists
   ansible.builtin.file:
     path: "{{ hermes_agent_hermes_home }}/scripts"

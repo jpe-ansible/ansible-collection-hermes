@@ -1,22 +1,7 @@
 ---
-# The two most popular third-party Hermes web UIs, co-located on this guest.
-#
-# They run HERE, on the agent, rather than in a guest of their own — which the
-# estate's separate-container default would otherwise require — because neither
-# can be separated from the agent it serves:
-#   - hermes-webui loads the agent IN-PROCESS, reading HERMES_HOME directly.
-#   - hermes-studio reaches it over a loopback bridge / unix socket.
-# Only hermes-workspace (the hermes-ui guest) talks HTTP and can live apart.
-#
-# They are INDEPENDENT upstreams — nesquena/hermes-webui and
-# EKKOLearnAI/hermes-studio share nothing but the agent they talk to — so each
-# carries its own renovate pin and they bump separately.
-#
-# Ports come from the published tofu constants, the same way the dashboard and
-# gateway ports do, so the guest firewall and the Traefik route cannot disagree
-# with what the service actually binds. `mandatory` with no `default` to its
-# left on purpose: a default there would swallow the missing key and bind the
-# service somewhere nothing routes to.
+# Companion web interfaces use the agent's managed runtime and configured
+# service endpoints. Each interface remains independently versioned.
+# Shared port values come from the role's service-port settings.
 
 # --- hermes-webui (nesquena/hermes-webui) -------------------------------------
 hermes_agent_webui_enabled: true
@@ -34,13 +19,13 @@ hermes_agent_webui_port: >-
 hermes_agent_studio_enabled: true
 hermes_agent_studio_package: "hermes-web-ui"
 
-# bun, not npm — the estate is bun-first for JavaScript. nixpkgs would come
-# first, but these guests are plain Debian LXC with no nix, so that rung does
-# not apply without a much larger change.
+# Use Bun for the global JavaScript package install. These hosts do not use
+# Nix, so a nixpkgs package is not available here.
 #
 # BUN_INSTALL sets where a --global install links its bins, so pointing it at
 # /usr/local puts the CLI on the default PATH as /usr/local/bin/hermes-web-ui.
-# The unit previously hardcoded /usr/bin and every start died at 203/EXEC.
+# The unit uses hermes_agent_bun_install_root so its executable path matches
+# the configured global installation location.
 hermes_agent_bun_install_root: /usr/local
 hermes_agent_studio_bin: "{{ hermes_agent_bun_install_root }}/bin/hermes-web-ui"
 

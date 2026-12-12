@@ -38,18 +38,15 @@ hermes_agent_kanban_goal_mode: true
 # this one for serving pressure.
 hermes_agent_kanban_goal_max_turns: 8
 # Native cron jobs whose conversation is re-driven under the judge, by job
-# name. This is the ONLY thing that puts work in front of the goal judge now:
-# goal_mode is a per-card Kanban flag, and the reviewer card chain that used to
-# set it was deleted when the recurring cards became cron jobs. Rather than put
-# recurring work back on the board, the judge drives the cron job's own
-# conversation — no card is created or touched.
+# name. Kanban cards use the per-card goal_mode flag; this list selects cron
+# jobs for the same judge flow without creating or touching a card.
 #
 # Deliberately ONE job. Every name added here multiplies that job's serving
 # occupancy by up to hermes_agent_kanban_goal_max_turns, against a tier that
 # admits one request at a time.
 #
-# `splunk-triage` is the deliberate first choice, over the `review` job this
-# started on. Judged execution is only worth its serving cost where the judge
+# `splunk-triage` is the first job in this list. Judged execution is useful
+# where the judge
 # has something real to judge: splunk-triage makes MCP tool calls, decides
 # what is worth escalating, and its correct output varies with whatever
 # Splunk actually holds that hour — so a verdict carries signal. `review`
@@ -66,13 +63,8 @@ hermes_agent_cron_goal_mode_jobs:
 # compatibility alias is separate and resolves through the registry's `small`
 # route group.
 #
-# THE TIMEOUT BELOW IS NOT RE-TUNED HERE, deliberately. 150s was derived from a
-# measured distribution of this very model serving as the worker (61h, n=4,178:
-# p50 15.7s / p90 63.2s / p95 106.2s), and as the judge it now does strictly
-# less work per call — thinking off, short verdicts, no longer sharing a slot.
-# So the existing value is if anything conservative, and raising or lowering it
-# without a fresh measurement is exactly the speculative change this file has
-# refused twice. Re-measure after the flip has run a while, then tune once.
+# Keep the 150-second judge timeout below the worker call budget. Judge calls
+# use short verdicts and do not occupy the worker request slot.
 hermes_agent_kanban_goal_judge_model: "{{ hermes_goal_judge_model }}"
 hermes_agent_goal_judge_catalog_entry: >-
   {{ llm_model_catalog_models

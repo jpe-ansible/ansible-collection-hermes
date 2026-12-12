@@ -35,24 +35,12 @@ nothing while adding the documented per-session "failed initial connection"
 park, since the route is still not seeded. Flip that flag when the agent should
 *read* the board conversationally — an unrelated decision.
 
-## Two endpoint facts, both verified live (2026-07-26)
+## Endpoint behavior
 
-Both were wrong on the first pass, and **both fail silently** — the daemon
-runs, logs nothing, and does nothing. Each is pinned by a check.
-
-1. **The bucket move is `POST`, not `PUT`.** `PUT` returns **405** on the
-   running instance, even though upstream's own client docs say `PUT`. The
-   route itself is also load-bearing: a task *update* does not move buckets
-   (the server only auto-moves on a `done` flip), so sending `bucket_id` in an
-   update succeeds and moves nothing.
-2. **Tasks are read from `/views/{v}/tasks`, not `/views/{v}/buckets`.** Both
-   return the bucket list, but `/buckets` carries only a `count` and **no
-   `tasks` key at all**. Reading tasks from it returns an empty list for every
-   bucket, forever, with a 200 and no error anywhere — the bridge would poll
-   perfectly and never pick up a single task.
-
-One call serves both bucket-id mapping and the ready-task read, which is also
-one fewer token permission.
+The bridge moves tasks with `POST`; updating a task does not move it between
+buckets. It reads tasks from `/views/{v}/tasks`; the buckets endpoint does not
+include task records. These endpoints let the bridge map bucket ids and select
+ready tasks with the permissions it needs.
 
 **Concurrency** is *not* managed here. `kanban.max_in_progress` already bounds
 how many workers the shared serving deployment carries, and stays the single
@@ -72,23 +60,9 @@ rate limit, so one bulk paste into Vikunja cannot create fifty cards at once.
 
 ## The credential
 
-`HERMES_VIKUNJA_API_TOKEN` — a **write-scoped** Vikunja API token. Resolved
-bao-first via the `local-llm` OpenBao domain (`secret/ai/hermes` — see
-`inventory/group_vars/hermes_agent_group/00-agent-settings.yml`, which overrides the role's
-plain-env default above), falling back to the converge environment
-(`lookup('env', ...)`, so Doppler or SOPS also satisfy it) when that domain's
-AppRole isn't configured. A path-exact `hermes` domain also exists (see
-`inventory/group_vars/all/`), provisioned ahead of a future
-migration off `local-llm`'s broader `ai/*`-style grant — nothing reads
-through it yet.
-
-**Already provisioned.** A least-privilege token was minted via the Vikunja API
-and stored at `secret/ai/hermes` in OpenBao (key `HERMES_VIKUNJA_API_TOKEN`,
-alongside Hermes' other credentials at that same path). Every function above
-was then run against the live instance with that exact token.
-
-Its permission set is exactly the operations the bridge performs and nothing
-more — no project create, no project delete, no delete of anything:
+`HERMES_VIKUNJA_API_TOKEN` holds a write-scoped Vikunja API token. The role
+resolves it from the configured secret provider or converge environment. The
+token needs only the project, view, task, and comment operations listed below.
 
 | Group | Actions | Used for |
 | --- | --- | --- |
@@ -98,16 +72,8 @@ more — no project create, no project delete, no delete of anything:
 | `tasks` | `read_one`, `update` | mark done |
 | `tasks_comments` | `create` | relay the card's result |
 
-Note `projects_views` and `projects_views_tasks` are **separate permission
-groups** from `projects`. The pre-existing `VIKUNJA_MCP_TOKEN_RW` lacks them
-and returns 401 listing views, so it cannot drive this bridge — that is why a
-new token exists rather than reusing it. Vikunja also requires `expires_at` on
-token creation; this one is dated one year out.
-
-Deliberately **not** `ai_runner`'s `VIKUNJA_API_TOKEN`: different guest,
-different scope, and one shared credential would hand each the other's
-permissions. Enabling the bridge without a token fails the converge rather than
-shipping a daemon that can only log `bridge idle`.
+The project and view permissions are separate scopes. If the bridge is enabled
+without a token, converge fails.
 
 ## Inbound job-submission API (sanctioned non-exec path)
 
@@ -125,17 +91,13 @@ agent without touching the guest** — no `pct exec`, no SSH-in-and-run:
   `Authorization: Bearer <key>`; upstream refuses to start the platform
   keyless).
 
-Traefik fronts it as `https://hermes-api.<subdomain>` (tofu ingress row;
-port DRY from `service_ports.hermes_api`); the guest firewall scopes the
-port to internal sources. Distinct from the webhook receiver below: webhooks
-are pre-declared event triggers, this is arbitrary job submission. The
+The API uses the configured gateway endpoint, and the deployment firewall
+controls access. Unlike the webhook receiver below, this API accepts arbitrary
+job submissions rather than only pre-declared event triggers. The
 post-converge gate probes `/health` and asserts a keyless `POST /v1/runs`
 is refused with 401.
 
-Concurrency is capped (`hermes_agent_api_max_concurrent_runs`, rendered as
-`gateway.api_server.max_concurrent_runs`): the brain is one shared serving
-deployment the cron fleet already uses, so over-cap submissions get
-`429 + Retry-After` at the door instead of stacking prefills on the GPU.
-Upstream already provides per-run `cancelled` state and `POST
-/v1/runs/{run_id}/stop`; idempotency keys and a priority queue on `/v1/runs`
-are upstream feature gaps tracked as a build-out issue, not role config.
+Concurrency is capped by `hermes_agent_api_max_concurrent_runs`, rendered as
+`gateway.api_server.max_concurrent_runs`. Over-cap submissions receive
+`429 + Retry-After`. The API supports per-run cancellation; this role does not
+configure idempotency keys or a priority queue.

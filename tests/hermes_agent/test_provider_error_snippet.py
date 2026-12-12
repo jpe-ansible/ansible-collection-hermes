@@ -1,14 +1,8 @@
-"""A fallback cause must survive the provider-error snippet bound.
+"""Keep the fallback cause within the provider-error snippet bound.
 
-The formatter clips its snippet before the agent returns the error, so a cron
-failure is stored already truncated. The cut lands at a content-dependent
-position, which is why the same failure class survives or dies depending on how
-long its first line happened to be.
-
-Both fixtures below are VERBATIM from the job store — the surviving variant and
-the destroyed one, same failure class, same day. Nothing here reconstructs an
-untruncated original, because we do not have one; the arithmetic runs on what
-was actually measured.
+The formatter clips errors before cron output is stored. The fixtures exercise
+two stored snippets with the same failure class and different first-line
+lengths; the test uses the stored text without reconstructing an original.
 """
 
 from __future__ import annotations

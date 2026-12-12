@@ -1,15 +1,9 @@
 ---
-# --- Agentic direct-deliver digest crons (declarative; Phase 5) --------------
-# Nine hand-created "direct deliver" digest jobs, now reconciled by the role
-# (tasks/reconcile_direct_cron.yml) instead of being live-patched onto the
-# guest. Each is an AGENTIC cron (unlike the --no-agent kanban enqueuers): the
-# gateway runs the prompt and delivers the model's final response straight to
-# Slack. Bodies live in the ai-llm-prompts v1 catalog (prompt_file), loaded
-# and frontmatter-stripped at reconcile time exactly like the *_cron_prompt_file
-# vars elsewhere in this file.
-#
-# The Slack channel is NEVER hardcoded: it comes from this var, and the whole
-# reconcile loop is skipped (with a loud warning) when it is empty.
+# Agentic direct-delivery jobs run their configured prompts and send
+# final responses to Slack. The role reconciles each job from defaults.
+# Prompt bodies load from the configured catalog and have frontmatter
+# removed before reconciliation.
+
 hermes_agent_digest_slack_channel: "{{ hermes_agent_slack_home_channel }}"
 
 # --- Which identities a job belongs to ---------------------------------------

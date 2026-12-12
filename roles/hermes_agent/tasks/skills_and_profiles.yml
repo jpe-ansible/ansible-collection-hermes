@@ -27,7 +27,7 @@
     owner: "{{ hermes_agent_user }}"
     group: "{{ hermes_agent_user }}"
     mode: preserve
-  # A check run reads the old checkout, which may not ship this path yet.
+  # A check run can update the install tree before this source path is available.
   when:
     - hermes_agent_wiki_enabled | bool
     - not (ansible_check_mode and (hermes_agent_install.changed | default(false)))

@@ -25,14 +25,8 @@ EnvironmentFile={{ hermes_agent_proxy_environment_file }}
 {% endif %}
 # bootstrap.py is upstream's ONLY entrypoint — it resolves dependencies and
 # then becomes the server. `--foreground` is the flag its own help text says to
-# use "under launchd / systemd / supervisord": it os.execv's server.py in this
-# process, so systemd supervises the real server rather than a launcher that
-# exits. Without it bootstrap.py spawns a DETACHED child, which systemd cannot
-# see, cannot stop, and which survives to answer requests after the unit has
-# failed — a dead service that still returns 200.
-#
-# There is no `app.py` in this repo and never was; the previous ExecStart named
-# one, so the unit crashlooped to its start limit on every guest.
+# bootstrap.py replaces itself with server.py in this process, so systemd
+# supervises the server and can stop it.
 #
 # Port is positional. TimeoutStartSec is generous because a moved checkout
 # installs dependencies inside this same process before the server binds.

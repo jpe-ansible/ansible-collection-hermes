@@ -1,12 +1,6 @@
 ---
-# Second half of patches_verify.yml's assertion, split out solely to stay
-# under the repo's per-file token budget (see .token-limits.yaml) — not a
-# behavioral change. Reuses hermes_agent_goal_mode_sources, registered by the
-# slurp task in patches_verify.yml (both files are include_tasks'd from the
-# same play in tasks/main.yml, back to back, so the registered fact is still
-# in scope). The cron delivery path, memory rebind, and judge-transport
-# patches happen to cluster here; the split point is just where the previous
-# file's token budget ran out, not a meaningful grouping on its own.
+# Verify the cron delivery, memory, and judge source contracts.
+# The companion task uses the same registered source results.
 - name: Assert installed Hermes pinned-source patches (cron/memory/judge half)
   when: not ansible_check_mode
   vars:
@@ -44,14 +38,9 @@
       - >-
         '_cron_markup_guard(job, output_file, final_response'
         in hermes_agent_cron_scheduler_source
-      # Routing BOTH the normal and exception-path cron deliveries through
-      # _cron_route to an issues channel is retired as a role patch (2026-09):
-      # upstream's own for_failure=not d.success (below) and
-      # _deliver_crash_failure(..., for_failure=True) already read the job's
-      # failure_deliver field (NS-788) for a runner-reported failure. What
-      # survives is routing a script-fed job's SELF-declared failure (runner
-      # success=True) through the same failure lane — asserted directly
-      # against the unpack and the folded-in for_failure expression.
+      # Runner-reported failures use failure_deliver in the upstream delivery path.
+      # This patch routes script-declared failures through the same failure lane.
+      # The assertions bind the marker result and its failure expression.
       - >-
         'job, deliver_content, _cron_declared_failure = _cron_route(job, deliver_content)'
         in hermes_agent_cron_scheduler_source
@@ -109,9 +98,7 @@
       - >-
         '_hermes_cron_goal_run, agent, prompt, job_name, task_id)'
         in hermes_agent_cron_scheduler_source
-      # And the upstream call it replaced must be GONE — a `replace` that
-      # matched nothing still reports ok, so presence of the new line is not
-      # by itself proof the old path stopped being used.
+      # Assert the original call is absent too; a no-match replace still reports ok.
       - >-
         '_cron_context.run, agent.run_conversation, prompt, task_id=task_id)'
         not in hermes_agent_cron_scheduler_source
@@ -140,17 +127,8 @@
         hermes_agent_goal_reconcile_source.count(
           '_known_profiles = list_profiles_on_disk()'
         ) == 2
-      # The second assertion on the retired message patch is gone with it: it
-      # pinned wording that patch produced, which exists in no upstream release,
-      # so it could only ever fail. The message itself is asserted above.
-      # The kanban goal loop's judge-error guard: both halves of the patch
-      # (counter init + guard reset = exactly 2 occurrences), the bounded
-      # blocked outcome, and the UPSTREAM producer of the transport flag the
-      # guard keys on. Keyed on `_transport_failed` rather than the old
-      # "judge error: " text — the text pin is what silently died when upstream
-      # added a fifth return value, leaving the guard dead and judge failures
-      # burning whole turn budgets. Pinning the producer keeps an upstream
-      # change to the flag itself a loud converge failure.
+      # The guard resets its counter when the upstream transport flag is true.
+      # Check its patch and flag producer so the retry behavior stays active.
       - >-
         'if _transport_failed:'
         in hermes_agent_goal_judge_source
@@ -180,12 +158,9 @@
       - >-
         '"goal judge: API call model=%s latency=%.1fs",'
         in hermes_agent_goal_judge_source
-      # The _sync_external_memory_for_turn() observability log lines — one
-      # per silent exit. Upstream merged the interrupted-turn and
-      # missing-input guards into one condition (2026-09), so those two
-      # exits now share one combined message; asserted together with the
-      # remaining two, unmerged exits. A partial landing here means a regex
-      # stopped matching upstream and the rest silently no-op'd.
+      # The combined guard logs the interrupted and missing-input conditions.
+      # The other silent exits have their own messages.
+      # These assertions keep every exit observable when patch anchors change.
       - >-
         'Hermes external-memory sync/prefetch skipped: interrupted=%s manager=%s'
         in hermes_agent_run_agent_source

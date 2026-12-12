@@ -1,32 +1,22 @@
-"""Shared fixtures for the Hermes alert-routing contract self-checks.
+"""Shared fixtures for the Hermes alert-routing contract checks.
 
-A 13-day audit of 1084 messages (2026-07-18..07-31) found the work channel was
-~52% Hermes reporting its own breakage and ~28% null-result polling, leaving
-~10-17% actual work. The cause was configuration, not code: the firehose, digest
-and hermes_all ids all resolved to ONE channel, and hermes_all was defined as an
-alias of the firehose, so no config change could separate them.
-
-These tests pin the one-channel contract that replaced it: every Hermes
-emitter posts to the agent's home channel, and noise is controlled at the
-source (silent no-change polls, first-failure-only posting) rather than by
-splitting output across channels.
+These tests assert that emitters use the configured home channel and suppress
+unchanged or repeated reports at their source.
 
 Two things this file deliberately does NOT do.
 
-It does not test the composite ``*_deliver`` variables that used to live in
-defaults — ``firehose_deliver``, ``hermes_all_deliver_suffix``,
+It does not test composite ``*_deliver`` variables such as
+``firehose_deliver``, ``hermes_all_deliver_suffix``,
 ``splunk_alert_deliver``, ``splunk_digest_deliver`` and the five
-``*_cron_deliver`` aliases. Those were removed because **no live task ever read
-them**: every real delivery resolves through the leaf channel vars asserted
-below. Testing them proved a routing tier that did not run, which is why the
-collapse went unnoticed. Assertions here bind to the actual ``deliver:`` lines
-in the task files, so a call site that stops using its variable fails here.
+``*_cron_deliver`` aliases. No task reads these values; every delivery resolves
+through the leaf channel vars asserted below. Assertions bind to the actual
+``deliver:`` lines in the task files, so a call site that stops using its
+variable fails here.
 
 It does not route on message keywords. The discriminator is the observation
 path: Hermes reporting a failure it observed is work, Hermes failing to observe
-is breakage. A keyword rule on "error"/"litellm" would misroute the most
-valuable posts in the corpus — Splunk-observed litellm errors on the llm-routers
-are findings produced by a job that worked.
+is breakage. A keyword rule on "error"/"litellm" would misroute findings such
+as Splunk-observed model errors, which a successful job can report.
 """
 
 from __future__ import annotations
@@ -109,17 +99,9 @@ def _deliver_targets(pattern: str, ctx: Mapping[str, object], text: str) -> str:
     return _ENV.from_string(match.group(1)).render(**ctx).strip()
 
 
-# kanban-enqueue-recurring.sh.j2 is GONE (native-cron reframe, 18/18). It used
-# to be the one enqueuer script for every recurring card, with per-card
-# `channel` / `channel_when_healthy` / `terse_when_healthy` outcome-based split
-# routing. All 18 cards it enqueued, including the former "Docs sync" card,
-# are now plain `hermes_agent_direct_cron_jobs` entries — the gateway runs the
-# prompt itself and delivers straight to Slack via one fixed `deliver:` per job
-# (tasks/reconcile_direct_cron.yml). hermes_agent_kanban_cards no longer
-# exists. `--deliver` cannot express a per-outcome split itself, but the split
-# is restored as shared prompt text (the catalog's direct-cron footers) —
-# see the outcome-split tests in test_alert_routing_jobs.py.
-
+# Direct-cron jobs render their configured delivery destination from
+# each job's deliver value. Outcome-specific routing uses shared prompt
+# text, which the related contract tests inspect alongside task configuration.
 
 def _direct_job(cron_name_var: str) -> dict:
     """The hermes_agent_direct_cron_jobs entry whose name is `{{ <var> }}`."""

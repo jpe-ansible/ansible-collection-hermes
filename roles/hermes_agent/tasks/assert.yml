@@ -1,11 +1,9 @@
 ---
 # Layer 1 — render-time contract assertions for the Hermes Agent brain wiring.
 #
-# Every production break on 2026-07-08 was a config-level mistake that was
-# machine-detectable BEFORE the converge reached the running daemon. These
-# asserts encode those invariants and fail the play at the top of the role,
-# before any config is deployed — so a known-bad config never converges.
-#
+# These assertions encode machine-checkable invariants and fail the play before
+# the role deploys a configuration that violates them.
+
 # Imported (not included) at the very top of tasks/main.yml so the checks inherit
 # the play's `hermes_agent` tag and ALWAYS run with the role they guard, even
 # under `--tags hermes_agent`. Read-only; safe in check mode. The two files

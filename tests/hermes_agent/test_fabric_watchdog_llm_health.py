@@ -16,7 +16,7 @@ DEFAULTS = yaml.safe_load(
 )
 ROLE = ROLES / "fabric_watchdog"
 
-# Read-only live response from the router's health endpoint on 2026-10-07.
+# Sample response from the router health endpoint.
 LIVE_LITELLM_HEALTH_RESPONSE = {"status_code": 200, "body": '"I\'m alive!"'}
 _ENV = Environment()
 _ENV.filters["bool"] = lambda value: str(value).lower() in {"true", "1", "yes", "on"}

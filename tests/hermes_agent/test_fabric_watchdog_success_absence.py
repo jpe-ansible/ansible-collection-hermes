@@ -182,17 +182,10 @@ def test_recovery_clears_the_latch_so_the_next_stall_can_page_again() -> None:
 
 
 def test_a_risen_threshold_cannot_declare_recovery_without_a_new_success() -> None:
-    """The defect this branch was rewritten for, reproduced from production.
+    """Do not infer recovery from a threshold that changes with cadence.
 
-    `limit` is MISSED_CYCLES x an OBSERVED cadence, so it moves on its own. The
-    rejected design recovered whenever `silent` fell under `limit`. On
-    2026-08-31 a job's measured cadence spiked (72m -> 192m), tripling its
-    threshold above a silence that was still growing, and the watchdog posted
-    ":white_check_mark: is succeeding again" for a job that had not run in six
-    hours. It did that three times, re-alerting minutes later each time.
-
-    Here the job's last success never moves — only its reported cadence grows.
-    Under the rejected design this recovers; under the shipped one it cannot.
+    The last success timestamp remains fixed while the reported cadence grows.
+    Recovery requires a new successful run.
     """
     stalled = [job("digest", cadence_min=15, last_ok_ago_min=1)]
     state = settle(stalled)

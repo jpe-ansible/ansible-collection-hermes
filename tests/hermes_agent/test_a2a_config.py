@@ -108,7 +108,7 @@ def test_explicitly_disabling_a2a_keeps_existing_gateway_and_slack_config() -> N
     assert defaults["hermes_agent_a2a_peers"] == []
     assert defaults["hermes_agent_slack_rich_blocks"] is False
 
-    # Explicitly disabling inbound A2A preserves the old gateway render shapes.
+    # Disabling inbound A2A preserves the current gateway render shape.
     for identity in ("hermes", "hermes-private", "donna"):
         assert _gateway_fragment(
             hermes_agent_api_server_key="",

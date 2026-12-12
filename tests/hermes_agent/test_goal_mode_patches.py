@@ -129,19 +129,13 @@ def test_client_side_backoff_hacks_stay_reverted() -> None:
     assert "if False and not _retry.primary_recovery_attempted" not in tasks_text
 
 
-# The worker-spawn "--quiet" patch this used to exercise is retired
-# (2026-09): v0.22.5 runs the goal loop on the profile owner, so there is no
-# role-patch before/after diff left to unit test here. Coverage moved to
-# "Assert upstream still supplies the behavior these retired patches used to
-# add" (patches_verify.yml), asserted against the live installed source at
-# converge time.
+# Upstream handles the worker-spawn "--quiet" option natively. The role checks
+# that behavior against the installed source in patches_verify.yml.
 
 
 def test_judge_call_failure_consumes_no_turns_and_blocks_retryable() -> None:
-    # The measured defect: 8/8 turns burned in minutes on nothing but judge
-    # infrastructure errors, zero worker tool calls. A judge failure must
-    # never consume budget, and a sustained outage must end in the sticky
-    # blocked (retryable) state instead of spinning forever.
+    # A judge failure must not consume worker budget. Repeated failures end in
+    # the sticky, retryable blocked state instead of spinning forever.
     loop, fake_time = _patched_goal_loop([JUDGE_ERROR] * 99)
     worker_prompts: list[str] = []
     blocks: list[str] = []
@@ -210,11 +204,8 @@ def test_goal_judge_emits_the_worker_latency_field_shape() -> None:
     # The judge call must be timed around the call itself and reported with
     # the worker line's own `model=` / `latency=%.1fs` fields — same names,
     # same seconds, same format — so one Splunk search covers both call
-    # paths. Re-anchored (review): `resp` no longer exists in this scope
-    # (the call moved into _call_goal_judge_llm, which returns a plain
-    # str), so the model id logged is the CONFIGURED one
-    # (auxiliary.goal_judge.model), not the resolved one — read the same
-    # defensive way _goal_judge_setting reads its own config keys.
+    # _call_goal_judge_llm returns a string, so the event records the configured
+    # model from auxiliary.goal_judge.model using the same defensive lookup.
     assert PATCHED_JUDGE_CALL_SOURCE.count("_judge_started = time.monotonic()") == 1
     assert (
         '"goal judge: API call model=%s latency=%.1fs",'

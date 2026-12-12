@@ -30,9 +30,8 @@ Environment=BIND_HOST={{ hermes_agent_studio_host }}
 # process.execPath, so PATH decides the runtime for BOTH. The pinned Node goes
 # first; the system nodejs package stays untouched for everything else.
 Environment=PATH={{ hermes_agent_studio_node_prefix }}/bin:{{ hermes_agent_bun_install_root }}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-# Reach the agent through its own gateway on loopback rather than the Traefik
-# vhost: that route is SSO-gated and answers an HTML login page, which this
-# client cannot parse.
+# Use the configured local gateway endpoint so the client receives API
+# responses directly rather than an authentication page.
 Environment=GATEWAY_URL=http://127.0.0.1:{{ hermes_agent_api_server_port }}
 # Studio must never run a gateway of its own. Left to its defaults it spawns
 # `hermes gateway run --replace` as a child of its node server whenever it

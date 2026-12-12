@@ -1,8 +1,8 @@
 # Brain model selection
 
 Hermes selects stable router aliases. Physical model IDs and deployment
-settings remain in the central router/MLX catalogs. The older runtime
-brain-sync implementation is retained but disabled.
+settings remain in the central catalogs. The optional brain-sync implementation
+remains disabled.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -27,17 +27,11 @@ env fallback; the entry is omitted until the key is set.
 
 ## Docs RAG search
 
-Registers the shared agentgateway `/docs` route (`mcp_servers.docs`) — a
-read-only `search_docs` tool over the `homelab_docs` Qdrant collection, which
-the `llamaindex` role rebuilds nightly from `docs.jacobpevans.com`,
-`docs.dryvist.com`, and the tofu service registry (see
-`llamaindex_sources`/`llamaindex_index_on_calendar` in that role's defaults).
-Keyless for the caller — the gateway's `mcp-docs` sidecar (`agentgateway_docker`
-role) holds the LLM-router credential used to embed each query. Defaults ON in
-both the default profile's `config.yaml` and every named profile that lists
-`docs` in its `mcp` (currently both `splunk-admin` and `homelab-admin`) —
-this is the estate's only document-retrieval index, so it belongs to every
-profile doing homelab work.
+Registers the shared read-only docs route (`mcp_servers.docs`), which provides
+`search_docs` over the documentation index. The index is rebuilt nightly from
+configured documentation sources and the service registry. The gateway embeds
+queries with its own router credential, so callers need no key. The route is
+enabled in profiles that include `docs` in their MCP configuration.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

@@ -4,28 +4,11 @@ Maintenance runs daily 06:00-07:00 UTC (long jobs use 04:00-10:00 UTC).
 `splunk-status-digest` checks fired backup alerts once daily after 10:00 UTC
 and posts only new findings.
 
-Every recurring workload — the Splunk fleet above, `github-triage`,
-`daily-summary`, `homelab-ai-fabric-status`, the nightly wiki
-pass, the 8h `review`, and (as of this reframe) `docs-sync` — is a
-**direct-deliver cron job** (`hermes_agent_direct_cron_jobs`,
-`tasks/reconcile_direct_cron.yml`), not a Kanban card and not an agentic cron
-session. Each fires an isolated LLM run on its own schedule and delivers
-straight to Slack (`--deliver`) — no board involved, `hermes_agent_kanban_cards`
-no longer exists at all. This replaced an earlier Kanban-card design (#83): a
-script-only enqueuer cron created one card per slot for the board's dispatcher
-to run in a fresh worker session, which fixed #83's original state-leak
-problem (INC-17120) but introduced its own silent-failure hazard — the worker
-had to run `hermes kanban archive` as its own last action to free its
-idempotency key for the next fire, and a skipped archive (model forgets, a
-runtime cap killing the process, any flake) left the job silently dark
-forever, since `hermes kanban complete` transitions to `done`, never
-`archived`, and no atomic native alternative exists. A per-run (not stable)
-idempotency key would have solved that deterministically, but it didn't need
-solving: kanban is not for repetitive scheduled work by definition, docs-sync
-included — it runs weekly on a fixed schedule. The board keeps doing what it
-is actually for: ad-hoc work, and the follow-up cards these cron jobs
-themselves file via `kanban_create` (`review`'s gap follow-ups,
-`anomaly-hunt`'s findings, `ai-news`'s actionable items).
+Every recurring workload is a direct-deliver cron job configured by
+`hermes_agent_direct_cron_jobs` and reconciled by
+`tasks/reconcile_direct_cron.yml`. Each job runs an isolated LLM session on
+its schedule and delivers to Slack. The task board handles ad-hoc work and
+follow-up cards created by cron jobs.
 
 **Paused (wall clock).** `hermes-nightly-wiki`,
 `splunk-triage`, `splunk-security`, `anomaly-hunt`, `review`, `backlog-sweep`
@@ -39,26 +22,16 @@ token, the primary gateway's Slack credentials, and the profile's routed
 channel are configured. Delivery goes through the primary gateway's
 `profile_routes`; the named profile does not hold Slack credentials.
 
-**Real semantics `hermes cron create` cannot express natively** (verified
-against the live CLI's `--help` and, for profile, against `cron/scheduler.py`
-itself — not assumed):
+## Cron behavior
 
-- **`assignee`/profile selection** — no `cron create` flag exists. Restored
-  via a per-job `hermes_home:` override (7 of the 18 converted jobs had a real
-  profile: `daily-status`, `zammad-review` → `homelab-admin`;
-  `splunk-triage`, `splunk-security`, `splunk-parsing`,
-  `splunk-deepdive`, `anomaly-hunt` → `splunk-admin`). The persistent gateway
-  (`hermes-gateway.service`) ticks
-  every profile home in-process and delivers a named profile's Slack output
-  through the primary's `gateway.profile_routes` entry for that profile. The
-  role no longer installs a per-profile `hermes cron tick` crontab: it had no
-  adapters and dropped every report.
-- **`max_runtime`** — no `cron create` flag either. The role adds an internal
-  monotonic wall clock around every agentic cron conversation, independent of
-  upstream's reset-on-activity `HERMES_CRON_TIMEOUT`. Script-only jobs retain
-  their separate native script timeout.
-- **`max_retries`** — no `cron create` equivalent. Not restored; an accepted,
-  documented loss.
+- **Profile selection** — each job can set a `hermes_home:` override. The
+  persistent gateway processes each configured profile and delivers its Slack
+  output through the profile's configured route.
+- **`max_runtime`** — the role bounds every agentic cron conversation with a
+  monotonic wall clock, independent of the upstream reset-on-activity timeout.
+  Script-only jobs use their native script timeout.
+- **`max_retries`** — the native cron interface does not provide a per-job
+  retry setting.
 - **Outcome-based delivery split** (`channel_when_healthy`, used by the status
   job) — `--deliver` takes exactly one fixed target. The quiet
   footer ends with bare `[SILENT]` when the healthy destination equals the
@@ -78,14 +51,11 @@ itself — not assumed):
   proves it stopped posting, and an unreadable job store fails it too. Every refused
   target fails the converge until it is corrected.
 
-None of these were silently dropped.
-
 **Every direct-cron job posts a full report, not a sentence**, and every one
 carries the anti-fabrication evidence contract — both live in the pinned
 prompt catalog (`hermes-direct-cron-footer.md` and its quiet-when-healthy
 variant, appended to every job's prompt in `reconcile_direct_cron.yml` with
-`${DELIVER}` and `${CHANNEL_WHEN_HEALTHY}` filled in), the same distinction
-that made the original enqueuer-footer design acceptable: data, not a script.
+`${DELIVER}` and `${CHANNEL_WHEN_HEALTHY}` filled in).
 check that guarantees new prompt text keeps doing so.
 
 | Variable | Default | Meaning |
@@ -94,7 +64,7 @@ check that guarantees new prompt text keeps doing so.
 | `hermes_agent_slack_hermes_all_channel` | home channel id | default delivery channel for the agent's work reports |
 | `hermes_agent_slack_splunk_channel` | work channel | destination for new Splunk findings |
 | `hermes_agent_cron_failure_deliver` | local when unset | native destination for failed cron runs |
-| `hermes_agent_superseded_kanban_enqueuer_cron_names` | — | the retired per-card `<job>-enqueue` crons + the old safety net, removed at converge |
+| `hermes_agent_superseded_kanban_enqueuer_cron_names` | — | legacy per-card enqueue jobs removed during converge |
 
 ## Master board digest (`kanban-digest`)
 
@@ -139,15 +109,14 @@ heartbeat. Real activity and degraded reads remain visible on the work surface.
 One template (`templates/splunk-triage.py.j2`) rendered once per job; adding a
 job is config, not code. Both jobs report **error signatures**, not host volume.
 
-Before (what the operator actually saw): a leaderboard of counters —
-`openbao-02 / syslog — 18.0k events (was 17.9k)`. After: the fault leads, the
-blast radius follows —
+Each report groups normalized error signatures with their counts and affected
+sources:
 
 ```text
-:rotating_light: *NEW* `bao[<pid>]: <ts> [ERROR] storage.raft: failed to heartbeat to: peer=<ip>:<n> ... no route to host`
-    3.5k events in the 1h window, absent from the previous run · openbao-02
-`systemd[<pid>]: Failed to mount tmp.mount - Temporary Directory /tmp.`
-    78 events (was 78) · 9 hosts: openbao-02, openbao-01, openbao-21 (+6 more)
+:rotating_light: *NEW* `service[<pid>]: <timestamp> [ERROR] storage: failed to reach peer=<address>:<port>`
+    <count> events in the 1h window, absent from the previous run · service-a
+`systemd[<pid>]: Failed to mount <unit>`
+    <count> events (was <count>) · <source-count> sources: service-a, service-b
 ```
 
 Signatures are produced in Splunk by an ordered `rex mode=sed` chain that
@@ -161,15 +130,9 @@ unrecognised varying token splits one fault into several signatures (visible and
 fixable), while an over-broad rule merges genuinely different faults into one
 (invisible, and it hides the thing you needed).
 
-> **The MCP drops `earliest`.** Proven live 2026-07-28: `splunk_run_query`
-> returns byte-identical results for `earliest=-1h`, `-24h` and `-7d`. Every
-> hourly digest ever posted was a ~24h figure under a "last 1h" heading — which
-> is how one host read as 18k errors/hour when its real hourly rate was 36, and
-> was not even the estate's top error source. The window is therefore written
-> **inline in the SPL**; the argument is still passed so the job stays correct
-> if the server is ever fixed. `splunk-status-digest` passes `-24h`, which
-> happens to match the server's default, so it is accidentally rather than
-> deliberately correct — fix it there too when the MCP is touched.
+> **The MCP ignores `earliest`.** Put time bounds directly in SPL so each
+> query uses the intended window. Keep passing the argument for server
+> implementations that apply it. `splunk-status-digest` uses a 24-hour window.
 
 Prompt bodies resolve from the floating `v1` catalog. `hermes_agent_catalog_prompt_sources`
 maps prompt variables to `prompt_file` or ordered `prompt_files` references. Shared
@@ -185,12 +148,7 @@ and the scheduler resolves each fire as per-job pin > `cron.model` fleet
 default > the main model. Direct-cron entries expose it as an optional
 per-entry `model` key; an entry without one uses `hermes_agent_cron_model`.
 
-The `small` lane cannot carry agentic crons on the pinned Hermes version:
-agent init refuses any model whose advertised context window is below the
-hardcoded 64,000-token minimum (`agent/model_metadata.py`
-`MINIMUM_CONTEXT_LENGTH`, enforced by `agent/agent_init.py`
-`_enforce_minimum_context`), and every `small`-lane profile advertises at
-most 32,768. The cron fleet was set to `small` once (#2314) and reverted to
-`medium` (#2335) after the refusal; the floor is not configurable and the
-per-job pin carries no window override. Script-only (`--no-agent`) crons
-take no model and are unaffected by the floor.
+Agentic crons require a model context window of at least 64,000 tokens. The
+small lane advertises at most 32,768 tokens, so it cannot run these crons.
+Per-job model pins do not override the context minimum. Script-only crons do
+not use a model.
