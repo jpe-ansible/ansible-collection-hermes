@@ -23,63 +23,9 @@ ROLE = REPO_ROOT / "roles" / "hermes_agent"
 DEFAULTS = role_defaults(ROLE)
 NAME_VAR = "hermes_agent_llm_stats_hourly_cron_name"
 PROMPT_VAR = "hermes_agent_llm_stats_hourly_cron_prompt"
-SEED_QUERIES = (
-    (
-        r"""| tstats count AS events latest(_time) AS last_epoch WHERE index=llm """
-        r"""earliest=-24h BY sourcetype | eval last_seen=strftime(last_epoch,"%F %T"), """
-        r"""age_min=floor((now()-last_epoch)/60) | fields sourcetype events last_seen age_min | """
-        r"""sort 0 - events"""
-    ),
-    (
-        r"""search index=llm sourcetype="litellm:proxy" earliest=-24h llm_request | """
-        r"""dedup _raw | rex field=_raw "litellm\[\d+\]: (?<j>\{.*\})" | """
-        r"""spath input=j | eval pt=tonumber(prompt_tokens), ct=tonumber(completion_tokens) | """
-        r"""bin _time span=1h | stats sum(pt) AS prompt_tokens sum(ct) AS completion_tokens """
-        r"""count AS requests BY _time model_group | sort 0 - _time model_group | """
-        r"""eval hour=strftime(_time,"%m-%d %H:00") | fields hour model_group requests """
-        r"""prompt_tokens completion_tokens"""
-    ),
-    (
-        r"""search index=llm sourcetype="litellm:proxy" earliest=-24h llm_request | """
-        r"""dedup _raw | rex field=_raw "litellm\[\d+\]: (?<j>\{.*\})" | spath input=j | """
-        r"""eval pt=tonumber(prompt_tokens), ct=tonumber(completion_tokens), """
-        r"""serving_host=if(isnull(api_base) OR api_base IN ("","null"),"(none)","""
-        r"""replace(replace(api_base,"^https?://",""),"[:/].*$","")), """
-        r"""ok=if(status="success",1,0), bad=1-ok | bin _time span=1h | """
-        r"""stats sum(ok) AS success sum(bad) AS failure count AS requests sum(pt) AS """
-        r"""prompt_tokens sum(ct) AS completion_tokens BY _time serving_host | """
-        r"""eval failure_pct=floor(1000*failure/requests)/10, """
-        r"""hour=strftime(_time,"%m-%d %H:00") | sort 0 - _time serving_host | """
-        r"""fields hour serving_host requests success failure failure_pct prompt_tokens completion_tokens"""
-    ),
-    (
-        r"""search index=llm sourcetype="litellm:proxy" earliest=-24h llm_request | """
-        r"""dedup _raw | rex field=_raw "litellm\[\d+\]: (?<j>\{.*\})" | spath input=j | """
-        r"""eval serving_host=if(isnull(api_base) OR api_base IN ("","null"),"(none)","""
-        r"""replace(replace(api_base,"^https?://",""),"[:/].*$","")) | """
-        r"""where error_class!="" | eval kind=case(error_class IN ("RateLimitError","RouterRateLimitError"),"429", """
-        r"""error_class IN ("Timeout","ReadTimeout"),"timeout", true(),"other") | """
-        r"""stats count AS errors BY serving_host kind error_class | sort 0 - errors"""
-    ),
-    (
-        r"""search index=llm sourcetype="litellm:proxy" earliest=-1h llm_request | """
-        r"""dedup _raw | rex field=_raw "litellm\[\d+\]: (?<j>\{.*\})" | spath input=j | """
-        r"""where status="success" | eval serving_host=if(isnull(api_base) OR api_base IN ("","null"),"(none)","""
-        r"""replace(replace(api_base,"^https?://",""),"[:/].*$","")) | """
-        r"""stats count AS requests latest(_time) AS last_epoch BY model_group model serving_host | """
-        r"""eval last_seen=strftime(last_epoch,"%T") | sort 0 - requests | """
-        r"""fields model_group model serving_host requests last_seen"""
-    ),
-    (
-        r"""search index=hermes earliest=-24h "API call #" | dedup _raw | """
-        r"""rex field=_raw "^<\d+>\w+\s+\d+\s+[\d:]+\s+\S+\s+(?<profile>\S+)\s" | """
-        r"""rex field=_raw "API call #(?<n>\d+): model=(?<model_group>\S+) """
-        r"""provider=\S+ in=(?<tok_in>\d+) out=(?<tok_out>\d+)" | where isnotnull(n) | """
-        r"""bin _time span=1h | stats count AS api_calls sum(tok_in) AS tokens_in """
-        r"""sum(tok_out) AS tokens_out BY _time host profile model_group | """
-        r"""eval hour=strftime(_time,"%m-%d %H:00") | sort 0 - _time host profile model_group | """
-        r"""fields hour host profile model_group api_calls tokens_in tokens_out"""
-    ),
+# The six seeded Splunk queries, one per line, exactly as the cron prompt must carry them.
+SEED_QUERIES = tuple(
+    (Path(__file__).with_name("llm_stats_seed_queries.txt")).read_text(encoding="utf-8").splitlines()
 )
 
 
