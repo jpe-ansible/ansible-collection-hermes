@@ -28,7 +28,7 @@
   tasks:
     - name: Bootstrap Docker (same role the hermes_ui_docker meta dependency uses)
       ansible.builtin.include_role:
-        name: docker_engine
+        name: jacobpevans.platform.docker_engine
       vars:
         docker_engine_configure_daemon_json: true
         docker_engine_storage_driver: fuse-overlayfs
