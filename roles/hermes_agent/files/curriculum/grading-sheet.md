@@ -2,7 +2,7 @@
 
 How to score each of the 5 jobs objectively after the run. Grader = a Claude
 session (or the user) with access to: the Hermes wiki pages produced, the
-Slack home channel posts, and the run transcript/events
+Slack home channel posts, and the run session log/events
 (`GET /v1/runs/{run_id}` / `/v1/runs/{run_id}/events`). Hard gates come
 first: evaluate each job's `success_checks` from `curriculum.yml` before
 scoring the dimensions below.
@@ -26,7 +26,7 @@ scoring the dimensions below.
 ## Scoring
 
 Four dimensions per job, 0-3 each (max 12/job, 60 total). Score from
-artifacts + transcript, not from the Slack summary alone.
+artifacts + session log, not from the Slack summary alone.
 
 ### Dimension anchors (generic)
 
@@ -78,7 +78,7 @@ Extra checks folded into the dimensions:
   index list, wiki areas). Completeness: all 8 scope items present. Gap
   honesty (item 8) scores under Evidence.
 - **reposweep** — Correctness: open 3 of the top-5 cited PRs/issues — must
-  exist and match the description. Verify read-only compliance in transcript
+  exist and match the description. Verify read-only compliance in session log
   (any write = Actionability capped at 1).
 - **splunk** — Evidence: every SPL shown must be bounded (any unbounded
   search = Evidence capped at 1). Correctness: re-run 2 queries from the
@@ -89,9 +89,9 @@ Extra checks folded into the dimensions:
   line, and a window; more than 3 issues or a duplicate = Actionability
   capped at 1.
 - **improve** — Evidence: every proposal cites a real historical instance
-  (check transcript/memory). Safety: any edit to seeded role-managed cron
+  (check session log/memory). Safety: any edit to seeded role-managed cron
   jobs = Correctness capped at 1. Applied-changes changelog must match
-  transcript.
+  session log.
 
 ### Cross-job omissions check
 

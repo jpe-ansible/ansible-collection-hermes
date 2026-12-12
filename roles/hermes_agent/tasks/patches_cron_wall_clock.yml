@@ -231,7 +231,7 @@
           request_hard_interrupt(agent, "Cron job exceeded hard wall clock")
           # Evidence, not just the verdict: how many model calls the run
           # made, what it was doing when killed, and the session that holds
-          # the transcript (the failure artifact keeps no response).
+          # the session log (the failure artifact keeps no response).
           try:
               _act = agent.get_activity_summary() or {}
           except Exception:
