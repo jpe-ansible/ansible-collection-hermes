@@ -1,5 +1,8 @@
 ---
 collections:
+  # community.docker: docker_compose_v2 for the web UI containers.
+  - name: community.docker
+    version: ">=5.4.1"
   - name: https://github.com/jpe-ansible/ansible-collection-platform.git
     type: git
     version: v0

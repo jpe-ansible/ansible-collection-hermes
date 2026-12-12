@@ -10,7 +10,8 @@ description: >-
   the Fabric watchdog.
 license:
   - Apache-2.0
-dependencies: {}
+dependencies:
+  community.docker: ">=5.4.1"
 tags:
   - application
   - ansible
