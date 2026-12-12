@@ -1,0 +1,47 @@
+---
+namespace: jacobpevans
+name: hermes
+version: 0.0.0  # x-release-please-version
+readme: README.md
+authors:
+  - jpe-ansible
+description: >-
+  Ansible collection that deploys the Hermes agent, its web UI containers and
+  the Fabric watchdog.
+license:
+  - Apache-2.0
+dependencies:
+  community.docker: ">=5.4.1"
+tags:
+  - application
+  - ansible
+  - hermes
+  - ai
+  - agents
+  - docker
+repository: https://github.com/jpe-ansible/ansible-collection-hermes
+issues: https://github.com/jpe-ansible/ansible-collection-hermes/issues
+build_ignore:
+  - "*.tar.gz"
+  - .DS_Store
+  - .token-limits.yaml
+  - .gitleaksignore
+  - .worktrees
+  - .direnv
+  - .github
+  - .envrc
+  - .ansible
+  - .ansible-lint
+  - .yamllint
+  - .markdownlint-cli2.yaml
+  - .pre-commit-config.yaml
+  - .readme-validator.yaml
+  - .release-please-manifest.json
+  - release-please-config.json
+  - renovate.json
+  - flake.nix
+  - flake.lock
+  - molecule
+  - tests
+  - docs
+  - .config
