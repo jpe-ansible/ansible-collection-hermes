@@ -4,7 +4,7 @@ name: CI Gate
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-  # The shared CI runs the full Molecule matrix after merge, including changes it defers on a pull request.
+  # Runs the checks again on every merge to main.
   push:
     branches: [main]
 
@@ -23,12 +23,23 @@ jobs:
       pull-requests: read
     uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
     with:
-      molecule: true
-      molecule_scenarios: '["hermes_ui"]'
-      molecule_scenario_filters: |
-        hermes_ui:
-          - 'roles/hermes_ui_docker/**'
-          - 'molecule/hermes_ui/**'
+      # The molecule job below runs the scenario with a longer pull request timeout.
+      molecule: false
+
+  # hermes_ui builds a container image from source, which outlasts the shared CI's
+  # 10-minute pull request Molecule timeout.
+  molecule:
+    permissions:
+      contents: read
+    uses: JacobPEvans/.github/.github/workflows/_molecule.yml@v1
+    with:
+      scenarios: '["hermes_ui"]'
+      scenario_require_molecule_yml: true
+      molecule_roles_path: roles
+      python_install_mode: pip_requirements
+      requirements_files: '["requirements-ci.txt"]'
+      docker_timeout_seconds: 180
+      pull_request_timeout_minutes: 25
 
   sanity:
     runs-on: ubuntu-latest
@@ -86,9 +97,9 @@ jobs:
         run: python -m galaxy_importer.main dist/*.tar.gz
 
   gate:
-    needs: [ci, sanity, role-tests, build]
+    needs: [ci, molecule, sanity, role-tests, build]
     # Always runs so a failed or cancelled job fails `gate / Merge Gate` instead of skipping it.
-    if: ${{ !cancelled() }}
+    if: ${{ always() }}
     permissions:
       contents: read
       pull-requests: read
