@@ -28,10 +28,9 @@ hermes_agent_repo_scorecard_cron_schedule: "19 9 * * 1"
 hermes_agent_repo_scorecard_cron_prompt_file: hermes-repo-scorecard.md
 
 # --- Secrets policy audit: issue-only credential scan -----------------------
-# This audit files an issue and never a pull request, so it does not make code
-# changes. The secrets-policy rule scans for credentials in issue content. The
-# Existing skills cover no-scripts and claude-md-staleness checks, so this
-# rotation handles the secrets-policy rule only.
+# This audit runs the secrets-policy rule. It files an issue and never a pull
+# request, so it makes no code commits. Existing skills cover the no-scripts
+# and claude-md-staleness rules.
 #
 # Gated on BOTH credentials for the same reason bot-pr-triage is: the alerts
 # token carries the contents:read needed to scan source, the short-lived GitHub

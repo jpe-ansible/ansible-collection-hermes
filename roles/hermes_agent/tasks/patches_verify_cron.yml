@@ -127,8 +127,8 @@
         hermes_agent_goal_reconcile_source.count(
           '_known_profiles = list_profiles_on_disk()'
         ) == 2
-      # The guard resets its counter when the upstream transport flag is true.
-      # Check its patch and flag producer so the retry behavior stays active.
+      # The guard keys on the upstream `_transport_failed` flag. Pin that
+      # producer so an upstream change to the flag fails the converge.
       - >-
         'if _transport_failed:'
         in hermes_agent_goal_judge_source

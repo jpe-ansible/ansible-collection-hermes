@@ -106,8 +106,7 @@ probe_state() {
   # stop|length|tool_calls = the model really generated; "error" (or a body
   # with no finish_reason at all) = broken regardless of the 200. The
   # finish_reason check alone is not enough: LiteLLM can remap an upstream
-  # finish_reason "error" to "stop" (core_helpers "Unmapped finish_reason
-  # Middleware can map an upstream error to stop, so also require
+  # finish_reason "error" to "stop", so also require
 
   # completion_tokens >= 1; an error response contains no generated tokens.
 

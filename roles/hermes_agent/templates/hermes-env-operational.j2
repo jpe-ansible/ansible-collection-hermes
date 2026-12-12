@@ -21,7 +21,7 @@
 # it walks its own ladder: OpenSSL's compiled-in path first, then certifi, then
 # the distro locations. The interpreter shipped with the pinned release is a
 # relocatable standalone build whose compiled-in path does not exist on this
-# guest, so the first rung always misses and it settles on certifi — a path
+# guest, so the first rung always misses and it settles on certifi.
 # Use the system CA bundle so HTTP clients keep a stable certificate
 # path across virtualenv updates. The role installs the package that
 # provides it.

@@ -21,9 +21,6 @@ model:
   # Set the generation ceiling below the provider's response limit. This keeps
   # a context-overflow response from triggering repeated compression after the
   # prompt is already minimal.
-  # conversation. Capping model.max_tokens at the server's real limit means
-  # the oversized request is never sent, so the misclassification never
-  # triggers.
   max_tokens: {{ hermes_agent_model_max_tokens }}
   # Resolved from .env at runtime (the LiteLLM router master key).
   api_key: '${HERMES_AGENT_MODEL_API_KEY}'

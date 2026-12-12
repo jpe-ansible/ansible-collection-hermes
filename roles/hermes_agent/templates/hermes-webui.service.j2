@@ -24,7 +24,7 @@ EnvironmentFile=-{{ hermes_agent_hermes_home }}/.env
 EnvironmentFile={{ hermes_agent_proxy_environment_file }}
 {% endif %}
 # bootstrap.py is upstream's ONLY entrypoint — it resolves dependencies and
-# then becomes the server. `--foreground` is the flag its own help text says to
+# then becomes the server. `--foreground` keeps it in the foreground:
 # bootstrap.py replaces itself with server.py in this process, so systemd
 # supervises the server and can stop it.
 #

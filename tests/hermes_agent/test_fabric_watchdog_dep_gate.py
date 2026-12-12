@@ -84,7 +84,7 @@ def _load_probe(tmp_path: Path, gate_source: str | None, installed: str | None):
 
 
 def test_the_exact_pin_against_a_newer_client_is_rejected(tmp_path, capsys) -> None:
-    """Reject an exact pin that does not satisfy the supported minimum."""
+    """Reject an exact pin when the installed client is newer than the pin."""
     probe = _load_probe(tmp_path, GATE_EXACT_PIN, installed="0.9.2")
     assert probe.main() == 1
     assert "REJECT" in capsys.readouterr().out
