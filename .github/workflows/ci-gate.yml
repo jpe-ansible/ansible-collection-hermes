@@ -23,11 +23,10 @@ jobs:
       pull-requests: read
     uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
     with:
-      # The molecule job below runs the scenario with a longer pull request timeout.
+      # The molecule job below runs the scenario.
       molecule: false
 
-  # hermes_ui builds a container image from source, which outlasts the shared CI's
-  # 10-minute pull request Molecule timeout.
+  # Runs the hermes_ui scenario with a 25-minute pull request timeout.
   molecule:
     permissions:
       contents: read
