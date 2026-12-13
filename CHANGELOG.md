@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.1.1...v0.2.0) (2026-12-13)
+
+
+### Features
+
+* **hermes_agent:** fail closed when a required Slack token is missing ([#18](https://github.com/jpe-ansible/ansible-collection-hermes/issues/18)) ([8867e62](https://github.com/jpe-ansible/ansible-collection-hermes/commit/8867e62dc3cb5c1b5fe23e795415de7f264118ac))
+
 ## [0.1.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.1.0...v0.1.1) (2026-12-12)
 
 
