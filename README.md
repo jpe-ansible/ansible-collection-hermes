@@ -1,5 +1,9 @@
 # Hermes
 
+[![CI][ci-badge]][ci-link]
+[![Release][release-badge]][release-link]
+[![License][license-badge]][license-link]
+
 Ansible collection that deploys the Hermes agent, its web UI containers and the Fabric watchdog.
 
 ## Roles
@@ -43,3 +47,10 @@ python -m pytest tests
 ## Licence
 
 Apache-2.0
+
+[ci-badge]: https://github.com/jpe-ansible/ansible-collection-hermes/actions/workflows/ci-gate.yml/badge.svg?branch=main
+[ci-link]: https://github.com/jpe-ansible/ansible-collection-hermes/actions/workflows/ci-gate.yml?query=branch%3Amain
+[release-badge]: https://img.shields.io/github/v/release/jpe-ansible/ansible-collection-hermes?sort=semver
+[release-link]: https://github.com/jpe-ansible/ansible-collection-hermes/releases
+[license-badge]: https://img.shields.io/github/license/jpe-ansible/ansible-collection-hermes
+[license-link]: LICENSE

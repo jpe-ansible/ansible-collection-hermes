@@ -19,6 +19,40 @@ the starvation bug this exists to prevent.
 
 from __future__ import annotations
 
+DOCUMENTATION = r"""
+name: cron_min_gap_minutes
+author:
+  - jpe-ansible maintainers
+version_added: "0.1.0"
+short_description: Return the minimum interval between cron firings in minutes
+description:
+  - "Returns the minimum number of minutes between firings of a standard five-field cron schedule."
+  - "Only the minute and hour fields are considered; day-of-month, month, and day-of-week restrictions are ignored."
+  - "Ignoring calendar restrictions can only make the interval shorter, which is conservative when calculating a safety ceiling."
+positional: schedule
+options:
+  schedule:
+    description:
+      - "A standard five-field cron schedule."
+    type: str
+    required: true
+"""
+
+EXAMPLES = r"""
+- name: Calculate a cron schedule's minimum daily firing interval
+  ansible.builtin.debug:
+    msg: "{{ '*/15 * * * *' | jacobpevans.hermes.cron_min_gap_minutes }}"
+  # The result is 15.
+"""
+
+RETURN = r"""
+_value:
+  description:
+    - "The minimum minutes between firings, considering only minute and hour fields over a 24-hour cycle."
+    - "Returns 1440 when fewer than two distinct firing times occur in a day."
+  type: int
+"""
+
 
 def _expand_field(field: str, lo: int, hi: int) -> set[int]:
     """Expand one cron field (comma-list of N, N-M, */S, N-M/S, or *) to the
