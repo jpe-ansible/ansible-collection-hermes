@@ -1,0 +1,3 @@
+---
+trivial:
+  - CI - run the shared jpe-ansible collection CI and lint changelog fragments with antsibull-changelog.
