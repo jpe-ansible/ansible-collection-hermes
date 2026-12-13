@@ -144,6 +144,9 @@ hermes_agent_model_api_key: >-
                   is not a fallback for any Hermes store.') }}
 
 # --- Slack gateway (Socket Mode) ---
+# Require this identity's own Slack token pair before rendering Slack configuration.
+hermes_agent_slack_required: false
+
 # The role stays injection-agnostic: inventory may provide an identity-scoped
 # value, with this plain environment lookup as the fallback. Empty-string
 # defaults keep the role inert — and the gateway Slack-free — until configured.
