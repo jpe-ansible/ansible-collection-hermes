@@ -18,57 +18,31 @@ permissions:
   pull-requests: read
 
 jobs:
-  ci:
-    permissions:
-      contents: read
-      pull-requests: read
-    uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
-    with:
-      # The molecule job below runs the scenario.
-      molecule: false
-
   collection-ci:
     permissions:
       contents: read
       pull-requests: read
     uses: jpe-ansible/.github/.github/workflows/_collection-ci.yml@v0
-
-  # Runs the hermes_ui scenario with a 25-minute pull request timeout.
-  molecule:
-    permissions:
-      contents: read
-    uses: JacobPEvans/.github/.github/workflows/_molecule.yml@v1
     with:
-      scenarios: '["hermes_ui"]'
-      scenario_require_molecule_yml: true
+      molecule_enabled: true
+      molecule_scenarios: '["hermes_ui"]'
       molecule_roles_path: roles
-      python_install_mode: pip_requirements
-      requirements_files: '["requirements-ci.txt"]'
-      docker_timeout_seconds: 180
-      pull_request_timeout_minutes: 25
-
-  role-tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: '3.13'
-      - name: Install test dependencies
-        run: pip install pyyaml==6.0.3 jinja2==3.1.6 pytest==9.0.2 ansible-core==2.22.1
-      # Tests read the dependency collections' role files from the project collection path.
-      - name: Install dependency collections
-        run: ansible-galaxy collection install -r requirements.yml
-      - name: Run role tests
-        run: python -m pytest -q tests
+      molecule_python_version: "3.13"
+      molecule_python_install_mode: pip_requirements
+      molecule_requirements_files: '["requirements-ci.txt"]'
+      molecule_timeout_minutes: 360
+      molecule_pull_request_timeout_minutes: 25
+      molecule_docker_timeout_seconds: 180
+      repository_test_command: |
+        timeout 10m bash -euo pipefail -c '
+        python3 -m venv "$RUNNER_TEMP/role-tests" &&
+        "$RUNNER_TEMP/role-tests/bin/python" -m pip install \
+          pyyaml==6.0.3 jinja2==3.1.6 pytest==9.0.2 ansible-core==2.22.1 &&
+        "$RUNNER_TEMP/role-tests/bin/ansible-galaxy" collection install -r requirements.yml &&
+        "$RUNNER_TEMP/role-tests/bin/python" -m pytest -q tests'
 
   gate:
-    needs: [ci, molecule, role-tests, collection-ci]
+    needs: [collection-ci]
     # Always runs so a failed or cancelled job fails `gate / Merge Gate` instead of skipping it.
     if: ${{ always() }}
     permissions:
