@@ -26,13 +26,14 @@ author:
 version_added: "0.1.0"
 short_description: Return the minimum interval between cron firings in minutes
 description:
-  - Returns the minimum number of minutes between firings of a standard five-field cron schedule.
-  - Only the minute and hour fields are considered; day-of-month, month, and day-of-week restrictions are ignored.
-  - Ignoring calendar restrictions can only make the interval shorter, which is conservative when calculating a safety ceiling.
-positional:
-  - name: schedule
+  - "Returns the minimum number of minutes between firings of a standard five-field cron schedule."
+  - "Only the minute and hour fields are considered; day-of-month, month, and day-of-week restrictions are ignored."
+  - "Ignoring calendar restrictions can only make the interval shorter, which is conservative when calculating a safety ceiling."
+positional: schedule
+options:
+  schedule:
     description:
-      - A standard five-field cron schedule.
+      - "A standard five-field cron schedule."
     type: str
     required: true
 """
@@ -47,8 +48,8 @@ EXAMPLES = r"""
 RETURN = r"""
 _value:
   description:
-    - The minimum minutes between firings, considering only minute and hour fields over a 24-hour cycle.
-    - Returns 1440 when fewer than two distinct firing times occur in a day.
+    - "The minimum minutes between firings, considering only minute and hour fields over a 24-hour cycle."
+    - "Returns 1440 when fewer than two distinct firing times occur in a day."
   type: int
 """
 
