@@ -1,0 +1,12 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy and configure a Hermes agent.
+    options:
+      hermes_agent_slack_required:
+        type: bool
+        default: false
+        description:
+          - >-
+            When true, the role fails before rendering any Slack configuration
+            if the identity's own bot token or app token is empty.

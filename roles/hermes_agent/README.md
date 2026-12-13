@@ -80,7 +80,10 @@ on a name collision, and check mode moves nothing.
 
 Each agent resolves its own home channel. Splunk and alert destinations are
 independently configurable, and the alert destination must include each app
-that uses native failure delivery.
+that uses native failure delivery. Set `hermes_agent_slack_required: true` to
+fail before rendering Slack configuration when this identity's bot or app
+token is empty. It defaults to `false`, so deployments without Slack keep the
+integration disabled.
 
 ## Source guard
 
