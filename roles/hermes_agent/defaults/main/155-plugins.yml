@@ -12,8 +12,8 @@ hermes_agent_bundle_guest_dir: "{{ hermes_agent_hermes_home }}/bundle"
 
 # Track the reviewed release tag and install its peeled, immutable source.
 # The checksum workflow refreshes the archive hash when Renovate moves revision.
-# renovate: datasource=github-tags depName=vectorize-io/hindsight versioning=semver currentValue=1.2.4
-hermes_agent_hindsight_plugin_revision: f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24
+# renovate: datasource=github-tags depName=vectorize-io/hindsight versioning=semver currentValue=v1.3.2
+hermes_agent_hindsight_plugin_revision: a37f1f3bc7541195ffbb1492b34d957198475698
 hermes_agent_hindsight_plugin_archive_sha256: 1563bc283560371bc3090db001a4e1b02bf8a4171b5dfff4b3a4c2974065ab78
 
 hermes_agent_plugins_core:
