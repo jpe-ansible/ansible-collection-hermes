@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.2.0...v0.3.0) (2026-12-19)
+
+
+### Features
+
+* **hermes_agent:** serve the gateway Webapp with the dashboard OIDC sign-in ([#20](https://github.com/jpe-ansible/ansible-collection-hermes/issues/20)) ([d5eccb9](https://github.com/jpe-ansible/ansible-collection-hermes/commit/d5eccb9050f48524d043cebcaf69c6c4c638f5cf))
+
 ## [0.2.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.1.1...v0.2.0) (2026-12-13)
 
 
