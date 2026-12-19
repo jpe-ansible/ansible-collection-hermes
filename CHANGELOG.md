@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.3.0...v0.3.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **jinja:** write regex escapes with one backslash ([#26](https://github.com/jpe-ansible/ansible-collection-hermes/issues/26)) ([490a7b5](https://github.com/jpe-ansible/ansible-collection-hermes/commit/490a7b5e76cbbd2d4b4a8ef1ca37ca0f398714a7))
+
 ## [0.3.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.2.0...v0.3.0) (2026-12-19)
 
 
