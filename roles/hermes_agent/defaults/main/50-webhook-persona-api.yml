@@ -10,17 +10,26 @@ hermes_agent_webhook_port: >-
   {{ hostvars['localhost']['tofu_data']['constants']['service_ports']['hermes_webhook']
      | mandatory('tofu_data.constants.service_ports.hermes_webhook missing — regenerate tofu_inventory.json') }}
 
-# The dashboard uses the native OIDC guard when it listens beyond
-# loopback. Keep authentication enabled for a public listener.
+# The deprecated dashboard and gateway Webapp use the native OIDC guard when
+# their public URLs are set. Keep authentication enabled for public listeners.
 hermes_agent_dashboard_host: 0.0.0.0
 hermes_agent_dashboard_port: >-
   {{ hostvars['localhost']['tofu_data']['constants']['service_ports']['hermes_dashboard']
      | mandatory('tofu_data.constants.service_ports.hermes_dashboard missing — regenerate tofu_inventory.json') }}
+hermes_agent_dashboard_trusted_proxies: []
 # Build the public URL and client identity from the configured
 # deployment identity.
 hermes_agent_dashboard_public_url: "https://{{ hostname }}.{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}"
 hermes_agent_dashboard_oidc_issuer: "https://authelia.{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}"
 hermes_agent_dashboard_oidc_client_id: "{{ hostname }}-dashboard"
+
+# The official Hermes app signs in through the gateway Webapp. The Webapp
+# shares the dashboard's OIDC provider configuration but has its own listener
+# and public URL setting in config.yaml.
+hermes_agent_webapp_enabled: true
+hermes_agent_webapp_host: 0.0.0.0
+hermes_agent_webapp_port: 9120
+hermes_agent_webapp_public_url: "{{ hermes_agent_dashboard_public_url }}"
 
 # Copy the composed SOUL.md from the configured bundle.
 # Hermes reloads SOUL.md for each message, so content changes need no
