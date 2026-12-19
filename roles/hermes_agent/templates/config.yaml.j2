@@ -88,15 +88,26 @@ display:
   streaming: false
   tool_progress: all
 
-# Native OIDC is mandatory because the dashboard listens beyond loopback.
+# Native OIDC is mandatory because these public listeners use the self-hosted
+# provider. The gateway Webapp reads its public URL from webapp.public_url; the
+# deprecated dashboard keeps its separate dashboard.public_url setting.
 dashboard:
   public_url: '{{ hermes_agent_dashboard_public_url }}'
+{% if hermes_agent_dashboard_trusted_proxies | length > 0 %}
+  trusted_proxies: {{ hermes_agent_dashboard_trusted_proxies | to_json }}
+{% endif %}
   oauth:
     provider: self-hosted
     self_hosted:
       issuer: '{{ hermes_agent_dashboard_oidc_issuer }}'
       client_id: '{{ hermes_agent_dashboard_oidc_client_id }}'
       scopes: 'openid profile email'
+
+webapp:
+  enabled: {{ hermes_agent_webapp_enabled | to_json }}
+  host: '{{ hermes_agent_webapp_host }}'
+  port: {{ hermes_agent_webapp_port }}
+  public_url: '{{ hermes_agent_webapp_public_url }}'
 
 # Keep Hermes' own secret redaction + scanning on.
 security:
