@@ -148,9 +148,8 @@
     owner: "{{ hermes_agent_user }}"
     group: "{{ hermes_agent_user }}"
     mode: "0640"
-  # The Webapp block is read at gateway startup. The digest guard also catches
-  # in-place edits to Hermes-owned keys and records which inputs were restarted.
-  notify: Restart hermes-gateway
+  # finalize.yml restarts on config digest changes, which covers the Webapp
+  # block the gateway reads at startup; Hermes rewrites this file at runtime.
 
 - name: Deploy the Hermes managed config shared by every profile
   ansible.builtin.import_tasks: managed_config.yml
