@@ -153,7 +153,7 @@ hermes_agent_tracker_memory_banks:
 # version-plus-derived-string shape the openbao role uses for its plugin pins.
 #
 # renovate: datasource=pypi depName=hindsight-client
-hermes_agent_hindsight_client_version: "0.10.3"
+hermes_agent_hindsight_client_version: "1.3.2"
 hermes_agent_hindsight_client_pin: "=={{ hermes_agent_hindsight_client_version }}"
 
 # Requirement of the Hindsight plugin in local_embedded mode only (155-plugins.yml).
