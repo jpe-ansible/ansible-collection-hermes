@@ -74,6 +74,54 @@ def _toolsets_fragment(**context: object) -> str:
     )
 
 
+def _dashboard_webapp_fragment(**context: object) -> str:
+    return _render_config_fragment(
+        CONFIG_TEMPLATE,
+        "# Native OIDC is mandatory",
+        "# Keep Hermes' own secret redaction + scanning on.",
+        **context,
+    )
+
+
+def test_gateway_webapp_renders_its_listener_with_shared_dashboard_oidc() -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    dashboard_url = "https://hermes.example.invalid"
+    context = {
+        "hermes_agent_dashboard_public_url": dashboard_url,
+        "hermes_agent_dashboard_trusted_proxies": [],
+        "hermes_agent_dashboard_oidc_issuer": "https://authelia.example.invalid",
+        "hermes_agent_dashboard_oidc_client_id": "hermes-dashboard",
+        "hermes_agent_webapp_enabled": defaults["hermes_agent_webapp_enabled"],
+        "hermes_agent_webapp_host": defaults["hermes_agent_webapp_host"],
+        "hermes_agent_webapp_port": defaults["hermes_agent_webapp_port"],
+        "hermes_agent_webapp_public_url": dashboard_url,
+    }
+
+    assert defaults["hermes_agent_webapp_public_url"] == "{{ hermes_agent_dashboard_public_url }}"
+    assert defaults["hermes_agent_dashboard_trusted_proxies"] == []
+    assert defaults["hermes_agent_webapp_port"] == 9120
+    config = yaml.safe_load(_dashboard_webapp_fragment(**context))
+
+    assert config["dashboard"]["oauth"]["provider"] == "self-hosted"
+    assert config["dashboard"]["oauth"]["self_hosted"] == {
+        "issuer": "https://authelia.example.invalid",
+        "client_id": "hermes-dashboard",
+        "scopes": "openid profile email",
+    }
+    assert "trusted_proxies" not in config["dashboard"]
+    assert config["webapp"] == {
+        "enabled": True,
+        "host": "0.0.0.0",
+        "port": 9120,
+        "public_url": dashboard_url,
+    }
+
+    config_with_proxy = yaml.safe_load(_dashboard_webapp_fragment(
+        **{**context, "hermes_agent_dashboard_trusted_proxies": ["192.0.2.10/32"]}
+    ))
+    assert config_with_proxy["dashboard"]["trusted_proxies"] == ["192.0.2.10/32"]
+
+
 def _slack_fragment(**context: object) -> str:
     return _render_config_fragment(
         CONFIG_TEMPLATE,
