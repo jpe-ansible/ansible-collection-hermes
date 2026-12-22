@@ -53,8 +53,8 @@ hermes_agent_verify_browser_use_markers: >-
 # An in-process retry handles a transient request failure. The watchdog handles
 # persistent backend failures. Its state transitions are debounced and can be
 # disabled through the role settings.
-# Start-rate bound for the long-running units (gateway, dashboard,
-# vikunja-bridge). All three are Restart=always; unbounded, a config-broken unit
+# Start-rate bound for the long-running units (gateway and
+# dashboard). Both are Restart=always; unbounded, a config-broken unit
 # restarted every 5-10s indefinitely, burning CPU while reporting "activating"
 # and alerting nobody.
 #

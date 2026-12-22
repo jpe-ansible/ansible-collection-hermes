@@ -345,9 +345,6 @@ busy="$(cat "${BUSY_FILE}" 2>/dev/null || echo 0)"
 [[ "${busy}" =~ ^[0-9]+$ ]] || busy=0
 
 result="$(probe_state)"
-# Persist the raw probe classification before the saturation grace check so
-# consumers can read this cycle direct result.
-printf '%s\n' "${result}" > "${STATE_DIR}/probe_state"
 # Sustained saturation follows the DOWN path after the configured grace because
 # the service cannot complete the health probe.
 if [[ "${result}" == "busy" ]] && (( BUSY_GRACE_PROBES > 0 && busy + 1 >= BUSY_GRACE_PROBES )); then
