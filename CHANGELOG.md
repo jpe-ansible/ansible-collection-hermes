@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.3.1...v0.3.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **vikunja:** close tasks with a merge patch that keeps the other fields ([#29](https://github.com/jpe-ansible/ansible-collection-hermes/issues/29)) ([0f36f2c](https://github.com/jpe-ansible/ansible-collection-hermes/commit/0f36f2c9d8328859e7f04843401db5dd6ef5e0b5))
+
 ## [0.3.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.3.0...v0.3.1) (2026-12-19)
 
 
