@@ -1,0 +1,110 @@
+"""Jinja filter: which Hindsight worker ids are safe to decommission.
+
+Parses `hindsight-admin worker-status`'s plain-text output (no --json exists
+at the pinned tag — confirmed by reading hindsight_api/admin/cli.py) into
+per-worker claimed-task ages, and returns only the worker ids that are BOTH
+absent from the given inventory group AND show a positive dead signal from
+Hindsight itself: every one of that worker's claimed tasks has gone at least
+`dead_threshold_seconds` since its `last_update_ago` (now() - updated_at,
+the exact field worker-status itself prints). Absence from inventory alone
+is never enough — see the header comment on decommission_stale_workers.yml
+for the same-batch-rename race this guards against.
+
+Upstream ships no separate worker-heartbeat/lease column: confirmed by
+reading hindsight_api/admin/cli.py at the pinned tag (no heartbeat/lease/
+stale reference anywhere, and updated_at is only set at claim time and
+completion, never touched mid-processing). Upstream's own docs instead name
+this exact field as the dead-worker signal: "workers with a growing
+last_update_ago are dead" (admin-cli.md), "Spot workers whose
+last_update_ago keeps growing, indicating a dead or unresponsive worker"
+(monitoring.md) — so that field is used here, not a heartbeat column that
+does not exist.
+
+A task line that fails to parse (unexpected format) is treated as fresh
+(age 0) rather than dead — fail toward keeping a worker, never toward
+decommissioning one on inconclusive evidence.
+"""
+
+from __future__ import annotations
+
+import re
+
+DOCUMENTATION = r"""
+name: hindsight_stale_worker_ids
+author:
+  - jpe-ansible maintainers
+version_added: "0.5.0"
+short_description: Return the Hindsight worker ids that are safe to decommission
+description:
+  - "Parses the plain text of the command hindsight-admin worker-status."
+  - "Returns the workers that are absent from the inventory group and whose claimed tasks all exceed the threshold."
+  - "A task line that cannot be parsed counts as fresh, so its worker is kept."
+positional: inventory_group, dead_threshold_seconds
+options:
+  _input:
+    description:
+      - "Output of the worker status command."
+    type: str
+    required: true
+  inventory_group:
+    description:
+      - "Worker ids that belong to the inventory."
+    type: list
+    elements: str
+    required: true
+  dead_threshold_seconds:
+    description:
+      - "Minimum age of a worker's freshest task update."
+    type: int
+    required: true
+"""
+
+EXAMPLES = r"""
+- name: List the stale workers
+  ansible.builtin.debug:
+    msg: "{{ status.stdout | jacobpevans.hermes.hindsight_stale_worker_ids(groups['hindsight_group'], 4800) }}"
+"""
+
+RETURN = r"""
+_value:
+  description:
+    - "The worker ids that can be decommissioned."
+  type: list
+  elements: str
+"""
+
+_WORKER_BLOCK_RE = re.compile(r"Worker: (\S+) \(\d+ task\(s\)\)\n((?:  .+\n)+)")
+# Non-greedy .+?: str(timedelta) at >=1 day embeds its own ", " ("1 day,
+# 3:04:05" / "2 days, 3:04:05"), so a \S+ token match silently misses every
+# task 24h or older (S-new-1) — stop only at the literal " ago" suffix.
+_LAST_UPDATE_RE = re.compile(r"last_update=(.+?) ago")
+_TIMEDELTA_RE = re.compile(r"^(?:(\d+) days?, )?(\d+):(\d{2}):(\d{2})")
+
+
+def _timedelta_str_to_seconds(text: str) -> int | None:
+    """Parse a Python `str(timedelta)` rendering ("H:MM:SS[.ffffff]" or
+    "D day(s), H:MM:SS[.ffffff]") to whole seconds, or None if unrecognized.
+    """
+    match = _TIMEDELTA_RE.match(text)
+    if not match:
+        return None
+    days, hours, minutes, seconds = match.groups()
+    return (int(days or 0) * 86400) + (int(hours) * 3600) + (int(minutes) * 60) + int(seconds)
+
+
+def hindsight_stale_worker_ids(worker_status_stdout, inventory_group, dead_threshold_seconds):
+    inventory_group = set(inventory_group or [])
+    stale_ids = []
+    for worker_id, tasks_text in _WORKER_BLOCK_RE.findall(worker_status_stdout or ""):
+        if worker_id in inventory_group:
+            continue
+        ages = [_timedelta_str_to_seconds(m) for m in _LAST_UPDATE_RE.findall(tasks_text)]
+        ages = [age if age is not None else 0 for age in ages]
+        if ages and min(ages) > dead_threshold_seconds:
+            stale_ids.append(worker_id)
+    return stale_ids
+
+
+class FilterModule:
+    def filters(self):
+        return {"hindsight_stale_worker_ids": hindsight_stale_worker_ids}

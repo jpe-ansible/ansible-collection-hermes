@@ -2,9 +2,10 @@
 {% import 'config-context-limits.yaml.j2' as context_limits %}
 {% import 'config-monitoring.yaml.j2' as monitoring %}
 {% import 'config-mcp-common.yaml.j2' as mcp with context %}
-# Hermes Agent runtime config managed by Ansible; the daemon owns app updates.
-# Brain requests use the configured LiteLLM endpoint. Memory uses Hindsight;
-# the built-in MEMORY.md/USER.md stores remain disabled.
+# Hermes Agent runtime config (managed by Ansible; the daemon owns app updates).
+# Brain = the LiteLLM router (OpenAI-compatible front door at https://llm.<sub>/v1;
+# it routes the model alias to whichever backend serves it). Memory = Hindsight
+# (best self-hostable, June 2026); the built-in MEMORY.md/USER.md stores are off.
 
 model:
   provider: {{ hermes_agent_model_shared_provider }}
@@ -18,17 +19,27 @@ model:
   # Read at agent_init.py as the top-priority override in
   # get_model_context_length.
   context_length: {{ hermes_agent_model_context_length }}
-  # Set the generation ceiling below the provider's response limit. This keeps
-  # a context-overflow response from triggering repeated compression after the
-  # prompt is already minimal.
+  # ROOT CAUSE of the "Cannot compress further" death loop: the backend
+  # hard-caps one response to 8192 output tokens, but the `custom` provider
+  # profile defaults max_tokens to 65536. Hermes' error_classifier
+  # misclassifies the resulting 400 as context overflow (it matches the
+  # substring "max_tokens" in ANY error) and compresses an already-minimal
+  # conversation. Capping model.max_tokens at the server's real limit means
+  # the oversized request is never sent, so the misclassification never
+  # triggers.
   max_tokens: {{ hermes_agent_model_max_tokens }}
   # Resolved from .env at runtime (the LiteLLM router master key).
   api_key: '${HERMES_AGENT_MODEL_API_KEY}'
+
+# Use the bundled model list instead of refreshing the remote catalog.
+model_catalog:
+  enabled: false
 
 {{ context_limits.top_level(hermes_agent_context_limits) }}
 
 {% set _pepper = (hermes_agent_is_isolated | bool) %}
 {% set _pepper_research = _pepper and (hermes_agent_pepper_research_enabled | default(false) | bool) %}
+{% set _disabled_web_toolsets = [] if hermes_agent_web_backend | default('') | length > 0 else ['web', 'search'] %}
 memory:
   nudge_interval: {{ hermes_agent_memory_nudge_interval | int }}
 {% if hermes_agent_memory_provider | length > 0 %}
@@ -40,7 +51,7 @@ memory:
 
 skills:
   creation_nudge_interval: {{ hermes_agent_skills_creation_nudge_interval | int }}
-  write_approval: {{ hermes_agent_skills_write_approval | to_json }}
+  write_approval: {{ (hermes_agent_capabilities | default({})).skills_write_approval | default(hermes_agent_skills_write_approval) | to_json }}
 
 # agent.log level; rationale at hermes_agent_log_level in defaults.
 logging:
@@ -62,18 +73,16 @@ agent:
   # on top — see defaults/main.yml for the policy rationale).
   # v0.23.0 toolsets.py CLIENT_SURFACE_TOOLSETS: project, desktop_ui, catalog.
 {% set _pepper_denied = ['terminal', 'code_execution', 'web', 'search', 'browser', 'file', 'memory', 'skills', 'delegation', 'project', 'desktop_ui', 'catalog'] %}
-  disabled_toolsets: {{ (hermes_agent_disabled_toolsets + ((_pepper_denied | reject('in', ['web', 'search', 'file', 'memory', 'skills'] if _pepper_research else []) | list) if _pepper else [])) | to_json }}
+  disabled_toolsets: {{ (hermes_agent_disabled_toolsets + _disabled_web_toolsets + ((_pepper_denied | reject('in', ['web', 'search', 'file', 'memory', 'skills'] if _pepper_research else []) | list) if _pepper else [])) | unique | list | to_json }}
 {{ context_limits.tool_output_tools_delegation(hermes_agent_context_limits) }}
 
-# The execution container provides the local tool boundary.
+# Local execution backend (the LXC is the blast-radius boundary).
 terminal:
   backend: local
   timeout: 180
 
-# Web research backend, pinned so auto-detect can never select a keyless default.
-# hermes_agent_web_backend (75-browser.yml) is firecrawl when Firecrawl is enabled, so search
-# and extract share the self-hosted service; otherwise ddgs, which searches only and is
-# installed by tasks/browser.yml. web_extract is the supported path for reading a page.
+# Web research backend, pinned when configured. With no backend, agent.disabled_toolsets
+# denies web and search for every run. web_extract reads pages when Firecrawl is enabled.
 web:
   backend: {{ hermes_agent_web_backend }}
 {% if hermes_agent_web_extract_backend %}
@@ -88,27 +97,7 @@ display:
   streaming: false
   tool_progress: all
 
-# Native OIDC is mandatory because these public listeners use the self-hosted
-# provider. The gateway Webapp reads its public URL from webapp.public_url; the
-# deprecated dashboard keeps its separate dashboard.public_url setting.
-dashboard:
-  public_url: '{{ hermes_agent_dashboard_public_url }}'
-{% if hermes_agent_dashboard_trusted_proxies | length > 0 %}
-  trusted_proxies: {{ hermes_agent_dashboard_trusted_proxies | to_json }}
-{% endif %}
-  oauth:
-    provider: self-hosted
-    self_hosted:
-      issuer: '{{ hermes_agent_dashboard_oidc_issuer }}'
-      client_id: '{{ hermes_agent_dashboard_oidc_client_id }}'
-      scopes: 'openid profile email'
-
-webapp:
-  enabled: {{ hermes_agent_webapp_enabled | to_json }}
-  host: '{{ hermes_agent_webapp_host }}'
-  port: {{ hermes_agent_webapp_port }}
-  public_url: '{{ hermes_agent_webapp_public_url }}'
-
+{% include 'config-dashboard.yaml.j2' %}
 # Keep Hermes' own secret redaction + scanning on.
 security:
   redact_secrets: true
@@ -142,7 +131,8 @@ auxiliary:
     base_url: '{{ hermes_agent_model_base_url }}'
     api_key: '${HERMES_AGENT_MODEL_API_KEY}'
     api_mode: {{ hermes_agent_model_api_mode }}
-    # The goal judge reads its timeout from this configuration key.
+    # Upstream's declared judge-timeout default is this key, not the module
+    # constant (goals.py _goal_judge_timeout, #91022).
     timeout: {{ hermes_agent_kanban_goal_judge_timeout_seconds | float }}
 {% endif %}
 curator:
@@ -195,14 +185,14 @@ a2a_agents:
 {% if _slack_on or _webhook_on %}
 platforms:
 {% if _slack_on %}
-  # Slack delivery behavior: replies and cron continuations go in threads (see
-  # hermes_agent_slack_reply_in_thread for why the two knobs move together).
-  # These are bridged from platforms.<p> by gateway/config.py; Slack enablement
-  # still comes from the SLACK_* tokens in .env, so this block only tunes behavior.
+  # Ordinary replies follow this policy. The shared managed config pins the
+  # cron delivery surface once for every gateway and profile.
+  # The SLACK_* tokens in .env enable Slack.
   slack:
     reply_in_thread: {{ hermes_agent_slack_reply_in_thread | to_json }}
-    cron_continuable_surface: {{ hermes_agent_slack_cron_continuable_surface }}
     gateway_restart_notification: {{ hermes_agent_slack_gateway_restart_notification | default(false) | to_json }}
+{% if hermes_agent_slack_channel_overrides %}    channel_overrides: {{ hermes_agent_slack_channel_overrides | to_json }}
+{% endif %}
     extra:
       allow_bots: {{ hermes_agent_slack_allow_bots | default('none') | to_json }}
 {% if hermes_agent_slack_reaction_triggers | bool %}      reaction_triggers: true
@@ -214,6 +204,9 @@ platforms:
 {% endif %}
 {% set _mcp_youtrack = (hermes_agent_is_isolated | bool) and (hermes_agent_youtrack_mcp_enabled | default(false) | bool) and (hermes_agent_youtrack_mcp_url | length > 0) and (hermes_agent_youtrack_mcp_token | length > 0) %}
 {% set _mcp_vault = (hermes_agent_is_isolated | bool) and (hermes_agent_pepper_vault_enabled | default(false) | bool) and (hermes_agent_pepper_vault_repo_url | default('') | trim | length > 0) %}
+{% set _mcp_notion = (hermes_agent_notion_mcp_enabled | default(false) | bool) %}
+{% set _mcp_homeassistant = (hermes_agent_homeassistant_mcp_enabled | default(false) | bool) %}
+{% set _mcp_bambuddy = (hermes_agent_bambuddy_mcp_enabled | default(false) | bool) %}
 {% set _mcp_splunk = (hermes_agent_splunk_access | bool) and (hermes_agent_splunk_mcp_enabled | bool) and (hermes_agent_splunk_mcp_url | length > 0) %}
 {# Context7's hosted MCP serves unauthenticated requests (verified: keyless
    `initialize` returns 200); a key only raises the shared rate limit. So this
@@ -225,7 +218,7 @@ platforms:
 {% set _mcp_vikunja = (hermes_agent_vikunja_mcp_enabled | bool) %}
 {% set _mcp_crawl4ai = (hermes_agent_crawl4ai_mcp_enabled | default(false) | bool) %}
 {% set _mcp_nautobot = (hermes_agent_nautobot_mcp_enabled | bool) %}
-{% if _mcp_vault or _mcp_youtrack or _mcp_splunk or _mcp_context7 or _mcp_docs or _mcp_grep or _mcp_vikunja or _mcp_crawl4ai or _mcp_nautobot %}
+{% if _mcp_vault or _mcp_notion or _mcp_homeassistant or _mcp_bambuddy or _mcp_youtrack or _mcp_splunk or _mcp_context7 or _mcp_docs or _mcp_grep or _mcp_vikunja or _mcp_crawl4ai or _mcp_nautobot %}
 # MCP servers. ${VARS} resolve from .env at connect time, so tokens/endpoints
 # never land in this file. Splunk is omitted until its creds are present;
 # Context7 is keyless so it renders whenever enabled.
@@ -240,6 +233,22 @@ mcp_servers:
     resources: false
     prompts: false
 {% endif %}
+{% if _mcp_notion %}
+  notion:
+    command: {{ hermes_agent_notion_mcp_command }}
+    args: []
+    {{ mcp.settings() }}
+    env:
+      NOTION_TOKEN: "${NOTION_TOKEN}"
+{% for key, value in (hermes_agent_proxy_environment if hermes_agent_proxy_only | bool else {}) | dictsort %}
+      {{ key }}: {{ value | to_json }}
+{% endfor %}
+    tools:
+      include: {{ hermes_agent_notion_mcp_tools | to_json }}
+    resources: false
+    prompts: false
+{% endif %}
+{% include 'config-mcp-smart-home.yaml.j2' %}
 {% if _mcp_youtrack %}
 {% for server in ['youtrack', 'youtrack_intake'] %}
   {{ server }}:
