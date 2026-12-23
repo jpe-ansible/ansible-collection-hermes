@@ -6,76 +6,20 @@ They use the digest's existing send_to_issues() path and remain visible when
 the heartbeat is suppressed. Stall messages report measured state without
 guessing at a cause.
 
+The rendered digest module and its config fixtures come from
+_kanban_digest_shared.py, as in the other split digest self-checks.
+
 Runs bare (`python3 tests/hermes_agent/test_kanban_board_alarms.py`) or under
 pytest. Plain asserts, no fixtures, no framework.
 """
-import importlib.util
-import re
-import tempfile
 from pathlib import Path
+
 from _role_files import role_defaults
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE_PATH = REPO_ROOT / "roles/hermes_agent/templates/kanban-digest.py.j2"
-DEFAULTS_PATH = REPO_ROOT / "roles" / "hermes_agent"
-
-TMP = Path(tempfile.mkdtemp(prefix="kanban-board-alarms-selfcheck-"))
-FIXTURE_CONFIG = {
-    "DB_PATH": str(TMP / "kanban.db"),
-    "CONFIG_PATH": str(TMP / "config.yaml"),
-    "PROFILES_DIR": str(TMP / "profiles"),
-    "STATE_PATH": str(TMP / "kanban-digest.json"),
-    "TITLE": "Kanban Board Digest",
-    "INTERVAL_MIN": 15,
-    "HEARTBEAT_HOURS": 6,
-    "ISSUES_CHANNEL": "C_ISSUES",
-    "NOISE_CHANNEL": "C_NOISE",
-    "HERMES_BIN": str(TMP / "no-such-hermes-binary"),
-    "ISSUES_MARKER": "[ISSUES]",
-    "STALL_TICKS_THRESHOLD": 3,
-    "TIMEOUT_RATE_THRESHOLD": 3,
-    "BLOCKED_GROWTH_THRESHOLD": 3,
-}
-
-
-def load_digest_module():
-    """Render the template's config lines to fixtures and load it as a module.
-
-    Same mechanism test_kanban_digest.py uses: any new `NAME = ... {{ }}`
-    constant the template gains must show up here too, or this assertion is
-    exactly what catches the drift. The rendered source is written to a real
-    .py file and loaded via importlib — the same mechanics that run the
-    deployed script, not a string-eval shortcut.
-    """
-    out = []
-    for line in TEMPLATE_PATH.read_text().splitlines():
-        if "ansible_managed" in line:
-            continue
-        match = re.match(r"^(\w+) = .*\{\{", line)
-        if match:
-            name = match.group(1)
-            assert name in FIXTURE_CONFIG, f"template config {name} has no self-check fixture"
-            out.append(f"{name} = {FIXTURE_CONFIG[name]!r}")
-            continue
-        out.append(line)
-    rendered = "\n".join(out)
-    assert "{{" not in rendered, "self-check left an unrendered Jinja expression"
-    rendered_path = TMP / "kanban_digest_rendered.py"
-    rendered_path.write_text(rendered)
-    spec = importlib.util.spec_from_file_location("kanban_board_alarms", rendered_path)
-    assert spec is not None and spec.loader is not None, \
-        "rendered template did not resolve to a loadable module"
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-DIGEST = load_digest_module()
+from _kanban_digest_shared import DEFAULTS_PATH, DIGEST, NOW, TEMPLATE_PATH
 
 
 # --- alarm (a): stalled board — ready work, nothing running ------------------
 
-NOW = 1785000000.0
 NO_RUNS = []
 A_FINISHED_RUN = [{"outcome": "completed"}]
 NO_RUNNING = []
