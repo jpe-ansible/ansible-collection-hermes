@@ -12,7 +12,7 @@
   block:
     - name: Configure the existing guest proxy files
       ansible.builtin.include_role:
-        name: agent_guest
+        name: jacobpevans.ci.agent_guest
         tasks_from: proxy
         public: true
 

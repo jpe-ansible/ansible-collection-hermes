@@ -30,7 +30,8 @@ collections:
 
 The roles also need the collections in this repository's
 [requirements.yml](requirements.yml): `jacobpevans.platform`,
-`jacobpevans.llm_router`, `dryvist.homelab` and `dryvist.ai_agents`.
+`jacobpevans.llm_router`, `jacobpevans.ci`, `dryvist.homelab` and
+`dryvist.ai_agents`.
 
 ## Usage
 

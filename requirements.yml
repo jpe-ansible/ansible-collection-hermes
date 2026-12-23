@@ -18,3 +18,7 @@ collections:
   - name: https://github.com/jpe-ansible/ansible-collection-llm-router.git
     type: git
     version: v0
+  # jacobpevans.ci: agent_guest gives the agents' guest its proxy settings.
+  - name: https://github.com/jpe-ansible/ansible-collection-ci.git
+    type: git
+    version: v0
