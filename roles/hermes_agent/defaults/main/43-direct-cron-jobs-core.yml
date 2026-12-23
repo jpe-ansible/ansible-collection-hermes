@@ -120,18 +120,14 @@ hermes_agent_direct_cron_jobs_core:
          and hermes_agent_slack_bot_token | length > 0
          and hermes_agent_slack_app_token | length > 0
          and 'github-maint' in hermes_agent_slack_profile_deliver_targets }}
-  # Daily read-only release notes for dependencies Renovate already tracks.
+  # Withdrawn: pepper-release-watch covers releases, so this job is not reconciled and its installed copy is removed.
   - name: "{{ hermes_agent_release_watch_cron_name }}"
     schedule: "{{ hermes_agent_release_watch_cron_schedule }}"
     prompt_file: hermes-release-watch.md
     skill: dryvist/github-issues
     deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
     terse_when_healthy: true
-    enabled: >-
-      {{ hermes_agent_github_identity_enabled | bool
-         and hermes_agent_slack_bot_token | length > 0
-         and hermes_agent_slack_app_token | length > 0
-         and hermes_agent_slack_home_channel | length > 0 }}
+    enabled: false
     identities: [hermes]
   # Disabled because it exceeds 1800s; enabled:false stops reconciliation from
   # recreating it, and the pause task stops its guest copy.

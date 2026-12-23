@@ -25,7 +25,7 @@ EXPECTED_RUNS = {
         "nightly": ("assistant-nightly-inbox-groom", "11 7 * * *"),
     },
     "pepper": {
-        "hourly": ("ai-news-hourly", "2,18,32,46 * * * *"),
+        "hourly": ("ai-news-hourly", "18 * * * *"),
         "morning": ("pepper-ai-news-digest", "11 12 * * *"),
         "midday": ("pepper-open-items-follow-up", "11 17 * * *"),
         "evening": ("pepper-daily-summary", "19 23 * * *"),
@@ -54,6 +54,13 @@ NEW_ROWS = {
 }
 
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
+
+# Rows whose own catalog prompt states the quiet-run rules, so they carry no
+# prompt_tail of their own.
+OWN_PROMPT_ROWS = {
+    "pepper-open-items-follow-up": "hermes_agent_pepper_follow_up_cron_prompt",
+    "pepper-daily-summary": "hermes_agent_pepper_daily_summary_cron_prompt",
+}
 
 
 def _owned_jobs(identity: str) -> dict[str, dict]:
@@ -151,13 +158,25 @@ def test_new_prompts_end_quietly_and_check_their_sent_record() -> None:
         _JINJA.from_string(row["name"]).render(**DEFAULTS): row
         for row in DEFAULTS["hermes_agent_direct_cron_jobs"]
     }
-    for name in NEW_ROWS:
+    for name in NEW_ROWS - set(OWN_PROMPT_ROWS):
         tail = " ".join(jobs[name]["prompt_tail"].split())
         assert "check this job's sent record" in tail, name
         assert "once in a rolling 24-hour period" in tail, name
         assert tail.endswith(
             "If nothing changed since the last run, reply exactly [SILENT]."
         ), name
+
+
+def test_pepper_follow_up_and_summary_rows_use_their_own_catalog_prompts() -> None:
+    jobs = {
+        _JINJA.from_string(row["name"]).render(**DEFAULTS): row
+        for row in DEFAULTS["hermes_agent_direct_cron_jobs"]
+    }
+    for name, prompt_var in OWN_PROMPT_ROWS.items():
+        row = jobs[name]
+        assert row["prompt_var"] == prompt_var, name
+        assert prompt_var in DEFAULTS["hermes_agent_catalog_prompt_sources"], prompt_var
+        assert "prompt_tail" not in row, name
 
 
 def test_pepper_weekly_scouting_row_uses_the_scouting_prompt_on_the_research_gate() -> None:

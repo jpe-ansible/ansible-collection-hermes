@@ -19,6 +19,10 @@ hermes_agent_catalog_prompt_sources:
       hermes_agent_wiki_path: "{{ hermes_agent_wiki_path }}"
   hermes_agent_pepper_scouting_cron_prompt:
     prompt_file: hermes-pepper-scouting.md
+  hermes_agent_pepper_follow_up_cron_prompt:
+    prompt_file: hermes-pepper-follow-up.md
+  hermes_agent_pepper_daily_summary_cron_prompt:
+    prompt_file: hermes-pepper-daily-summary.md
   hermes_agent_anomaly_hunt_cron_prompt:
     prompt_file: hermes-anomaly-hunt.md
   hermes_agent_app_seeding_cron_prompt:
