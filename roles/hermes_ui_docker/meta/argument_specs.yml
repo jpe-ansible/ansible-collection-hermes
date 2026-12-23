@@ -1,0 +1,335 @@
+---
+argument_specs:
+  main:
+    short_description: Run the chat UI, operations dashboard, and optional fleet board as Docker Compose services.
+    options:
+      hermes_ui_docker_workspace_image:
+        type: str
+        description:
+          - >-
+            Pinned published hermes-workspace image tag; kept
+            version-controlled so updates stay reviewable.
+      hermes_ui_docker_workspace_service:
+        type: str
+        default: hermes-workspace
+        description:
+          - >-
+            Compose service name of the hermes-workspace UI.
+      hermes_ui_docker_workspace_container_name:
+        type: str
+        default: hermes-workspace
+        description:
+          - >-
+            Container name of the hermes-workspace UI.
+      hermes_ui_docker_workspace_internal_port:
+        type: int
+        default: 3000
+        description:
+          - >-
+            Port hermes-workspace listens on inside the container; fixed by
+            the upstream image.
+      hermes_ui_docker_workspace_password:
+        type: str
+        no_log: true
+        description:
+          - >-
+            CLAUDE_PASSWORD for hermes-workspace, from the configured secret
+            source; the workspace refuses a non-loopback bind without it.
+      hermes_ui_docker_workspace_hermes_api_url:
+        type: str
+        description:
+          - >-
+            Agent API URL handed to hermes-workspace.
+      hermes_ui_docker_workspace_hermes_dashboard_url:
+        type: str
+        description:
+          - >-
+            Dashboard URL handed to hermes-workspace.
+      hermes_ui_docker_workspace_hermes_api_token:
+        type: str
+        no_log: true
+        description:
+          - >-
+            Bearer token for the gateway job API when it is set server-side;
+            empty dials the gateway unauthenticated.
+      hermes_ui_docker_mission_control_repo:
+        type: str
+        default: https://github.com/builderz-labs/mission-control.git
+        description:
+          - >-
+            Repository mission-control is cloned from.
+      hermes_ui_docker_mission_control_ref:
+        type: str
+        description:
+          - >-
+            Pinned tag mission-control is built from.
+      hermes_ui_docker_mission_control_service:
+        type: str
+        default: mission-control
+        description:
+          - >-
+            Compose service name of the operations dashboard.
+      hermes_ui_docker_mission_control_container_name:
+        type: str
+        default: mission-control
+        description:
+          - >-
+            Container name of the operations dashboard.
+      hermes_ui_docker_mission_control_internal_port:
+        type: int
+        default: 3000
+        description:
+          - >-
+            Port mission-control listens on inside the container.
+      hermes_ui_docker_mission_control_gateway_optional:
+        type: str
+        default: "true"
+        description:
+          - >-
+            Build arg that lets mission-control run with no agent gateway
+            reachable in the client bundle.
+      hermes_ui_docker_mission_control_auth_user:
+        type: str
+        no_log: true
+        description:
+          - >-
+            Admin account user seeded into mission-control, from the
+            configured secret source.
+      hermes_ui_docker_mission_control_auth_pass:
+        type: str
+        no_log: true
+        description:
+          - >-
+            Admin account password seeded into mission-control, from the
+            configured secret source.
+      hermes_ui_docker_mission_control_allowed_hosts:
+        type: str
+        description:
+          - >-
+            Comma-separated Host header allowlist mission-control serves.
+      hermes_ui_docker_paperclip_enabled:
+        type: bool
+        default: false
+        description:
+          - >-
+            Build and run the optional fleet board from its pinned source.
+      hermes_ui_docker_paperclip_agents_enabled:
+        type: bool
+        default: false
+        description:
+          - >-
+            Reconcile the fleet board's agent roster and administrator.
+      hermes_ui_docker_paperclip_sign_up_open:
+        type: bool
+        default: false
+        description:
+          - >-
+            One-time open sign-up used to create the first administrator.
+      hermes_ui_docker_paperclip_admin_name:
+        type: str
+        default: Fleet board admin
+        description:
+          - >-
+            Display name of the fleet board administrator.
+      hermes_ui_docker_paperclip_admin_email:
+        type: str
+        default: fleet-board-admin@example.com
+        no_log: true
+        description:
+          - >-
+            Login email of the fleet board administrator.
+      hermes_ui_docker_paperclip_admin_password:
+        type: str
+        no_log: true
+        description:
+          - >-
+            Password of the fleet board administrator, from the configured
+            secret source.
+      hermes_ui_docker_paperclip_company_name:
+        type: str
+        default: Agent fleet
+        description:
+          - >-
+            Fleet board company the declared agents belong to.
+      hermes_ui_docker_paperclip_bootstrap_argv:
+        type: list
+        elements: str
+        description:
+          - >-
+            Argument vector the bootstrap command runs inside the container
+            to invite the first administrator.
+      hermes_ui_docker_paperclip_hermes_api_base_url:
+        type: str
+        description:
+          - >-
+            Gateway API base URL each fleet board agent dials, before the
+            agent's profile path.
+      hermes_ui_docker_paperclip_agents:
+        type: list
+        elements: dict
+        description:
+          - >-
+            Fleet board agents to reconcile; each entry carries a name, a
+            profile path, and a title.
+      hermes_ui_docker_paperclip_repo:
+        type: str
+        default: https://github.com/paperclipai/paperclip.git
+        description:
+          - >-
+            Repository the fleet board is cloned from.
+      hermes_ui_docker_paperclip_ref:
+        type: str
+        description:
+          - >-
+            Pinned tag the fleet board is built from.
+      hermes_ui_docker_paperclip_service:
+        type: str
+        default: paperclip
+        description:
+          - >-
+            Compose service name of the fleet board.
+      hermes_ui_docker_paperclip_container_name:
+        type: str
+        default: paperclip
+        description:
+          - >-
+            Container name of the fleet board.
+      hermes_ui_docker_paperclip_internal_port:
+        type: int
+        default: 3100
+        description:
+          - >-
+            Port the fleet board listens on inside the container; fixed by
+            the upstream app.
+      hermes_ui_docker_paperclip_home:
+        type: str
+        default: /paperclip
+        description:
+          - >-
+            Directory inside the container where the fleet board keeps its
+            embedded database, storage, and secrets key.
+      hermes_ui_docker_paperclip_deployment_mode:
+        type: str
+        default: authenticated
+        description:
+          - >-
+            Deployment mode; sign-in stays required.
+      hermes_ui_docker_paperclip_deployment_exposure:
+        type: str
+        default: private
+        description:
+          - >-
+            Exposure; the board is not publicly reachable.
+      hermes_ui_docker_paperclip_telemetry_disabled:
+        type: str
+        default: "1"
+        description:
+          - >-
+            Telemetry off: no tracing endpoint is rendered.
+      hermes_ui_docker_paperclip_do_not_track:
+        type: str
+        default: "1"
+        description:
+          - >-
+            Error reporting off: no reporting address is rendered.
+      hermes_ui_docker_data_dir:
+        type: str
+        default: /opt/hermes-ui
+        description:
+          - >-
+            Project directory holding the compose file and the source
+            clones.
+      hermes_ui_docker_state_dir:
+        type: str
+        default: /var/lib/hermes-ui
+        description:
+          - >-
+            Bind-mounted persistent state root, surviving compose recreates
+            and image rebuilds.
+      hermes_ui_docker_mission_control_data_dir:
+        type: str
+        description:
+          - >-
+            Bind-mounted SQLite state of mission-control, its only stateful
+            service.
+      hermes_ui_docker_paperclip_data_dir:
+        type: str
+        description:
+          - >-
+            Bind-mounted state (embedded database, storage, secrets key) of
+            the fleet board.
+      hermes_ui_docker_paperclip_uid:
+        type: int
+        default: 1000
+        description:
+          - >-
+            uid the fleet board image runs as; owns its state mount.
+      hermes_ui_docker_paperclip_gid:
+        type: int
+        default: 1000
+        description:
+          - >-
+            gid the fleet board image runs as; owns its state mount.
+      hermes_ui_docker_mission_control_uid:
+        type: int
+        default: 1001
+        description:
+          - >-
+            uid the mission-control image runs as; chowns its state mount on
+            first boot.
+      hermes_ui_docker_mission_control_gid:
+        type: int
+        default: 1001
+        description:
+          - >-
+            gid the mission-control image runs as; chowns its state mount on
+            first boot.
+      hermes_ui_docker_restart_policy:
+        type: str
+        default: unless-stopped
+        description:
+          - >-
+            Compose restart policy for all three services.
+      hermes_ui_docker_storage_driver:
+        type: str
+        default: fuse-overlayfs
+        description:
+          - >-
+            Docker storage driver handed to the shared docker_engine
+            dependency.
+      _hermes_ui_docker_port_err:
+        type: str
+        description:
+          - >-
+            Error message the port variables raise when the tofu-owned
+            service_ports map is stale.
+      hermes_ui_docker_workspace_port:
+        type: int
+        description:
+          - >-
+            Published host port of hermes-workspace, from the tofu-owned
+            service_ports constants.
+      hermes_ui_docker_mission_control_port:
+        type: int
+        description:
+          - >-
+            Published host port of mission-control, from the tofu-owned
+            service_ports constants.
+      hermes_ui_docker_paperclip_port:
+        type: int
+        description:
+          - >-
+            Published host port of the fleet board, from the tofu-owned
+            service_ports constants.
+      hermes_ui_docker_health_retries:
+        type: int
+        default: 30
+        description:
+          - >-
+            Retries for the health endpoint checks.
+      hermes_ui_docker_health_delay:
+        type: int
+        default: 10
+        description:
+          - >-
+            Delay in seconds between health endpoint checks.
