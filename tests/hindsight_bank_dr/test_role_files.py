@@ -14,7 +14,6 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 ROLE = REPO_ROOT / "roles" / "hindsight_bank_dr"
-HINDSIGHT_PLAYBOOK = REPO_ROOT / "playbooks" / "hindsight.yml"
 
 # Defaults whose YAML value is itself unrendered Jinja (env lookups) are
 # dropped here -- plain jinja2.Environment has neither Ansible's `lookup()`

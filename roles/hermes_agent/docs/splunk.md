@@ -153,10 +153,10 @@ profile. Ordinary Slack replies remain controlled separately by
 | `splunk-deepdive` | weekly | characterize one index → wiki + memory |
 
 The `splunk-digest` card that used to sit here (hourly "what I'm seeing +
-current normal" heartbeat) is REMOVED (2026-08-01) — see `docs/HERMES_OPS.md`
+current normal" heartbeat) is REMOVED (2026-08-01) — see [HERMES_OPS.md](https://github.com/jpe-ansible/ansible-hermes/blob/main/docs/HERMES_OPS.md)
 "Kanban cards" for why. Its topic is covered by the script-fed
 `splunk-status-digest` cron instead (no LLM in its fact path); see "Script
-crons" in `docs/HERMES_OPS.md`.
+crons" in [HERMES_OPS.md](https://github.com/jpe-ansible/ansible-hermes/blob/main/docs/HERMES_OPS.md).
 
 Each workload is gated on Hermes being able to **both** query Splunk
 (`hermes_agent_splunk_mcp_url` set) **and** deliver to Slack (bot + app tokens +

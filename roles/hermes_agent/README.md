@@ -54,7 +54,7 @@ It attaches to a loopback-only Chromium CDP service and is available through
 Hermes's existing terminal toolset and the upstream `browser-use` skill; this
 does not configure a Browser Use Cloud provider or credential.
 
-See also [docs/HERMES_OPS.md](../../docs/HERMES_OPS.md) for the operations
+See also [HERMES_OPS.md](https://github.com/jpe-ansible/ansible-hermes/blob/main/docs/HERMES_OPS.md) for the operations
 runbook (cron fleet, memory, credentials, serving self-heal) — this README
 covers the role's configuration surface; that doc covers running it.
 

@@ -133,7 +133,7 @@ not track any serving profile. Naming a profile never raises real concurrency by
 itself; changing the shared cap is a separate, deliberate operator decision.
 
 **Verifying a new profile** (manual, not part of the converge — it burns an
-LLM run): see "Profile smoke test" in `docs/HERMES_OPS.md`.
+LLM run): see "Profile smoke test" in [HERMES_OPS.md](https://github.com/jpe-ansible/ansible-hermes/blob/main/docs/HERMES_OPS.md).
 
 Full page: <https://docs.jacobpevans.com/autonomous-agents/hermes-operating-profiles>
 (concept, table, and the decision rule for the public docs site).
