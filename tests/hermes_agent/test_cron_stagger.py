@@ -34,8 +34,7 @@ def _render(value: str) -> str:
     lives in `130-workload-reframe.yml`, referenced by `43-*` as
     `hermes_agent_kanban_reviewer_job`) or a whole-value `{{ hermes_agent_x
     }}` reference (every other job); both render identically here."""
-    value = value
-    for _ in range(3):
+    for dummy in range(3):
         if "{{" not in value:
             break
         value = _JINJA_ENV.from_string(value).render(**DEFAULTS).strip()

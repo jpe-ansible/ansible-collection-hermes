@@ -257,7 +257,7 @@ def test_gated_off_job_on_an_existing_profile_home_stays_listed_so_it_can_be_wit
 
 
 def test_a_job_whose_row_is_gone_is_withdrawn_by_its_marker():
-    listed, _, _ = _batch_facts([], host="hermes", existing={HOME, SPLUNK_ADMIN})
+    listed = _batch_facts([], host="hermes", existing={HOME, SPLUNK_ADMIN})[0]
     assert SPLUNK_ADMIN in listed, "a profile without any row left is still listed"
     task = _named(_load("cron_reconcile.yml"), "Direct cron | Withdraw every job whose row is gone")
     assert include_file(task) == "reconcile_direct_cron_withdraw.yml"

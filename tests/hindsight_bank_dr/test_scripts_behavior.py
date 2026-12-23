@@ -121,6 +121,7 @@ def _run(script: Path, stubdir: Path, extra_env: dict[str, str]) -> subprocess.C
         text=True,
         env=env,
         timeout=30,
+        check=False,
     )
 
 

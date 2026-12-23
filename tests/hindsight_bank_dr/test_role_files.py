@@ -66,6 +66,7 @@ def _bash_syntax_ok(script: str) -> tuple[bool, str]:
         input=script,
         capture_output=True,
         text=True,
+        check=False,
     )
     return result.returncode == 0, result.stderr
 

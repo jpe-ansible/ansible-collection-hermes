@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Report how many times each hermes_agent pinned-source patch matches upstream.
 
 The tests run the role's regexps against PINNED_* snippets copied into
@@ -143,7 +142,7 @@ def _slurp_result(task: dict, sources: dict[str, str]) -> tuple[str, dict] | Non
         if isinstance(src, str) and re.fullmatch(r"\s*{{\s*item\s*}}\s*", src):
             paths = [_upstream_path(item) for item in loop]
         else:
-            paths = [_upstream_path(src) for _ in loop]
+            paths = [_upstream_path(src)] * len(loop)
         return register, {
             "results": [_encoded(sources.get(path) if path else None) for path in paths]
         }
@@ -194,7 +193,7 @@ def _block_index(config: dict, lines: list[str]) -> int:
 def _apply_block(task: dict, sources: dict[str, str], environment: Environment) -> None:
     """Insert a blockinfile block (between its markers) into the in-memory source."""
     config = task["ansible.builtin.blockinfile"]
-    relative = str(config.get("path", "")).split("}}/")[-1]
+    relative = str(config.get("path", "")).rsplit("}}/", maxsplit=1)[-1]
     source = sources.get(relative)
     if source is None:
         print(f"  n/a  {task['name']}  ({relative} not in this release)")
@@ -225,7 +224,7 @@ def _apply_patch(task: dict, sources: dict[str, str], environment: Environment) 
     expected = int(
         task.get("vars", {}).get("hermes_agent_pinned_patch_expected_matches", 1)
     )
-    relative = str(config.get("path", "")).split("}}/")[-1]
+    relative = str(config.get("path", "")).rsplit("}}/", maxsplit=1)[-1]
     source = sources.get(relative)
     if source is None:
         print(f"  n/a  {name}  ({relative} not in this release)")

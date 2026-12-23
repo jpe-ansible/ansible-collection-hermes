@@ -77,7 +77,8 @@ def test_hindsight_is_the_default_provider_and_local_memory_stays_off() -> None:
         else:
             # Built-in memory stays off. A profile uses Hindsight only when its
             # memory switch is on and it has its own memory_bank_id.
-            assert "{% set _external_memory_on = hermes_agent_profile.memory_enabled | default(true) | bool and _profile_memory_bank_id | length > 0 and hermes_agent_memory_provider == 'hindsight' %}" in source
+            assert ("{% set _external_memory_on = hermes_agent_profile.memory_enabled | default(true) | bool "
+                    "and _profile_memory_bank_id | length > 0 and hermes_agent_memory_provider == 'hindsight' %}") in source
             assert "{% set _profile_memory_bank_id = hermes_agent_profile.memory_bank_id | default('') | trim %}" in source
             assert "provider: {{ hermes_agent_memory_provider if _external_memory_on else 'builtin' }}" in memory
             assert "memory_enabled: false" in memory
@@ -151,14 +152,12 @@ def test_hindsight_readiness_probe_is_read_only_and_uses_rendered_agent_config()
     assert "retain" not in source.lower()
 
 
-
 def test_an_unseeded_gateway_key_keeps_the_direct_config_values() -> None:
     config = _render_hindsight_config("hermes")
 
     assert config["api_url"] == "https://hindsight.example.test"
     assert config["api_key"] == "fixture-hindsight-api-key"
     assert config["bank_id"] == "hermes"
-
 
 
 def test_gateway_config_never_uses_the_hindsight_tenant_key() -> None:
@@ -170,14 +169,11 @@ def test_gateway_config_never_uses_the_hindsight_tenant_key() -> None:
     assert config["api_key"] != "fixture-hindsight-api-key"
 
 
-
 def test_nonlocked_local_external_config_matches_develop_render_byte_for_byte() -> None:
     expected = (
         Path(__file__).parent / "fixtures" / "hindsight-config-nonlocked-develop.json"
     ).read_text()
     assert _render_hindsight_config_text("hermes") == expected
-
-
 
 
 def test_hindsight_config_enables_current_turn_recall_in_both_modes() -> None:

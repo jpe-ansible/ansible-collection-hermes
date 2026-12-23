@@ -51,7 +51,7 @@ def test_trusted_proxies_must_be_addresses(tmp_path):
             ['ansible-playbook', '-i', 'localhost,', str(playbook), '-e',
              json.dumps({'hermes_agent_webapp_trusted_proxies': proxies,
                          'ansible_python_interpreter': sys.executable})],
-            cwd=TEMPLATES.parents[2], capture_output=True, text=True)
+            cwd=TEMPLATES.parents[2], capture_output=True, text=True, check=False)
 
     good = check('192.0.2.10', '192.0.2.0/24')
     assert good.returncode == 0, good.stdout + good.stderr

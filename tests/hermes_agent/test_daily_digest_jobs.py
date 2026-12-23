@@ -27,11 +27,11 @@ def test_digest_jobs_render_distinct_hours_allowed_minute_and_exemption_flag() -
     hours = []
     for job in jobs:
         schedule = str(job["schedule"])
-        for _ in range(3):
+        for dummy in range(3):
             if "{{" not in schedule:
                 break
             schedule = ENV.from_string(schedule).render(**DEFAULTS).strip()
-        minute, hour, *_ = schedule.split()
+        minute, hour = schedule.split()[:2]
         assert int(minute) in allowed_minutes
         hours.append(int(hour))
         assert job["home_channel_digest"] is True

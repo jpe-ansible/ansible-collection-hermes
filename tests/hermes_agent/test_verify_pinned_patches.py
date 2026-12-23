@@ -77,7 +77,7 @@ def test_readback_asserts_run_in_place_against_the_source_they_read(tmp_path):
         (f"{where}:30", "'original' in pinned_source"),
         (f"{where}:33", "'patched' not in pinned_source"),
     ]
-    assert [location for location, _ in report.skipped] == [f"{where}:34"]
+    assert [item[0] for item in report.skipped] == [f"{where}:34"]
 
 
 if __name__ == "__main__":
