@@ -5,33 +5,28 @@ argument_specs:
     options:
       fabric_watchdog_interval:
         type: str
-        default: "2min"
         description:
           - >-
             Cadence of the probe timer (systemd OnUnitActiveSec).
       fabric_watchdog_probe_timeout:
         type: int
-        default: 8
         description:
           - >-
             Per-probe timeout in seconds for the HTTP endpoint probes.
       fabric_watchdog_down_after:
         type: int
-        default: 3
         description:
           - >-
             Consecutive DOWN samples that must accumulate before an alert
             fires.
       fabric_watchdog_up_after:
         type: int
-        default: 2
         description:
           - >-
             Consecutive UP samples that must accumulate before an alert
             clears.
       fabric_watchdog_state_dir:
         type: str
-        default: /var/lib/fabric-watchdog
         description:
           - >-
             Directory holding the per-target probe state, so alerts fire only
@@ -51,74 +46,63 @@ argument_specs:
             successful run and reported-run high-water mark.
       fabric_watchdog_success_missed_cycles:
         type: int
-        default: 3
         description:
           - >-
             How many of a job's own cadence with no success before silence
             is called.
       fabric_watchdog_success_floor_minutes:
         type: int
-        default: 30
         description:
           - >-
             Floor: minimum silence before a job is called silent, whatever
             its cadence.
       fabric_watchdog_success_ceiling_minutes:
         type: int
-        default: 1440
         description:
           - >-
             Ceiling: maximum silence a job may keep before it is called
             silent, however fast its cadence.
       fabric_watchdog_success_fleet_rollup_at:
         type: int
-        default: 5
         description:
           - >-
             Number of silent jobs at which a fleet death arrives as one
             rolled-up message instead of one per job.
       fabric_watchdog_success_flap_alerts:
         type: int
-        default: 3
         description:
           - >-
             Alert-to-recover cycles inside the window after which a flapping
             job is muted behind one notice.
       fabric_watchdog_success_flap_window_minutes:
         type: int
-        default: 360
         description:
           - >-
             Window over which alert-to-recover cycles are counted for flap
             suppression.
       fabric_watchdog_success_flap_quiet_minutes:
         type: int
-        default: 120
         description:
           - >-
             Quiet period under threshold after which flap suppression ends.
       fabric_watchdog_success_pause_alert_minutes:
         type: int
-        default: 240
         description:
           - >-
             A stop sentinel older than this is reported instead of keeping
             absence alerts suppressed.
       fabric_watchdog_user:
         type: str
-        default: hermes
         description:
           - >-
             Owner of the state directory.
       fabric_watchdog_group:
         type: str
-        default: hermes
         description:
           - >-
             Group of the state directory.
       fabric_watchdog_ntfy_topic:
         type: str
-        default: ai
         description:
           - >-
             Topic the alert hub URL publishes to.
@@ -130,7 +114,6 @@ argument_specs:
             topic rather than an unvalidated URL.
       fabric_watchdog_ntfy_token:
         type: str
-        default: ""
         no_log: true
         description:
           - >-
@@ -162,13 +145,11 @@ argument_specs:
             Path of the lazy_deps.py tool the dep-gate probe inspects.
       fabric_watchdog_hindsight_feature_key:
         type: str
-        default: memory.hindsight
         description:
           - >-
             Feature key the dep-gate probe checks in lazy_deps.
       fabric_watchdog_hindsight_distribution:
         type: str
-        default: hindsight-client
         description:
           - >-
             Distribution the dep-gate probe requires to be installed.
