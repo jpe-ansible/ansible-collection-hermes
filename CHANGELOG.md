@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.3.2...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* **agent:** qwen-code-local run j-ada71c94290884fc ([195d7ec](https://github.com/jpe-ansible/ansible-collection-hermes/commit/195d7ecc907cd8b6e43f4d54cc567cbad13d0ed6))
+* **roles:** add argument specs for fabric_watchdog and hermes_ui_docker ([#34](https://github.com/jpe-ansible/ansible-collection-hermes/issues/34)) ([50e5c45](https://github.com/jpe-ansible/ansible-collection-hermes/commit/50e5c459e63bf250035daf528b39629a5ac339d2))
+
 ## [0.3.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.3.1...v0.3.2) (2026-12-22)
 
 
