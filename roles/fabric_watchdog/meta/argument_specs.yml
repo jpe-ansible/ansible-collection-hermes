@@ -1,0 +1,155 @@
+---
+argument_specs:
+  main:
+    short_description: Probe service endpoints on a timer and alert on debounced transitions.
+    options:
+      fabric_watchdog_interval:
+        type: str
+        description:
+          - >-
+            Cadence of the probe timer (systemd OnUnitActiveSec).
+      fabric_watchdog_probe_timeout:
+        type: int
+        description:
+          - >-
+            Per-probe timeout in seconds for the HTTP endpoint probes.
+      fabric_watchdog_down_after:
+        type: int
+        description:
+          - >-
+            Consecutive DOWN samples that must accumulate before an alert
+            fires.
+      fabric_watchdog_up_after:
+        type: int
+        description:
+          - >-
+            Consecutive UP samples that must accumulate before an alert
+            clears.
+      fabric_watchdog_state_dir:
+        type: str
+        description:
+          - >-
+            Directory holding the per-target probe state, so alerts fire only
+            on transitions.
+      fabric_watchdog_cron_jobs_file:
+        type: str
+        description:
+          - >-
+            The scheduler's cron job store, read-only, that the
+            absence-of-success watchdog reads; defaults to the Hermes home's
+            cron/jobs.json.
+      fabric_watchdog_success_state_path:
+        type: str
+        description:
+          - >-
+            The watchdog's own memory of each job's newest observed
+            successful run and reported-run high-water mark.
+      fabric_watchdog_success_missed_cycles:
+        type: int
+        description:
+          - >-
+            How many of a job's own cadence with no success before silence
+            is called.
+      fabric_watchdog_success_floor_minutes:
+        type: int
+        description:
+          - >-
+            Floor: minimum silence before a job is called silent, whatever
+            its cadence.
+      fabric_watchdog_success_ceiling_minutes:
+        type: int
+        description:
+          - >-
+            Ceiling: maximum silence a job may keep before it is called
+            silent, however fast its cadence.
+      fabric_watchdog_success_fleet_rollup_at:
+        type: int
+        description:
+          - >-
+            Number of silent jobs at which a fleet death arrives as one
+            rolled-up message instead of one per job.
+      fabric_watchdog_success_flap_alerts:
+        type: int
+        description:
+          - >-
+            Alert-to-recover cycles inside the window after which a flapping
+            job is muted behind one notice.
+      fabric_watchdog_success_flap_window_minutes:
+        type: int
+        description:
+          - >-
+            Window over which alert-to-recover cycles are counted for flap
+            suppression.
+      fabric_watchdog_success_flap_quiet_minutes:
+        type: int
+        description:
+          - >-
+            Quiet period under threshold after which flap suppression ends.
+      fabric_watchdog_success_pause_alert_minutes:
+        type: int
+        description:
+          - >-
+            A stop sentinel older than this is reported instead of keeping
+            absence alerts suppressed.
+      fabric_watchdog_user:
+        type: str
+        description:
+          - >-
+            Owner of the state directory.
+      fabric_watchdog_group:
+        type: str
+        description:
+          - >-
+            Group of the state directory.
+      fabric_watchdog_ntfy_topic:
+        type: str
+        description:
+          - >-
+            Topic the alert hub URL publishes to.
+      fabric_watchdog_ntfy_url:
+        type: str
+        description:
+          - >-
+            Full ntfy hub URL, constructed from the deployment domain and
+            topic rather than an unvalidated URL.
+      fabric_watchdog_ntfy_token:
+        type: str
+        no_log: true
+        description:
+          - >-
+            Optional bearer token for the hub; empty while the hub enforces
+            no auth.
+      fabric_watchdog_hindsight_enabled:
+        type: bool
+        description:
+          - >-
+            Watch the Hindsight targets only while the shared Hindsight
+            service switch is enabled.
+      fabric_watchdog_targets:
+        type: list
+        elements: dict
+        description:
+          - >-
+            Probed endpoints; each entry carries a name, a url or a cmd, and
+            the space-separated ok_codes counted as UP.
+      fabric_watchdog_hermes_venv_python:
+        type: str
+        description:
+          - >-
+            The interpreter of the venv Hermes itself runs, which the
+            dep-gate command target must use.
+      fabric_watchdog_lazy_deps_path:
+        type: str
+        description:
+          - >-
+            Path of the lazy_deps.py tool the dep-gate probe inspects.
+      fabric_watchdog_hindsight_feature_key:
+        type: str
+        description:
+          - >-
+            Feature key the dep-gate probe checks in lazy_deps.
+      fabric_watchdog_hindsight_distribution:
+        type: str
+        description:
+          - >-
+            Distribution the dep-gate probe requires to be installed.
