@@ -315,12 +315,7 @@ argument_specs:
           - >-
             Published host port of mission-control, from the tofu-owned
             service_ports constants.
-      hermes_ui_docker_paperclip_port:
-        type: int
-        description:
-          - >-
-            Published host port of the fleet board, from the tofu-owned
-            service_ports constants.
+      # Specs evaluate every listed variable; this one has a value only while hermes_ui_docker_paperclip_enabled is on.
       hermes_ui_docker_health_retries:
         type: int
         default: 30
