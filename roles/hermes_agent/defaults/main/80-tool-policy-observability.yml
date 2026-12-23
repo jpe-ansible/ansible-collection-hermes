@@ -10,7 +10,7 @@
 #  1. agent.disabled_toolsets — the GLOBAL deny floor. Applies to every agent
 #     the gateway spawns and cannot be widened back by any per-job or
 #     per-platform allowlist (upstream layers it on top of per-job lists —
-#     cron/scheduler.py). Entries here are capabilities no
+#     cron/scheduler.py, upstream #25752). Entries here are capabilities no
 #     job class on this platform uses: media generation/analysis, desktop
 #     control, remote connector tools (agents message only through the
 #     platform's own apps), and messaging/media integrations that are not
@@ -34,7 +34,8 @@
 #     `clarify`: unlike headless cron/API runs, Slack has a human available
 #     to answer, and clarify has no side effect. It also gets `messaging`, so
 #     the agent can start a new post or thread in its own channel, not only
-#     reply. Kanban is kept off this ordinary interactive surface.
+#     reply. Kanban is kept off this ordinary interactive surface, except for
+#     an agent whose capability table sets `kanban`.
 hermes_agent_disabled_toolsets:
   - image_gen
   - video_gen
@@ -70,7 +71,8 @@ hermes_agent_cron_toolsets:
   - session_search
 hermes_agent_slack_toolsets: >-
   {{ hermes_agent_api_server_toolsets + ['clarify', 'messaging']
-     + (['a2a'] if hermes_agent_a2a_peers | length > 0 else []) }}
+     + (['a2a'] if hermes_agent_a2a_peers | length > 0 else [])
+     + (['kanban'] if (hermes_agent_capabilities | default({})).kanban | default(false) else []) }}
 
 # Pinned to UTC (workspace policy: no custom timezones), independent of the
 # target host's configured zone.

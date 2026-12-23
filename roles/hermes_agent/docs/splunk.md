@@ -2,19 +2,27 @@
 
 Ships every `hermes-*` systemd unit record and active Hermes log file under the
 identity's `/var/lib/<identity>/.hermes` home to a dedicated Splunk `index=hermes`,
-so agent health is searchable apart from the shared `os` index. The file inputs
-cover the main, Kanban, board, and profile log directories. The rsyslog unit
-match also captures child processes whose `programname` is not `hermes`. Both
-sources forward to the configured ingest listener, then stop them so they do
-not also ship into `os`. The routing configuration supplies the port, index,
-and sourcetype.
+so agent health is searchable apart from the shared `os` index. The agent's own
+`logs/agent.log`, `logs/errors.log`, `logs/gateway.log` and `a2a_audit.jsonl`
+each get their own file input, so every line carries a per-file source type
+`hermes:agent`, `hermes:errors`, `hermes:gateway`, `hermes:a2a_audit` — fixed
+source types, identical for every agent, so every Hermes agent ships the same
+four files and the config names no agent.
+The Kanban, board, and profile log directories keep their own inputs. The
+rsyslog unit match also captures child processes whose `programname` is not
+`hermes`. Both sources forward to the `hermes_agent` AI ingest listener
+(`syslog.${PROXMOX_SUBDOMAIN}`, port from `tofu_data`), then `stop`s
+them so they never also double-ship into `os`. Mirrors the `openbao_audit`
+shipping pattern. The port/index/sourcetype are the single tofu-constants
+source of truth (`ai_log_routing.hermes_agent`); Cribl Stream's syslog input and
+the `hermes` index are provisioned by `ansible-proxmox-apps` / `ansible-splunk`.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `hermes_agent_syslog_route_enabled` | `true` | Deploy the rsyslog forward |
 | `hermes_agent_log_directory` | `.hermes/logs` | Active Hermes file logs to forward |
-| `hermes_agent_syslog_host` | configured listener | ingest endpoint |
-| `hermes_agent_syslog_port` | routing configuration | ingest port |
+| `hermes_agent_syslog_host` | `syslog.{{ PROXMOX_SUBDOMAIN }}` | ingest FQDN |
+| `hermes_agent_syslog_port` | `ai_log_routing.hermes_agent.port` (tofu) | ingest TCP port |
 
 Run `--tags hermes_agent_logging` to select the forwarding component; shared
 `always` guards still run. The normal converge and `hermes_units_gateways`
@@ -25,11 +33,13 @@ the extracted model latency where Hermes emitted it:
 
 ```spl
 index=hermes
-| eval log_stream=if(match(_raw, "hermes-file"), "file", "systemd")
+| eval log_stream=if(match(_raw, "hermes:(agent|errors|gateway|a2a_audit)"), "file", "systemd")
 | eval duration_seconds=round(latency, 3)
 | sort 0 _time
 | table _time log_stream session model duration_seconds _raw
 ```
+
+The file side of that match is the per-file source type.
 
 Both model call paths feed that search. The worker emits `model=` and
 `latency=` on every API call; a pinned-source patch (see
@@ -56,13 +66,16 @@ patches produced, so searches on those markers no longer match.
 
 ## Splunk search access
 
-The role registers the Splunk MCP server in Hermes configuration so the
-agent can query indexes and sourcetypes with its scoped identity. Endpoint
-and authentication settings load from the protected environment at
-connection time and stay outside the main configuration file.
+Registers the **Splunk MCP Server** (Splunkbase 7931, deployed by `ansible-splunk`)
+as an HTTP MCP server in `~/.hermes/config.yaml` (`mcp_servers.splunk`), so Hermes
+can query the environment — `run_splunk_query`, `get_indexes`, `get_sourcetypes` —
+with its own scoped identity. The URL and Bearer token are referenced as
+`${SPLUNK_MCP_URL}` / `${SPLUNK_MCP_TOKEN}` and resolved from `.env` at connect
+time, so neither the endpoint nor the token ever lands in `config.yaml`.
 
-The URL is the configured agentgateway `/splunk` route; the gateway forwards
-requests to the Splunk MCP Server. The
+The URL is the shared agentgateway `/splunk` route (built from
+`PROXMOX_SUBDOMAIN` in the role defaults, non-secret), same posture as the
+context7/docs routes — the gateway federates to the Splunk MCP Server. The
 Bearer token stays bao-first: it comes from the shared OpenBao
 `secret/ai/mcp/splunk` path (merged into `bao_local_llm_secrets`) with an env
 fallback, and is the remaining credential — empty until seeded. The
@@ -73,7 +86,7 @@ starts cleanly regardless.
 | --- | --- | --- |
 | `hermes_agent_splunk_mcp_enabled` | `true` | Register the Splunk MCP server |
 | `hermes_agent_splunk_mcp_url` | `mcp.<sub>/splunk` | Agentgateway route (non-secret) |
-| `hermes_agent_splunk_mcp_token` | `""` | Bearer token (bao/env) |
+| `hermes_agent_splunk_mcp_token` | `""` | Owner reads own OpenBao view |
 
 ## Splunk monitoring (self-directed 24/7 analyst)
 
@@ -105,8 +118,7 @@ analysis jobs stay silent unless they find something new.
 **Zammad review (`zammad-review`):** runs in the `homelab-admin` profile with
 the `dryvist/zammad-incidents` skill. It is enabled only when the Zammad URL
 and token, primary gateway Slack credentials, and the profile's routed channel
-are configured. The primary gateway delivers through `profile_routes`; the
-named profile has no Slack platform or token.
+are configured. Its ticket notes are its output; it posts nothing.
 
 **Delta discipline (own state, not double-reported).** `splunk-triage`'s report
 recalls its own last-posted findings from memory (key `splunk-triage-last`)
@@ -117,9 +129,9 @@ The script-fed status digest posts new findings and newly active critical
 conditions; the same finding stays silent while it remains active. Fully quiet
 runs go `[SILENT]` without a heartbeat.
 
-The status digest runs during waking hours so operators can review findings
-without receiving overnight notifications. Its schedule controls run times;
-novelty state controls whether a run reports unchanged findings.
+**Once a day.** The three script-fed digests run at 07:22, 07:37 and 07:52 UTC
+and read the last 24 hours. They are a status surface: the novelty state decides
+whether a run says anything, and urgent conditions belong to the alert rules.
 
 `github-triage` does apply the
 fingerprint-and-collapse pattern to its top-5 list, reusing the existing
@@ -127,20 +139,24 @@ memory tool — no new state infrastructure.
 
 **Fresh posts, not one thread.** Each cron run is an isolated session, so its Slack
 output is delivered **flat/top-level** (a new message each time) rather than threaded
-under a single ever-growing root. This is set in `config.yaml`'s `platforms.slack`
-block via `reply_in_thread: false` + `cron_continuable_surface: in_channel`
-(`hermes_agent_slack_reply_in_thread` / `hermes_agent_slack_cron_continuable_surface`),
-rendered only when Slack is configured.
+under a single ever-growing root. The shared managed scope pins
+`platforms.slack.extra.cron_continuable_surface: in_channel` through
+`hermes_agent_slack_cron_continuable_surface` for the default gateway and every
+profile. Ordinary Slack replies remain controlled separately by
+`hermes_agent_slack_reply_in_thread`.
 
 | Card | Slot cadence | Posture |
 | --- | --- | --- |
 | `splunk-triage` | hourly | broad anomaly hunt |
 | `splunk-security` | every 6h | security lens |
-| `splunk-parsing` | daily | data-quality / parsing lens |
-| `splunk-deepdive` | daily | characterize one index → wiki + memory |
+| `splunk-admin-own-errors` | daily | Splunk's own most frequent errors, one task |
+| `splunk-deepdive` | weekly | characterize one index → wiki + memory |
 
-The status digest reports the same findings through a script-fed cron. Its fact
-path does not use an LLM.
+The `splunk-digest` card that used to sit here (hourly "what I'm seeing +
+current normal" heartbeat) is REMOVED (2026-08-01) — see `docs/HERMES_OPS.md`
+"Kanban cards" for why. Its topic is covered by the script-fed
+`splunk-status-digest` cron instead (no LLM in its fact path); see "Script
+crons" in `docs/HERMES_OPS.md`.
 
 Each workload is gated on Hermes being able to **both** query Splunk
 (`hermes_agent_splunk_mcp_url` set) **and** deliver to Slack (bot + app tokens +

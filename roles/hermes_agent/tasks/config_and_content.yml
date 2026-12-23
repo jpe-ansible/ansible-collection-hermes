@@ -148,22 +148,24 @@
     owner: "{{ hermes_agent_user }}"
     group: "{{ hermes_agent_user }}"
     mode: "0640"
-  # finalize.yml restarts on config digest changes, which covers the Webapp
-  # block the gateway reads at startup; Hermes rewrites this file at runtime.
+  # finalize.yml restarts on config digest changes; Hermes rewrites this at runtime.
 
 - name: Deploy the Hermes managed config shared by every profile
   ansible.builtin.import_tasks: managed_config.yml
 
-# SOUL.md supplies the shared persona and behavior text.
-# The configured bundle composes the shared base with the Hermes variant
-# and removes document frontmatter. Hermes reloads this file for every
-# message, so edits take effect without a service restart.
+# SOUL.md = the persona/behavior surface upstream loads FRESH on every message
+# (no restart needed) — the role the AGENTS.md chain plays for Claude Code.
+# The bundle composes it at BUILD time from the ai-llm-prompts v1 flake input:
+# auto-ai-agent/autonomous-base.md + auto-ai-agent/hermes.md, with their OKF
+# frontmatter stripped (see nix-hermes lib/bundle.nix). Edit intent in these
+# v1 sources. nix-hermes vendors no prompt of its own.
 #
-# Ansible owns SOUL.md while Hermes owns MEMORY.md. The backup preserves
-# existing content on the first converge.
+# Ansible owns the file; Hermes self-edits MEMORY.md, not SOUL.md, so no
+# agent-written state is overwritten. backup:true preserves the pre-management
+# content once on first converge.
 - name: Deploy the Hermes SOUL.md (shared behavioral base + Hermes variant)
   ansible.builtin.copy:
-    content: "{{ hermes_agent_soul_composition }}"
+    content: "{{ hermes_agent_soul_default_content }}"
     dest: "{{ hermes_agent_hermes_home }}/SOUL.md"
     owner: "{{ hermes_agent_user }}"
     group: "{{ hermes_agent_user }}"
@@ -239,15 +241,16 @@
   when: hermes_agent_memory_provider == 'hindsight'
 
 # The default profile's bank is the one the verify.yml recall gate reads.
+# The gateway denies bank config/create, so checks and creation use the direct tenant API.
 - name: Ensure the Hindsight memory bank exists
   when:
     - hermes_agent_memory_provider == 'hindsight'
     - hermes_agent_hindsight_config_bank_id | default('') | length > 0
-    - hermes_agent_hindsight_config_api_url | default('') | length > 0
-    - hermes_agent_hindsight_config_api_key | default('') | length > 0
+    - hermes_agent_memory_api_url | default('') | length > 0
+    - hermes_agent_memory_api_key | default('') | length > 0
   vars:
     hermes_agent_bank_url: >-
-      {{ hermes_agent_hindsight_config_api_url }}{{ '/v1/default/banks/'
+      {{ hermes_agent_memory_api_url }}{{ '/v1/default/banks/'
       ~ hermes_agent_hindsight_config_bank_id }}
   block:
     - name: Read the Hindsight memory bank configuration
@@ -255,7 +258,7 @@
         url: "{{ hermes_agent_bank_url }}/config"
         method: GET
         headers:
-          Authorization: "Bearer {{ hermes_agent_hindsight_config_api_key }}"
+          Authorization: "Bearer {{ hermes_agent_memory_api_key }}"
         status_code: [200, 404]
         timeout: 30
       register: hermes_agent_bank_read
@@ -280,7 +283,7 @@
         url: "{{ hermes_agent_bank_url }}"
         method: PUT
         headers:
-          Authorization: "Bearer {{ hermes_agent_hindsight_config_api_key }}"
+          Authorization: "Bearer {{ hermes_agent_memory_api_key }}"
         body_format: json
         body: {}
         status_code: 200

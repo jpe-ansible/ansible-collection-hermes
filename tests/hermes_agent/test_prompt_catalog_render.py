@@ -12,8 +12,6 @@ from _role_files import role_defaults
 PRIVATE = {
     "hermes_agent_voice_learn_cron_prompt",
     "hermes_agent_app_seeding_endpoints",
-    "hermes_agent_daily_status_endpoints",
-    "hermes_agent_service_pulse_endpoints",
 }
 
 
@@ -35,13 +33,12 @@ def test_prompt_sources_resolve_to_nonempty_v1_catalog_bodies():
         files = source.get("prompt_files", [source.get("prompt_file")])
         assert all(name in catalog for name in files), key
         assert bodies[key].strip(), key
-    assert re.fullmatch(
-        r"github:jpe-ai-agents/ai-llm-prompts/v1#auto-ai-agent",
-        defaults["hermes_agent_prompts_flake_ref"],
+    assert defaults["hermes_agent_prompts_flake_ref"] == (
+        "git+https://github.com/jpe-ai-agents/ai-llm-prompts?ref=refs/tags/v1&shallow=1#auto-ai-agent"
     )
 
 
-def test_defaults_hold_prompt_references_with_only_the_four_private_exceptions():
+def test_defaults_hold_prompt_references_with_only_the_two_private_exceptions():
     found = set()
 
     def check(value, path):
@@ -76,13 +73,10 @@ def test_every_rendered_cron_body_resolves_from_v1(tmp_path, identity, tags):
         path = catalog / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-    actual = render_catalog_content(tmp_path, catalog, identity=identity, include_parts=True, tags=tags)
+    actual = render_catalog_content(tmp_path, catalog, identity=identity, tags=tags)
     assert set(actual["prompts"]) == set(defaults["hermes_agent_catalog_prompt_sources"])
     assert all(isinstance(body, str) and body.strip() for body in actual["prompts"].values())
     jobs = [job for job in role_defaults(ROLE)["hermes_agent_direct_cron_jobs"]
             if any(key in job for key in ("prompt_var", "prompt_file", "prompt_files", "prompt_tail"))]
-    stats = next(index for index, job in enumerate(jobs)
-                 if job.get("prompt_var") == "hermes_agent_llm_stats_hourly_cron_prompt")
-    assert len(actual["crons"]) == len(jobs) + 1
+    assert len(actual["crons"]) == len(jobs)
     assert all(isinstance(body, str) and body.strip() for body in actual["crons"])
-    assert actual["crons"].pop() == actual["crons"][stats]

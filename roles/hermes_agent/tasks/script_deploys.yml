@@ -117,8 +117,10 @@
     - not (hermes_agent_vikunja_bridge_enabled | bool)
     - hermes_agent_vikunja_bridge_unit.stat.exists | default(false)
 
-# Remove unmanaged scripts from the separate scripts directory. The managed
-# .hermes/scripts directory remains under the role.
+# Remove the hand-placed orphan scripts under /var/lib/hermes/scripts/ (a dir
+# separate from the managed .hermes/scripts/): the old zammad-auto-close.py
+# carried a CLEARTEXT Zammad API token, and issue_tracker.py is an unused,
+# unmanaged SQLite tool.
 - name: Remove hand-placed orphan scripts (cleartext-token auto-close + unused tracker)
   ansible.builtin.file:
     path: "{{ hermes_agent_home }}/scripts/{{ item }}"
@@ -174,16 +176,15 @@
     group: "{{ hermes_agent_user }}"
     mode: "0750"
 
-# markdownlint-cli2 is the one tool the repo-crawl skill's detect.py needs on
-# PATH (check D6) that this guest does not otherwise install. Gated on the
-# cron flag itself, unlike the scripts above: unlike a harmless unreferenced
-# script, a Node.js + npm install is real guest footprint not worth paying for
-# on every hermes_agent guest when the feature is off.
-- name: Install Node.js and npm (markdownlint-cli2 runtime)
+# Node.js and npm run markdownlint-cli2, which the repo-crawl skill's detect.py
+# needs on PATH (check D6), and the globally installed Notion MCP server. Gated
+# on those features, unlike the scripts above: a Node.js + npm install is real
+# guest footprint not worth paying for on every hermes_agent guest.
+- name: Install Node.js and npm (markdownlint-cli2 and Notion MCP runtime)
   ansible.builtin.apt:
     name: [nodejs, npm]
     state: present
-  when: hermes_agent_repo_crawl_enabled | bool
+  when: hermes_agent_repo_crawl_enabled | bool or hermes_agent_notion_mcp_enabled | bool
 
 - name: Install markdownlint-cli2, pinned (repo-crawl detect.py check D6)
   community.general.npm:
@@ -191,6 +192,14 @@
     version: "{{ hermes_agent_markdownlint_cli2_version }}"
     global: true
   when: hermes_agent_repo_crawl_enabled | bool
+
+- name: Install the Notion MCP server, pinned
+  community.general.npm:
+    name: "@notionhq/notion-mcp-server"
+    version: "{{ hermes_agent_notion_mcp_version }}"
+    global: true
+  environment: "{{ hermes_agent_guest_environment }}"
+  when: hermes_agent_notion_mcp_enabled | bool
 
 - name: Assert the public github gateway inputs
   ansible.builtin.assert:

@@ -1,8 +1,8 @@
 # Brain model selection
 
 Hermes selects stable router aliases. Physical model IDs and deployment
-settings remain in the central catalogs. The optional brain-sync implementation
-remains disabled.
+settings remain in the central router/MLX catalogs. The older runtime
+brain-sync implementation is retained but disabled.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -25,13 +25,56 @@ env fallback; the entry is omitted until the key is set.
 | `hermes_agent_context7_mcp_enabled` | `true` | Register the Context7 MCP server |
 | `hermes_agent_context7_api_key` | `""` | Context7 API key (bao/env) |
 
+## Notion MCP
+
+The agent's own view receives `NOTION_<ENV_PREFIX>_RO_API_TOKEN` from its
+roster `secret_paths` leaf. The role passes that value to the server as
+`NOTION_TOKEN`; the integration is read-only and can access only pages shared
+with it.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `hermes_agent_notion_mcp_enabled` | `NOTION_TOKEN` present | Register the Notion MCP server |
+| `hermes_agent_notion_mcp_version` | pinned | Version of `@notionhq/notion-mcp-server` |
+
+## Home Assistant MCP
+
+The server is registered as `smart_home`, because a server name is also a toolset
+name and `homeassistant` is in `hermes_agent_disabled_toolsets`.
+
+The agent's own view receives `HOMEASSISTANT_MCP_RW_URL` and
+`HOMEASSISTANT_MCP_RW_API_TOKEN` from its own leaf. The URL is Home Assistant's
+`/api/mcp/assist`, which reads and controls only the entities exposed to voice
+assistants. The token belongs to an account that is not an administrator.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `hermes_agent_homeassistant_mcp_enabled` | URL and token present | Register the Home Assistant MCP server |
+
+## Bambuddy MCP
+
+The agent's own view receives `BAMBUDDY_MCP_RW_URL` and `BAMBUDDY_MCP_RW_API_TOKEN` from its own
+leaf. The key belongs to a Bambuddy account without **Print Without Review**, so Bambuddy holds
+every job the agent queues until a person starts it.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `hermes_agent_bambuddy_mcp_enabled` | URL and token present | Register the Bambuddy MCP server |
+| `hermes_agent_bambuddy_mcp_tools` | 11 tools | Tools the agent sees: find, slice, queue, printer state |
+
 ## Docs RAG search
 
-Registers the shared read-only docs route (`mcp_servers.docs`), which provides
-`search_docs` over the documentation index. The index is rebuilt nightly from
-configured documentation sources and the service registry. The gateway embeds
-queries with its own router credential, so callers need no key. The route is
-enabled in profiles that include `docs` in their MCP configuration.
+Registers the shared agentgateway `/docs` route (`mcp_servers.docs`) — a
+read-only `search_docs` tool over the `homelab_docs` Qdrant collection, which
+the `llamaindex` role rebuilds nightly from `docs.jacobpevans.com`,
+`docs.dryvist.com`, and the tofu service registry (see
+`llamaindex_sources`/`llamaindex_index_on_calendar` in that role's defaults).
+Keyless for the caller — the gateway's `mcp-docs` sidecar (`agentgateway_docker`
+role) holds the LLM-router credential used to embed each query. Defaults ON in
+both the default profile's `config.yaml` and every named profile that lists
+`docs` in its `mcp` (currently both `splunk-admin` and `homelab-admin`) —
+this is the estate's only document-retrieval index, so it belongs to every
+profile doing homelab work.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

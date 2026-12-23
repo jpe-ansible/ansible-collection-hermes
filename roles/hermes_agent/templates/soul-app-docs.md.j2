@@ -4,8 +4,8 @@
     replaced by "_") to an app; the app's doc is <app>.md in llm_router's app-agents
     files. Each distinct doc appears once, in the order the profile lists its tiers.
     Docs without a file are skipped. Each doc's OKF frontmatter is removed. -#}
-{%- set _tiers = (lookup('ansible.builtin.file', role_path ~ '/../llm_router/defaults/main/81-app-agents.yml') | from_yaml).llm_router_app_agent_tiers -%}
-{%- set _docs_dir = role_path ~ '/../llm_router/files/app-agents' -%}
+{%- set _tiers = (lookup('ansible.builtin.file', hermes_agent_llm_router_role_dir ~ '/defaults/main/81-app-agents.yml') | from_yaml).llm_router_app_agent_tiers -%}
+{%- set _docs_dir = hermes_agent_llm_router_role_dir ~ '/files/app-agents' -%}
 {%- set _files = [] -%}
 {%- for _server in item.mcp | default([]) -%}
 {%- for _tier in _tiers if (_tier.id | replace('-', '_')) == _server -%}

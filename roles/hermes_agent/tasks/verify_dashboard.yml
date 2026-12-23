@@ -85,8 +85,12 @@
     quiet: true
     that:
       - hermes_agent_dashboard_probe.status == 302
-      # Compare the normalized path. The client can resolve a relative
-      # Location value against the request URL before this assertion runs.
+      # Compare the PATH, not the raw header. `uri` resolves Location
+      # against the request URL, so this arrives absolute
+      # (http://127.0.0.1:8080/auth/login?...) even though the server sends
+      # the relative form curl -I shows. Anchoring on '^/auth/login' failed
+      # a correctly-behaving dashboard on this gate's very first run.
+      # urlsplit('path') normalises both forms to /auth/login.
       - (hermes_agent_dashboard_probe.location | default('') | urlsplit('path')) == '/auth/login'
       - "'provider=self-hosted' in (hermes_agent_dashboard_probe.location | default(''))"
     fail_msg: >-
@@ -103,36 +107,22 @@
     success_msg: "Dashboard redirects unauthenticated requests to auth login."
   when: not ansible_check_mode
 
-- name: Gate — the gateway Webapp requires authentication (302 to login)
+- name: Gate — the gateway Webapp advertises native authentication
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ hermes_agent_webapp_port }}/"
+    url: "http://127.0.0.1:{{ hermes_agent_webapp_port }}/api/status"
     method: GET
-    follow_redirects: none
-    status_code: 302
+    status_code: 200
     return_content: true
-  register: hermes_agent_webapp_probe
-  # Read-only; a check run needs the live value to preview Webapp authentication.
-  check_mode: false
+    use_proxy: false
+  register: hermes_agent_webapp_status
+  until:
+    - hermes_agent_webapp_status.status | default(0) == 200
+    - (hermes_agent_webapp_status.json | default({})).get('auth_required', false) | bool
+    - >-
+      'self-hosted' in (hermes_agent_webapp_status.json | default({})).get('auth_providers', [])
   retries: "{{ hermes_agent_verify_probe_retries }}"
   delay: "{{ hermes_agent_verify_probe_delay }}"
-  until: hermes_agent_webapp_probe.status | default(0) == 302
-  failed_when: false
-  when: hermes_agent_webapp_enabled | bool
-
-- name: Gate — the Webapp redirect targets the self-hosted auth login
-  ansible.builtin.assert:
-    quiet: true
-    that:
-      - hermes_agent_webapp_probe.status == 302
-      - (hermes_agent_webapp_probe.location | default('') | urlsplit('path')) == '/auth/login'
-      - "'provider=self-hosted' in (hermes_agent_webapp_probe.location | default(''))"
-    fail_msg: >-
-      The Hermes gateway Webapp on port {{ hermes_agent_webapp_port }} did not
-      respond with a 302 redirect to the self-hosted auth login (got HTTP
-      {{ hermes_agent_webapp_probe.status | default('?') }}, location
-      {{ hermes_agent_webapp_probe.location | default('<none>') }}). A bare 200
-      here means the Webapp sign-in gate is not active.
-    success_msg: "Gateway Webapp redirects unauthenticated requests to auth login."
+  changed_when: false
   when:
-    - not ansible_check_mode
     - hermes_agent_webapp_enabled | bool
+    - not ansible_check_mode

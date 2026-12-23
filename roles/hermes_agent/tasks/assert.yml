@@ -1,9 +1,11 @@
 ---
 # Layer 1 — render-time contract assertions for the Hermes Agent brain wiring.
 #
-# These assertions encode machine-checkable invariants and fail the play before
-# the role deploys a configuration that violates them.
-
+# Every production break on 2026-07-08 was a config-level mistake that was
+# machine-detectable BEFORE the converge reached the running daemon. These
+# asserts encode those invariants and fail the play at the top of the role,
+# before any config is deployed — so a known-bad config never converges.
+#
 # Imported (not included) at the very top of tasks/main.yml so the checks inherit
 # the play's `hermes_agent` tag and ALWAYS run with the role they guard, even
 # under `--tags hermes_agent`. Read-only; safe in check mode. The two files
@@ -11,24 +13,27 @@
 # statically and inherits this file's own tag/check-mode contract instead of
 # gating on a separate include condition.
 
-- name: Gather mount facts for the roster agent home assertion
-  ansible.builtin.setup:
-    gather_subset:
-      - mounts
-  when:
-    - hermes_agent_id in (ai_agents | default({}))
-    - ansible_mounts is not defined
+- name: Check whether the roster agent home is a mount point
+  # mountpoint reads mountinfo, so it sees ZFS datasets that setup's mount
+  # facts skip (their device does not start with a slash).
+  ansible.builtin.command:
+    argv:
+      - mountpoint
+      - -q
+      - "{{ hermes_agent_home }}"
+  register: hermes_agent_home_mountpoint
   changed_when: false
+  check_mode: false
+  failed_when: hermes_agent_home_mountpoint.rc not in [0, 1, 32]
+  when: hermes_agent_id in (ai_agents | default({}))
 
 - name: Assert the roster agent home is a dedicated mount point
   ansible.builtin.assert:
     that:
-      - >-
-        (ansible_mounts | default([])
-         | selectattr('mount', 'equalto', hermes_agent_home)
-         | list | length) > 0
+      - hermes_agent_home_mountpoint.rc == 0
     fail_msg: >-
-      Roster agent home {{ hermes_agent_home }} must be a dedicated mount point.
+      Roster agent home {{ hermes_agent_home }} must be a dedicated mount point
+      (mountpoint exit {{ hermes_agent_home_mountpoint.rc }}).
   when: hermes_agent_id in (ai_agents | default({}))
 
 - name: Assert the Slack bot-message policy is supported
@@ -61,6 +66,11 @@
 
 - name: Assert the dashboard auth provider settings are complete
   ansible.builtin.import_tasks: assert_dashboard_auth.yml
+  tags: hermes_runtime_install
+
+- name: Assert the Webapp ingress proxy contract when enabled
+  ansible.builtin.import_tasks: assert_webapp.yml
+  when: hermes_agent_webapp_enabled | bool
   tags: hermes_runtime_install
 
 - name: Assert curriculum, tool-policy, and controller-build contracts
