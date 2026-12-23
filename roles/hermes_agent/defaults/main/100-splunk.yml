@@ -41,10 +41,13 @@ hermes_agent_zammad_api_token: ""
 # tokens being set (can deliver) — a job that can't do both is never created.
 hermes_agent_splunk_monitor_enabled: true
 
-# Splunk findings use the dedicated channel when configured; an empty value
-# falls back to the work channel at each delivery site.
+# Splunk findings use the dedicated channel when configured: the identity's domain
+# view, then the environment. An empty value falls back to the work channel at each
+# delivery site.
 hermes_agent_slack_splunk_channel: >-
-  {{ lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_SPLUNK_CHANNEL') | default('', true) }}
+  {{ (hermes_agent_bao | default({})).get('SLACK_' ~ hermes_agent_env_prefix ~ '_SPLUNK_CHANNEL')
+     | default(lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_SPLUNK_CHANNEL'), true)
+     | default('', true) }}
 
 # Per-job cron definitions. Prompts stay short — the skill carries the discipline;
 # the prompt only sets each run's posture (a lens, not a checklist) and reinforces
@@ -52,9 +55,13 @@ hermes_agent_slack_splunk_channel: >-
 # Minutes are staggered so no two monitoring runs fire in the same minute
 # (bounds concurrent load on the shared LLM serving tier).
 #
-# These cadences bound concurrent load on the shared LLM serving tier. The
-# schedules avoid synchronized work that can overwhelm the serving engine.
-# Hourly triage keeps findings current without the load of a 15-minute schedule.
+# Cadence calmed 2026-07-16 (operator decision): the old fleet (triage every
+# 15 min, security 2x/hr, parsing+digest hourly) generated most of the
+# concurrent load on the single serving engine — the load that triggered the
+# legacy vllm-mlx batch-scheduler wedge (nix-ai#1234; backend now disabled)
+# and the llama-swap 429 bursts.
+# Homelab triage does not need 15-minute latency; ~85% fewer LLM calls with
+# zero overlapping start minutes.
 hermes_agent_splunk_triage_cron_name: splunk-triage
 hermes_agent_splunk_triage_cron_schedule: "7 * * * *"
 hermes_agent_splunk_triage_cron_prompt_file: hermes-splunk-triage.md
@@ -63,13 +70,9 @@ hermes_agent_splunk_security_cron_name: splunk-security
 hermes_agent_splunk_security_cron_schedule: "22 */6 * * *"
 hermes_agent_splunk_security_cron_prompt_file: hermes-splunk-security.md
 
-hermes_agent_splunk_parsing_cron_name: splunk-parsing
-hermes_agent_splunk_parsing_cron_schedule: "49 3 * * *"
-hermes_agent_splunk_parsing_cron_prompt_file: hermes-splunk-parsing.md
-
-# Quiet research run: builds long-term knowledge (RAG) rather than alerting.
+# Quiet weekly research run: builds long-term knowledge (RAG) rather than alerting.
 hermes_agent_splunk_deepdive_cron_name: splunk-deepdive
-hermes_agent_splunk_deepdive_cron_schedule: "5 4 * * *"
+hermes_agent_splunk_deepdive_cron_schedule: "5 4 * * 0"
 hermes_agent_splunk_deepdive_cron_prompt_file: hermes-splunk-deepdive.md
 
 # splunk-triage reads and writes its own "splunk-triage-last" memory key. Any

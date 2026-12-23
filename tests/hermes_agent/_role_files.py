@@ -18,6 +18,8 @@ from pathlib import Path
 
 import yaml
 
+from _collection_files import role_dir
+
 # Matches a whole-value Jinja list-concatenation, e.g.
 #   hermes_agent_direct_cron_jobs: "{{ hermes_agent_direct_cron_jobs_assistant
 #     + hermes_agent_direct_cron_jobs_legacy_v2 + hermes_agent_direct_cron_jobs_core }}"
@@ -98,12 +100,7 @@ def role_defaults_text(role_root: Path) -> str:
 
 def hermes_runtime_role_root() -> Path:
     """Return the Hermes runtime role installed from requirements.yml."""
-    root = (
-        Path.home()
-        / ".ansible/collections/ansible_collections/dryvist/ai_agents/roles/hermes_runtime"
-    )
-    assert root.is_dir(), "install requirements.yml before testing Hermes runtime units"
-    return root
+    return role_dir("dryvist.ai_agents.hermes_runtime")
 
 
 def render_hermes_runtime_unit(consumer_role: Path, template_name: str, **overrides) -> str:
@@ -126,7 +123,10 @@ def render_hermes_runtime_unit(consumer_role: Path, template_name: str, **overri
     resolve_isolated(context)
     env = NativeEnvironment(autoescape=False, undefined=StrictUndefined)
     env.filters['dict2items'] = dict_to_list_of_dict_key_value_elements
+    env.filters['bool'] = bool
+    env.filters['intersect'] = lambda left, right: [item for item in left if item in right]
     for key in (
+        "hermes_agent_proxy_only",
         "hermes_agent_hermes_home",
         "hermes_agent_web_dist",
         "hermes_agent_gateway_cmd",

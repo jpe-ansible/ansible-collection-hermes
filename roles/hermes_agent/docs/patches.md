@@ -6,8 +6,9 @@ patches to the checkout before the gateway starts (`tasks/pinned_patches.yml`,
 tag `hermes_patches`), each with readback assertions (`patches_verify*.yml`).
 It also ships companion scripts onto the guest.
 
-This page records every patch and shipped script. Readback assertions in the
-role verify that required patches match the installed source.
+This page records every patch and shipped script against upstream. Decisions
+were checked at the pinned release (v0.23.0) and at the latest upstream
+release at the time of the audit (v0.23.4, 2026-11):
 
 - **RETIRE** — upstream supplies the behavior at the pinned release; the
   patch (and its assertions) were removed, and the commit that removed it is
@@ -52,11 +53,13 @@ role verify that required patches match the installed source.
 - Reason: upstream's fallback gate still treats any capacity error as fallback-eligible for an explicitly configured provider, at both releases
 - Evidence: [auxiliary_client.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/agent/auxiliary_client.py)
 
-## Goal judge timeout
+## `patches_goal_judge.yml` — goal judge timeout
 
-The role sets the `auxiliary.goal_judge.timeout` value in
-`templates/config.yaml.j2`. Upstream reads this value when it configures the
-goal judge timeout.
+- Upstream file: `hermes_cli/goals.py`
+- Decision: RETIRE (commit `refactor(hermes_agent): retire the goal judge timeout patch now covered upstream`)
+- Reason: upstream reads the timeout from the `auxiliary.goal_judge.timeout` config key, which its own comment calls the declared default (#91022); present at
+  v0.23.0, the pinned release. The role sets the key in the `goal_judge` block of `templates/config.yaml.j2`
+- Evidence: [goals.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/hermes_cli/goals.py)
 
 ## `patches_goal_judge.yml` — judge transport failure retried without burning turns
 

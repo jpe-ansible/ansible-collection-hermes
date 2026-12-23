@@ -1,0 +1,4 @@
+---
+minor_changes:
+  - hindsight_docker, hindsight_bank_dr - add the roles that run the Hindsight memory service and export its banks.
+  - hermes_agent, hermes_ui_docker, fabric_watchdog - take the current state of the roles from the deploying repository.

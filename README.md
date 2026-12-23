@@ -4,7 +4,8 @@
 [![Release][release-badge]][release-link]
 [![License][license-badge]][license-link]
 
-Ansible collection that deploys the Hermes agent, its web UI containers and the Fabric watchdog.
+Ansible collection that deploys the Hermes agent, its web UI containers, its Hindsight memory service
+and the Fabric watchdog.
 
 ## Roles
 
@@ -13,6 +14,8 @@ Ansible collection that deploys the Hermes agent, its web UI containers and the 
 | jacobpevans.hermes.hermes_agent | Installs and configures the Hermes agent gateway, its profiles and scheduled jobs. |
 | jacobpevans.hermes.hermes_ui_docker | Runs the Hermes web UI containers with Docker Compose. |
 | jacobpevans.hermes.fabric_watchdog | Installs a timer that checks the Fabric service and publishes alerts. |
+| jacobpevans.hermes.hindsight_docker | Runs the Hindsight memory service as a Docker container. |
+| jacobpevans.hermes.hindsight_bank_dr | Exports every Hindsight bank to object storage and runs the restore drill. |
 
 ## Install
 
@@ -26,7 +29,9 @@ collections:
 ```
 
 The roles also need the collections in this repository's
-[requirements.yml](requirements.yml): `jacobpevans.platform`, `dryvist.homelab` and `dryvist.ai_agents`.
+[requirements.yml](requirements.yml): `jacobpevans.platform`,
+`jacobpevans.llm_router`, `jacobpevans.ci`, `dryvist.homelab` and
+`dryvist.ai_agents`.
 
 ## Usage
 

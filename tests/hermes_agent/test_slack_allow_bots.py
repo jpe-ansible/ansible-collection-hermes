@@ -39,7 +39,6 @@ def _render_slack(allow_bots: str) -> dict:
         hermes_agent_slack_rich_blocks=False,
         hermes_agent_slack_reaction_triggers=False,
         hermes_agent_slack_reply_in_thread=True,
-        hermes_agent_slack_cron_continuable_surface="thread",
     )
     return yaml.safe_load(rendered)["platforms"]["slack"]
 
@@ -50,8 +49,8 @@ def test_allow_bots_defaults_to_none_and_renders_under_slack_extra() -> None:
     assert _render_slack(value)["extra"]["allow_bots"] == "none"
 
 
-def test_hermes_pepper_and_donna_render_allow_bots_all() -> None:
-    for identity in ("hermes", "pepper", "donna"):
+def test_hermes_pepper_donna_and_jarvis_render_allow_bots_all() -> None:
+    for identity in ("hermes", "pepper", "donna", "jarvis"):
         value = _allow_bots(identity)
         assert value == "all"
         assert _render_slack(value)["extra"]["allow_bots"] == "all"
