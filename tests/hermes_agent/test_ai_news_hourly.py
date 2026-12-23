@@ -20,6 +20,8 @@ def test_ai_news_hourly_job_is_wired_and_gated_on_its_channel() -> None:
     assert job["identities"] == ["pepper"]
     assert "hermes_agent_pepper_research_enabled | bool" in job["enabled"]
     assert "hermes_agent_pepper_research_toolsets" in job["enabled_toolsets"]
-    minutes = defaults["hermes_agent_ai_news_hourly_cron_schedule"].split()[0].split(",")
-    assert len(minutes) == 4
+    schedule = defaults["hermes_agent_ai_news_hourly_cron_schedule"]
+    assert schedule.split()[1:] == ["*", "*", "*", "*"]
+    minutes = schedule.split()[0].split(",")
+    assert len(minutes) == 1
     assert not set(minutes) & {"0", "15", "30", "45"}
