@@ -81,9 +81,10 @@ def test_a_gateway_key_refuses_a_profile_bank_instead_of_sharing_the_gateway_ban
 
     def passes(item: dict, gateway_key: str) -> bool:
         return env.from_string("{{ " + check + " }}").render(
-            item=item, hermes_agent_memory_gateway_key=gateway_key
+            item=item, hermes_agent_memory_gateway_key=gateway_key, hermes_agent_memory_bank_id="donna"
         ) == "True"
 
     assert passes({"name": "homelab-admin", "memory_bank_id": "donna-homelab-admin"}, "")
     assert passes({"name": "assistant-pulse"}, "fixture-donna-gateway-key")
+    assert passes({"name": "splunk-admin", "memory_bank_id": "donna"}, "fixture-donna-gateway-key")
     assert not passes({"name": "homelab-admin", "memory_bank_id": "donna-homelab-admin"}, "fixture-donna-gateway-key")
