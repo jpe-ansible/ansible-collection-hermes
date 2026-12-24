@@ -46,6 +46,13 @@ hermes_agent_docs_mcp_url: >-
   https://mcp.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
   or undef('PROXMOX_SUBDOMAIN required (Doppler)') }}/docs
 
+# --- More tool servers on the shared gateway ---
+# Route names from the agent's `tool_servers` capability. Each one is a keyless, read-only server, so a new shared
+# server needs a gateway route and its name here, and no template change.
+hermes_agent_gateway_tool_servers: "{{ hermes_agent_capabilities.tool_servers | default([], true) }}"
+# The only ones an isolated agent may have.
+hermes_agent_isolated_tool_servers: [vendor-docs]
+
 # --- grep.app MCP client (literal code search over public GitHub) ---
 # Registers the single `searchGitHub` tool: literal (grep-style) search across
 # roughly a million public repositories, with language/repo/path filters. It is

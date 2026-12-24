@@ -80,6 +80,7 @@ profile doing homelab work.
 | --- | --- | --- |
 | `hermes_agent_docs_mcp_enabled` | `true` | Register the docs MCP server |
 | `hermes_agent_docs_mcp_url` | `mcp.<sub>/docs` | Agentgateway route (non-secret) |
+| `hermes_agent_gateway_tool_servers` | the agent's `tool_servers` capability | More read-only servers on the gateway, by route name |
 
 OpenRouter uses one provider-level `OPENROUTER_API_KEY`. The `llm_router` role
 constrains access with exact registry model ids and provider policy; additional
