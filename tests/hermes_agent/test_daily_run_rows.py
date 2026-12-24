@@ -27,6 +27,7 @@ EXPECTED_RUNS = {
         "hourly": ("ai-news-hourly", "18 * * * *"),
         "morning": ("pepper-ai-news-digest", "11 12 * * *"),
         "midday": ("pepper-open-items-follow-up", "11 17 * * *"),
+        "marketplace": ("pepper-marketplace-watch", "7 14 * * *"),
         "evening": ("pepper-daily-summary", "19 23 * * *"),
         "nightly": ("pepper-intake-memory-tidy", "19 7 * * *"),
     },
@@ -44,6 +45,7 @@ NEW_ROWS = {
     "pepper-open-items-follow-up",
     "pepper-daily-summary",
     "pepper-intake-memory-tidy",
+    "pepper-marketplace-watch",
 }
 
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
@@ -53,6 +55,13 @@ QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
 OWN_PROMPT_ROWS = {
     "pepper-open-items-follow-up": "hermes_agent_pepper_follow_up_cron_prompt",
     "pepper-daily-summary": "hermes_agent_pepper_daily_summary_cron_prompt",
+    "pepper-marketplace-watch": "hermes_agent_pepper_marketplace_watch_cron_prompt",
+}
+
+
+WATCH_CHANNELS = {
+    "pepper-marketplace-watch": "hermes_agent_slack_muse_channel",
+    "pepper-computer-use-watch": "hermes_agent_slack_home_channel",
 }
 
 
@@ -89,9 +98,10 @@ def test_pepper_rows_do_not_use_donnas_assistant_prompts() -> None:
     )
 
 
-def test_pepper_daily_runs_deliver_to_the_news_channel() -> None:
+def test_pepper_daily_runs_deliver_to_the_news_channel_and_each_watch_to_its_own() -> None:
     for row in DEFAULTS["hermes_agent_direct_cron_jobs_pepper_daily_runs"]:
-        assert row["deliver"] == "slack:{{ hermes_agent_ai_news_hourly_channel }}", row["name"]
+        channel = WATCH_CHANNELS.get(row["name"], "hermes_agent_ai_news_hourly_channel")
+        assert row["deliver"] == f"slack:{{{{ {channel} }}}}", row["name"]
 
 
 def test_no_pepper_scheduled_job_delivers_to_the_status_channel() -> None:
@@ -125,7 +135,25 @@ def test_pepper_news_runs_require_their_delivery_channel(
         + DEFAULTS["hermes_agent_direct_cron_jobs_pepper_daily_runs"]
     )
     for row in rows:
+        if row["name"] in WATCH_CHANNELS:
+            continue
         assert env.from_string(row["enabled"]).render(**context) is expected, row["name"]
+
+
+@pytest.mark.parametrize(("name", "variable"), WATCH_CHANNELS.items())
+def test_each_watch_requires_its_channel(name: str, variable: str) -> None:
+    env = NativeEnvironment(undefined=StrictUndefined)
+    env.filters["bool"] = bool
+    row = next(
+        row for row in DEFAULTS["hermes_agent_direct_cron_jobs_pepper_daily_runs"] if row["name"] == name
+    )
+    for channel in ("", "CFIXTURE"):
+        assert env.from_string(row["enabled"]).render(
+            hermes_agent_pepper_research_enabled=True,
+            hermes_agent_slack_bot_token="fixture-bot-token",
+            hermes_agent_slack_app_token="fixture-app-token",
+            **{variable: channel},
+        ) is bool(channel)
 
 
 def test_new_daily_rows_use_staggered_non_quarter_hour_start_times() -> None:
@@ -160,7 +188,7 @@ def test_new_prompts_end_quietly_and_check_their_sent_record() -> None:
         ), name
 
 
-def test_pepper_follow_up_and_summary_rows_use_their_own_catalog_prompts() -> None:
+def test_pepper_rows_with_their_own_prompt_use_the_catalog() -> None:
     jobs = {
         _JINJA.from_string(row["name"]).render(**DEFAULTS): row
         for row in DEFAULTS["hermes_agent_direct_cron_jobs"]
@@ -183,6 +211,14 @@ def test_pepper_weekly_scouting_row_uses_the_scouting_prompt_on_the_research_gat
     assert row["identities"] == ["pepper"]
     assert row["deliver"] == "slack:{{ hermes_agent_ai_news_hourly_channel }}"
     assert "hermes_agent_pepper_scouting_cron_prompt" in DEFAULTS["hermes_agent_catalog_prompt_sources"]
+
+
+def test_pepper_computer_use_watch_runs_twice_a_week_from_the_catalog() -> None:
+    row = next(
+        row for row in DEFAULTS["hermes_agent_direct_cron_jobs"] if row["name"] == "pepper-computer-use-watch"
+    )
+    assert row["schedule"] == "37 14 * * 1,4"
+    assert row["prompt_var"] in DEFAULTS["hermes_agent_catalog_prompt_sources"]
 
 
 def test_tracker_nightly_maintenance_is_not_hourly() -> None:
