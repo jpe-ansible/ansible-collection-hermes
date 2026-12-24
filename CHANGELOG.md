@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.6.0...v0.7.0) (2026-12-24)
+
+
+### Features
+
+* **agent:** qwen-code-local run j-d1e41ff01d6cbc95 ([168c34d](https://github.com/jpe-ansible/ansible-collection-hermes/commit/168c34d8e0567d7bd6e10abf266679df5cd3e8ce))
+* describe the arguments of hindsight_bank_dr ([#49](https://github.com/jpe-ansible/ansible-collection-hermes/issues/49)) ([168c34d](https://github.com/jpe-ansible/ansible-collection-hermes/commit/168c34d8e0567d7bd6e10abf266679df5cd3e8ce))
+
 ## [0.6.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.5.0...v0.6.0) (2026-12-24)
 
 
