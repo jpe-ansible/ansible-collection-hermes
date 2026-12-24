@@ -25,7 +25,7 @@ jobs:
     uses: jpe-ansible/.github/.github/workflows/_collection-ci.yml@v0
     with:
       molecule_enabled: true
-      molecule_scenarios: '["hermes_ui"]'
+      molecule_scenarios: '["hermes_ui", "hindsight"]'
       molecule_roles_path: roles
       molecule_python_version: "3.13"
       molecule_python_install_mode: pip_requirements
@@ -37,9 +37,9 @@ jobs:
         timeout 10m bash -euo pipefail -c '
         python3 -m venv "$RUNNER_TEMP/role-tests" &&
         "$RUNNER_TEMP/role-tests/bin/python" -m pip install \
-          pyyaml==6.0.3 jinja2==3.1.6 pytest==9.2.0 ansible-core==2.22.1 &&
+          pyyaml==6.0.3 jinja2==3.1.6 pytest==9.2.0 pytest-xdist==3.9.0 ansible-core==2.22.1 ruamel.yaml==0.19.1 &&
         "$RUNNER_TEMP/role-tests/bin/ansible-galaxy" collection install -r requirements.yml &&
-        "$RUNNER_TEMP/role-tests/bin/python" -m pytest -q tests'
+        "$RUNNER_TEMP/role-tests/bin/python" -m pytest -q -n auto tests'
 
   gate:
     needs: [collection-ci]
