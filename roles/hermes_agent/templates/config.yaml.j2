@@ -146,12 +146,11 @@ curator:
 {% include 'config-gateway.yaml.j2' %}
 
 # H-17 per-platform tool policy, enforced by the runner's toolset resolution
-# (never the prompt). Each list is the NATIVE-toolset envelope for that
-# platform; enabled MCP servers layer on via upstream's platform-tools
-# semantics. Rationale and per-platform exclusions live in defaults/main.yml.
+# (never the prompt). Each list holds a platform's native toolsets; enabled MCP
+# servers layer on top. Rationale and exclusions live in defaults/main.yml.
 platform_toolsets:
 {% if _pepper_research %}
-  cli: [kanban]
+  cli: {{ hermes_agent_pepper_research_toolsets | to_json }}
   cron: {{ hermes_agent_pepper_research_toolsets | to_json }}
   api_server: [kanban]
   slack: {{ (hermes_agent_pepper_research_toolsets + ['messaging']) | to_json }}

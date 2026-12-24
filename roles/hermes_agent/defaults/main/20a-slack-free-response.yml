@@ -22,8 +22,26 @@ hermes_agent_slack_list_ids: >-
         {'config': true, 'service': 'slack', 'instance': hermes_agent_id, 'setting': 'LIST_CHANNELS'}
         | dryvist.homelab.secret_path(form='field')) | default('', true)).split(',')
      | map('trim') | reject('equalto', '') | unique | list }}
+# Slack user ID of the Muse agent and the channel ID shared with it. Hermes shows
+# tags as plain names, so an agent can only tag Muse with an ID it was given.
+hermes_agent_slack_muse_user_id: ""
+hermes_agent_slack_muse_channel: ""
+# Extra instructions by channel name. The channel ID comes from the workspace
+# channel discovery, so a channel the bot cannot see gets none.
+hermes_agent_slack_channel_prompts: {}
 hermes_agent_slack_channel_overrides: >-
-  {{ dict.fromkeys(hermes_agent_slack_list_ids, {'system_prompt': hermes_agent_slack_list_prompt}) }}
+  {%- set overrides = dict.fromkeys(hermes_agent_slack_list_ids, {'system_prompt': hermes_agent_slack_list_prompt}) -%}
+  {%- set prompts = hermes_agent_slack_channel_prompts | default({}, true) -%}
+  {%- for channel in hermes_agent_slack_workspace_channels | default([], true) -%}
+  {%-   if channel.get('name') in prompts and channel.get('id') -%}
+  {%-     set _ = overrides.update({channel.id: {'system_prompt': prompts[channel.name]}}) -%}
+  {%-   endif -%}
+  {%- endfor -%}
+  {{ overrides }}
+
+# Hermes' bot loop guard (gateway.bot_loop_guard) counts bot messages per
+# channel until a person writes. An empty map keeps Hermes' own values.
+hermes_agent_bot_loop_guard: {}
 
 # Hermes accepts only: none, mentions, all. The hermes gateway carries the
 # tracker-agent profile channels. Hermes' bot loop guard bounds bot exchanges.
