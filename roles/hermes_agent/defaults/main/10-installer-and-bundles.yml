@@ -100,7 +100,7 @@ hermes_agent_bundle_flake_ref: >-
   {{ hermes_agent_nix_hermes_flake }}#{{ hermes_agent_bundle_output }}
 # Private `owner/repo` with each agent's own skills in agents/<id>/skills; empty keeps the installed ones.
 hermes_agent_skills_repo: "{{ lookup('env', 'HERMES_AGENT_SKILLS_REPO') | default('', true) }}"
-hermes_agent_skills_commit: efb19eb09d0fb9bf81b923aa431481e15dd085d1
+hermes_agent_skills_commit: af19a087c668fc87e288c079e1307196950fb5b1
 # --- Prompt catalog at the floating v1 tag -----------------------------------
 # Supplies every prompt body the reconciles resolve by filename, including the
 # 8 hermes-digest-*.md files referenced by hermes_agent_direct_cron_jobs. A
