@@ -47,6 +47,8 @@ hermes_agent_capabilities_by_identity:
     operational_profiles: false
     own_view_mcp: true
     prefixed_env: true
+  j-vizzy:
+    own_skills_category: splunk-cribl
   pepper:
     bundle_output: pepper-bundle
     evidence_vault: true
