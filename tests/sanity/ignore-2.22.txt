@@ -13,4 +13,3 @@ roles/hermes_agent/templates/kanban-digest.py.j2 shebang  # deployed helper run 
 roles/hermes_agent/templates/splunk-digest.py.j2 shebang  # deployed helper run directly on the host by python3; ansible-test allows only the env python shebang
 roles/hermes_agent/templates/splunk-triage.py.j2 shebang  # deployed helper run directly on the host by python3; ansible-test allows only the env python shebang
 roles/hermes_agent/templates/splunk-wired-trajectory.py.j2 shebang  # deployed helper run directly on the host by python3; ansible-test allows only the env python shebang
-roles/hermes_agent/templates/vikunja-bridge.py.j2 shebang  # deployed helper run directly on the host by python3; ansible-test allows only the env python shebang
