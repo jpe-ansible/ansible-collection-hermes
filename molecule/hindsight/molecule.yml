@@ -1,6 +1,7 @@
 ---
-# The dependency phase installs collections; roles_path selects local roles.
-prerun: false
+# The prerun installs this collection, so the role finds its filters by their full
+# names; roles_path selects local roles.
+prerun: true
 
 dependency:
   name: galaxy
