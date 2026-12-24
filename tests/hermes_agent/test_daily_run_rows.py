@@ -61,7 +61,7 @@ OWN_PROMPT_ROWS = {
 
 WATCH_CHANNELS = {
     "pepper-marketplace-watch": "hermes_agent_slack_muse_channel",
-    "pepper-computer-use-watch": "hermes_agent_slack_home_channel",
+    "pepper-computer-use-watch": "hermes_agent_ai_news_hourly_channel",
 }
 
 
