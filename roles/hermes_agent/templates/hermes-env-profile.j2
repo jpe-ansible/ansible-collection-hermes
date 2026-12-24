@@ -20,7 +20,8 @@
 # role generates). No fallback to the default store's key or the shared
 # master key: a profile without its own seeded key fails the converge here
 # rather than silently running with a broader identity than declared.
-HERMES_AGENT_MODEL_API_KEY={{ bao_apps_secrets['hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_llm_router_key']
+{% set _profile_secrets = hermes_agent_profile_secrets | default(bao_apps_secrets | default({})) %}
+HERMES_AGENT_MODEL_API_KEY={{ _profile_secrets['hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_llm_router_key']
    | mandatory('hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_llm_router_key missing from bao_apps_secrets for profile '
                ~ hermes_agent_profile.name ~ ' — seed it in ansible-proxmox-apps. No fallback key is allowed.') }}
 
@@ -28,7 +29,7 @@ HERMES_AGENT_MODEL_API_KEY={{ bao_apps_secrets['hermes_' ~ (hermes_agent_profile
 # from the gateway key and every other profile's credentials.
 {% if hermes_agent_profile.locked | default(false) | bool %}
 {% set _api_server_key_field = 'hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_api_server_key' %}
-API_SERVER_KEY={{ (bao_apps_secrets | default({})).get(_api_server_key_field, '') }}
+API_SERVER_KEY={{ _profile_secrets.get(_api_server_key_field, '') }}
 {% elif hermes_agent_profile.name == 'eval'
       and 'api_server' in (hermes_agent_profile.env | default([]))
       and hermes_agent_eval_api_server_key | length > 0 %}
@@ -150,6 +151,13 @@ BAMBUDDY_MCP_TOKEN=
 FIRECRAWL_API_URL={{ hermes_agent_firecrawl_api_url }}
 FIRECRAWL_API_KEY={{ hermes_agent_firecrawl_api_key }}
 {% endif %}
+
+# Login of a tool server that runs on this guest, for the profile that lists the server; blank for the others.
+{% for _name, _server in (hermes_agent_local_mcp_servers | default({})).items() %}
+{% for _key, _value in _server.env.items() %}
+{{ _key }}={{ _value if _name in hermes_agent_profile.mcp else '' }}
+{% endfor %}
+{% endfor %}
 
 # Every profile overrides inherited Grafana Cloud values; the env section
 # grants access only to profiles that need the client.
