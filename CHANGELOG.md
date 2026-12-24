@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.8.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.7.0...v0.8.0) (2026-12-24)
+
+
+### Features
+
+* **hermes_agent:** add channel instructions, bot loop guard and two watches ([0ec0474](https://github.com/jpe-ansible/ansible-collection-hermes/commit/0ec0474b7b384138ca2fce81bb92f0db3c47d3f0))
+* **hermes_agent:** channel instructions, bot loop guard, working card tools and two watches ([#53](https://github.com/jpe-ansible/ansible-collection-hermes/issues/53)) ([0ec0474](https://github.com/jpe-ansible/ansible-collection-hermes/commit/0ec0474b7b384138ca2fce81bb92f0db3c47d3f0))
+
+
+### Bug Fixes
+
+* **hermes_agent:** let the credential canary post each finding once ([cd8a848](https://github.com/jpe-ansible/ansible-collection-hermes/commit/cd8a848e570ea7423627803fd51ca1d371b19a96))
+* report each credential finding once ([#51](https://github.com/jpe-ansible/ansible-collection-hermes/issues/51)) ([cd8a848](https://github.com/jpe-ansible/ansible-collection-hermes/commit/cd8a848e570ea7423627803fd51ca1d371b19a96))
+
 ## [0.7.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.6.0...v0.7.0) (2026-12-24)
 
 
