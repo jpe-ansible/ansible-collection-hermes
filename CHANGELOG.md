@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.5.0...v0.6.0) (2026-12-24)
+
+
+### Features
+
+* **hermes_agent:** move the pinned skills repository to its current main ([da9ddb8](https://github.com/jpe-ansible/ansible-collection-hermes/commit/da9ddb804eb4c6e11cfc4c8a0dafa557a8b0a71e))
+* **hermes_agent:** move the pinned skills repository to its current main ([#44](https://github.com/jpe-ansible/ansible-collection-hermes/issues/44)) ([a3d6dc3](https://github.com/jpe-ansible/ansible-collection-hermes/commit/a3d6dc37eb46855c24b71e005358cf4d3dcb266c))
+* **hermes_agent:** move the pinned skills repository to its current main ([#47](https://github.com/jpe-ansible/ansible-collection-hermes/issues/47)) ([185a917](https://github.com/jpe-ansible/ansible-collection-hermes/commit/185a91739b3b4c946c0387e52c351036c500da52))
+
+
+### Bug Fixes
+
+* **ci:** set the Molecule limit from measured times ([#43](https://github.com/jpe-ansible/ansible-collection-hermes/issues/43)) ([016e4b3](https://github.com/jpe-ansible/ansible-collection-hermes/commit/016e4b39b232c525b7e0ea76e1591c3d82db8862))
+* **hermes_agent:** give the Vikunja tool server the guest's proxy settings ([#48](https://github.com/jpe-ansible/ansible-collection-hermes/issues/48)) ([5255900](https://github.com/jpe-ansible/ansible-collection-hermes/commit/5255900b600ebb3806d1a29648f7600893509991))
+* **hermes_agent:** keep only the shared entries in the capability table ([#42](https://github.com/jpe-ansible/ansible-collection-hermes/issues/42)) ([6e668ae](https://github.com/jpe-ansible/ansible-collection-hermes/commit/6e668ae92a60ea054290e8670bf9f7488825bf4e))
+
 ## [0.5.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.4.0...v0.5.0) (2026-12-23)
 
 
