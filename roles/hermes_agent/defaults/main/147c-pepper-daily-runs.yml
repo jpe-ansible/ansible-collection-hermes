@@ -82,8 +82,11 @@ hermes_agent_direct_cron_jobs_pepper_daily_runs:
   - name: pepper-marketplace-watch
     schedule: "7 14 * * *"
     prompt_var: hermes_agent_pepper_marketplace_watch_cron_prompt
+    # This job reads foreign pages and posts in a shared channel, so it can open no file and no other chat.
+    # The script hands it the watch contracts and its own last reports.
+    script: hermes-price-watches.sh
     skill: ""
-    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets | difference(['kanban']) }}"
+    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets | difference(['kanban', 'file', 'session_search']) }}"
     deliver: "slack:{{ hermes_agent_slack_muse_channel }}"
     identities: [pepper]
     enabled: >-

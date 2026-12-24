@@ -224,3 +224,12 @@
     owner: "{{ hermes_agent_user }}"
     group: "{{ hermes_agent_user }}"
     mode: "0750"
+
+- name: Deploy the script that hands Pepper's watch contracts to the marketplace watch
+  ansible.builtin.template:
+    src: hermes-price-watches.sh.j2
+    dest: "{{ hermes_agent_hermes_home }}/scripts/hermes-price-watches.sh"
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    mode: "0750"
+  when: hermes_agent_id == 'pepper'
