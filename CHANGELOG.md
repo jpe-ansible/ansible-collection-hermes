@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.8.0...v0.8.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **hermes_agent:** deliver the computer-use watch to the news channel ([#55](https://github.com/jpe-ansible/ansible-collection-hermes/issues/55)) ([b0b1696](https://github.com/jpe-ansible/ansible-collection-hermes/commit/b0b169646f1673d0880ffcc995e27ca7a20096d3))
+
 ## [0.8.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.7.0...v0.8.0) (2026-12-24)
 
 
