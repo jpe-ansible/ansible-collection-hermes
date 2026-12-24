@@ -80,6 +80,19 @@ def test_pepper_shared_channel_prompt_lands_on_the_discovered_channel_id() -> No
     assert yaml.safe_load(overrides("donna")) == {}
 
 
+def test_pepper_shared_channel_prompt_holds_the_real_muse_tag_and_the_contract_folder() -> None:
+    prompt = role_defaults(ROLE_ROOT)["hermes_agent_slack_channel_prompts_defaults"]["pepper"]["pepper-muse"]
+
+    def render(user_id: str) -> str:
+        return Environment(trim_blocks=True).from_string(prompt).render(
+            hermes_agent_slack_muse_user_id=user_id, hermes_agent_hermes_home="/data"
+        )
+
+    assert "write <@U1> exactly" in render("U1")
+    assert "<@" not in render("")
+    assert "/data/price-watches" in render("U1")
+
+
 def test_bot_loop_guard_renders_under_gateway() -> None:
     rendered = _gateway_fragment(
         hermes_agent_api_server_key="",
