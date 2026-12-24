@@ -67,8 +67,16 @@ hermes_agent_splunk_triage_cron_schedule: "7 * * * *"
 hermes_agent_splunk_triage_cron_prompt_file: hermes-splunk-triage.md
 
 hermes_agent_splunk_security_cron_name: splunk-security
-hermes_agent_splunk_security_cron_schedule: "22 */6 * * *"
+hermes_agent_splunk_security_cron_schedule: "34 12 * * *"
 hermes_agent_splunk_security_cron_prompt_file: hermes-splunk-security.md
+
+# Saved searches that jobs run by name through the Splunk tool server. Each one holds its own time range, comparison
+# and limits, and returns no row when nothing is new. The app is the Splunk app that owns them.
+hermes_agent_splunk_saved_search_app: ""
+# Searches of the daily security and error review. An empty list leaves the job out.
+hermes_agent_splunk_security_searches: []
+# Searches that the daily platform review runs in addition to its own checks.
+hermes_agent_splunk_health_searches: []
 
 # Quiet weekly research run: builds long-term knowledge (RAG) rather than alerting.
 hermes_agent_splunk_deepdive_cron_name: splunk-deepdive
