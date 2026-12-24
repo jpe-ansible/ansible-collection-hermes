@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.4.0...v0.5.0) (2026-12-23)
+
+
+### Features
+
+* **hermes_agent:** run the news check hourly and give the daily runs their own prompts ([#35](https://github.com/jpe-ansible/ansible-collection-hermes/issues/35)) ([4afa2f8](https://github.com/jpe-ansible/ansible-collection-hermes/commit/4afa2f83ba03513e077598d39bf82227ce7cdd49))
+* take the current Hermes roles and add the Hindsight roles ([#38](https://github.com/jpe-ansible/ansible-collection-hermes/issues/38)) ([bba105d](https://github.com/jpe-ansible/ansible-collection-hermes/commit/bba105d4423086877b97420c68e9f703a17ab245))
+
 ## [0.4.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.3.2...v0.4.0) (2026-12-23)
 
 
