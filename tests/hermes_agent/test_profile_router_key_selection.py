@@ -146,9 +146,6 @@ def test_empty_resolved_router_keys_fail_the_pre_env_asserts() -> None:
     ) is True
 
     config_tasks = (ROLE_ROOT / "tasks" / "config_and_content.yml").read_text()
-    assert config_tasks.index("Assert the resolved Hermes router key") < config_tasks.index(
-        "Deploy the Hermes secrets file (.env)"
-    )
-    assert config_tasks.index("Assert each Hermes profile router key") < config_tasks.index(
+    assert config_tasks.index("import_tasks: assert_router_keys.yml") < config_tasks.index(
         "Deploy the Hermes secrets file (.env)"
     )

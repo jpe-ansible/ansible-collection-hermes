@@ -24,6 +24,7 @@
         file_type: any
         hidden: true
         recurse: false
+        excludes: "{{ hermes_agent_isolated_profiles | default([]) | map(attribute='name') | list }}"
       register: hermes_agent_pepper_profile_archive_sources
 
     - name: Name this run's Pepper profile archive
@@ -52,6 +53,7 @@
     file_type: any
     hidden: true
     recurse: false
+    excludes: "{{ hermes_agent_isolated_profiles | default([]) | map(attribute='name') | list }}"
   register: hermes_agent_pepper_profile_homes
   when: hermes_agent_pepper_profiles_directory.stat.exists
 

@@ -81,6 +81,19 @@
   # Profiles guard: probe, install, config, cron, and content readers all consume the filtered list.
   tags: always
 
+# After the ownership filter: an isolated identity owns no system, and its inventory names these profiles itself.
+- name: Run only the profiles that an isolated identity's inventory lists
+  ansible.builtin.set_fact:
+    hermes_agent_profiles: "{{ hermes_agent_isolated_profiles }}"
+    hermes_agent_profiles_forced_off: false
+    hermes_agent_profile_secrets: "{{ hermes_agent_isolated_profile_secrets }}"
+  no_log: true
+  when:
+    - hermes_agent_isolated | default(false) | bool
+    - hermes_agent_isolated_profiles | default([]) | length > 0
+  # Profiles guard.
+  tags: always
+
 - name: Reject inherited Pepper profile homes before any runtime changes
   ansible.builtin.import_tasks: pepper_profiles.yml
   # Reads hermes_agent_identity, which may be set before hermes_agent_id; keeps its own fallback.

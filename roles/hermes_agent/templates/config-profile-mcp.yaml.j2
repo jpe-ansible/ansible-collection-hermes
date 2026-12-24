@@ -6,15 +6,17 @@
 {% set _mcp_crawl4ai = ('crawl4ai' in hermes_agent_profile.mcp) and (hermes_agent_crawl4ai_mcp_enabled | default(false) | bool) %}
 {% set _mcp_zammad = ('zammad' in hermes_agent_profile.mcp) and (hermes_agent_router_zammad_mcp_enabled | default(true) | bool) %}
 {% set _mcp_app_agent_servers = [] %}
+{% set _mcp_local_servers = hermes_agent_local_mcp_servers | default({}) %}
+{% set _mcp_local = _mcp_local_servers | select('in', hermes_agent_profile.mcp) | list %}
 {% for _mcp_name in hermes_agent_profile.mcp | default([]) %}
-{% if (_profile_locked or _mcp_name.endswith(('_read', '_write', '_admin', '_clerk', '_triage')))
+{% if _mcp_name not in _mcp_local_servers and (_profile_locked or _mcp_name.endswith(('_read', '_write', '_admin', '_clerk', '_triage')))
     and (_mcp_name != 'vikunja_write' or hermes_agent_router_vikunja_write_mcp_enabled | default(true) | bool) %}
 {% set _ = _mcp_app_agent_servers.append(_mcp_name) %}
 {% endif %}
 {% endfor %}
 {% set _profile_prompt_manifest_entry = (hermes_agent_profile_prompt_manifest_by_soul | default({})).get(hermes_agent_profile.soul_standalone_file | default(''), {}) %}
 {% set _mcp_nautobot = ('nautobot' in hermes_agent_profile.mcp) and (hermes_agent_nautobot_mcp_enabled | bool) %}
-{% if _mcp_splunk or _mcp_docs or _mcp_grep or _mcp_vikunja or _mcp_crawl4ai or _mcp_nautobot or _mcp_zammad or _mcp_app_agent_servers or _tracker_bank_tools_on %}
+{% if _mcp_splunk or _mcp_docs or _mcp_grep or _mcp_vikunja or _mcp_crawl4ai or _mcp_nautobot or _mcp_zammad or _mcp_app_agent_servers or _mcp_local or _tracker_bank_tools_on %}
 # MCP servers this profile is scoped to reach. ${VARS} resolve from THIS
 # profile's own .env at connect time — never the default profile's.
 mcp_servers:
@@ -79,6 +81,21 @@ mcp_servers:
   ~ '    tools:\n'
   ~ '      include: ' ~ (hermes_agent_tracker_bank_tool_names | to_json)
 ) if _tracker_bank_tools_on else '' }}
+{% for _mcp_name in _mcp_local %}
+{% set _server = _mcp_local_servers[_mcp_name] %}
+  {{ _mcp_name }}:
+    {{ mcp.settings() }}
+    command: {{ (hermes_agent_local_mcp_dir ~ '/bin/' ~ _server.command) | to_json }}
+    env:
+{% for _key in _server.env %}
+      {{ _key }}: "${{ '{' ~ _key ~ '}' }}"
+{% endfor %}
+{% for _key, _value in (hermes_agent_proxy_environment | default({})).items() %}
+      {{ _key }}: {{ _value | string | to_json }}
+{% endfor %}
+    tools:
+      include: {{ _server.tools | to_json }}
+{% endfor %}
 {% if _mcp_nautobot %}
   nautobot:
     {{ mcp.settings() }}
