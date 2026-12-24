@@ -96,3 +96,9 @@ def test_only_the_vision_task_uses_the_vision_model():
     tasks = yaml.safe_load(template.render(**context, hermes_agent_profile=ROW))
     assert (tasks["vision"]["model"], tasks["approval"]["model"]) == ("ocr", "main")
     assert yaml.safe_load(template.render(**context))["vision"]["model"] == "main"
+
+
+def test_the_channel_desk_can_tag_muse_once_her_id_is_known():
+    template = _jinja_env().get_template("soul-channel-desk.md.j2")
+    assert "<@U0>" in template.render(hermes_agent_slack_muse_user_id="U0")
+    assert "Muse" not in template.render(hermes_agent_slack_muse_user_id="")
