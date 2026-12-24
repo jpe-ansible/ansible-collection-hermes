@@ -41,7 +41,7 @@
     - name: Prove free-form object parameters stay fillable on the patched checkout
       ansible.builtin.command:
         argv:
-          - python3
+          - "{{ ansible_playbook_python }}"
           - -c
           - |
             from tools.mcp.schema import _normalize_mcp_input_schema
