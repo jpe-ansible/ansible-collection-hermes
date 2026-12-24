@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.8.1...v0.9.0) (2026-12-24)
+
+
+### Features
+
+* **hermes_agent:** run listed profiles on an isolated identity ([#57](https://github.com/jpe-ansible/ansible-collection-hermes/issues/57)) ([fe0e8ad](https://github.com/jpe-ansible/ansible-collection-hermes/commit/fe0e8ad50c68bd00372c194ade61b69cc6548e99))
+
 ## [0.8.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.8.0...v0.8.1) (2026-12-24)
 
 
