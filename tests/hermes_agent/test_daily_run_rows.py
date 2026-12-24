@@ -59,8 +59,10 @@ OWN_PROMPT_ROWS = {
 }
 
 
-WATCH = "pepper-marketplace-watch"
-MUSE_CHANNEL = "hermes_agent_slack_muse_channel"
+WATCH_CHANNELS = {
+    "pepper-marketplace-watch": "hermes_agent_slack_muse_channel",
+    "pepper-computer-use-watch": "hermes_agent_slack_home_channel",
+}
 
 
 def _owned_jobs(identity: str) -> dict[str, dict]:
@@ -96,9 +98,9 @@ def test_pepper_rows_do_not_use_donnas_assistant_prompts() -> None:
     )
 
 
-def test_pepper_daily_runs_deliver_to_the_news_channel_and_the_watch_to_the_muse_channel() -> None:
+def test_pepper_daily_runs_deliver_to_the_news_channel_and_each_watch_to_its_own() -> None:
     for row in DEFAULTS["hermes_agent_direct_cron_jobs_pepper_daily_runs"]:
-        channel = MUSE_CHANNEL if row["name"] == WATCH else "hermes_agent_ai_news_hourly_channel"
+        channel = WATCH_CHANNELS.get(row["name"], "hermes_agent_ai_news_hourly_channel")
         assert row["deliver"] == f"slack:{{{{ {channel} }}}}", row["name"]
 
 
@@ -133,24 +135,25 @@ def test_pepper_news_runs_require_their_delivery_channel(
         + DEFAULTS["hermes_agent_direct_cron_jobs_pepper_daily_runs"]
     )
     for row in rows:
-        if row["name"] == WATCH:
+        if row["name"] in WATCH_CHANNELS:
             continue
         assert env.from_string(row["enabled"]).render(**context) is expected, row["name"]
 
 
-@pytest.mark.parametrize(("channel", "expected"), [("", False), ("CMUSE", True)])
-def test_the_marketplace_watch_requires_the_muse_channel(channel: str, expected: bool) -> None:
+@pytest.mark.parametrize(("name", "variable"), WATCH_CHANNELS.items())
+def test_each_watch_requires_its_channel(name: str, variable: str) -> None:
     env = NativeEnvironment(undefined=StrictUndefined)
     env.filters["bool"] = bool
     row = next(
-        row for row in DEFAULTS["hermes_agent_direct_cron_jobs_pepper_daily_runs"] if row["name"] == WATCH
+        row for row in DEFAULTS["hermes_agent_direct_cron_jobs_pepper_daily_runs"] if row["name"] == name
     )
-    assert env.from_string(row["enabled"]).render(
-        hermes_agent_pepper_research_enabled=True,
-        hermes_agent_slack_bot_token="fixture-bot-token",
-        hermes_agent_slack_app_token="fixture-app-token",
-        **{MUSE_CHANNEL: channel},
-    ) is expected
+    for channel in ("", "CFIXTURE"):
+        assert env.from_string(row["enabled"]).render(
+            hermes_agent_pepper_research_enabled=True,
+            hermes_agent_slack_bot_token="fixture-bot-token",
+            hermes_agent_slack_app_token="fixture-app-token",
+            **{variable: channel},
+        ) is bool(channel)
 
 
 def test_new_daily_rows_use_staggered_non_quarter_hour_start_times() -> None:
@@ -208,6 +211,14 @@ def test_pepper_weekly_scouting_row_uses_the_scouting_prompt_on_the_research_gat
     assert row["identities"] == ["pepper"]
     assert row["deliver"] == "slack:{{ hermes_agent_ai_news_hourly_channel }}"
     assert "hermes_agent_pepper_scouting_cron_prompt" in DEFAULTS["hermes_agent_catalog_prompt_sources"]
+
+
+def test_pepper_computer_use_watch_runs_twice_a_week_from_the_catalog() -> None:
+    row = next(
+        row for row in DEFAULTS["hermes_agent_direct_cron_jobs"] if row["name"] == "pepper-computer-use-watch"
+    )
+    assert row["schedule"] == "37 14 * * 1,4"
+    assert row["prompt_var"] in DEFAULTS["hermes_agent_catalog_prompt_sources"]
 
 
 def test_tracker_nightly_maintenance_is_not_hourly() -> None:

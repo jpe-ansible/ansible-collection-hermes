@@ -4,8 +4,9 @@ from conftest import ROLE_ROOT
 from _role_files import role_defaults, role_tasks
 
 
-def test_no_pepper_scheduled_job_delivers_to_the_home_channel() -> None:
-    """The main-channel rule keeps scheduled output out of the home channel."""
+def test_only_the_requested_pepper_job_delivers_to_the_home_channel() -> None:
+    """The main-channel rule keeps scheduled output out of the home channel, except the
+    computer-use watch, which the principal asked for there."""
     defaults = role_defaults(ROLE_ROOT)
     pepper_jobs = [
         job for job in defaults["hermes_agent_direct_cron_jobs"]
@@ -13,8 +14,11 @@ def test_no_pepper_scheduled_job_delivers_to_the_home_channel() -> None:
     ]
 
     assert pepper_jobs
-    for job in pepper_jobs:
-        assert "hermes_agent_slack_home_channel" not in str(job.get("deliver", "")), job["name"]
+    home_jobs = [
+        job["name"] for job in pepper_jobs
+        if "hermes_agent_slack_home_channel" in str(job.get("deliver", ""))
+    ]
+    assert home_jobs == ["pepper-computer-use-watch"]
 
 
 def test_writable_runtime_directories_are_owned_recursively() -> None:

@@ -2,4 +2,5 @@
 minor_changes:
   - hermes_agent - add per-identity channel instructions and Slack bot loop guard settings.
   - hermes_agent - one identity hears another bot only when that bot tags it.
-  - hermes_agent - add a daily marketplace watch that reads every active watch contract.
+  - hermes_agent - add a daily marketplace watch and a computer-use tools watch twice a week.
+  - hermes_agent - Kanban cards of the research identity run with the same tools as its scheduled runs.
