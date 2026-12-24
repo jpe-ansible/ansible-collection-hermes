@@ -32,7 +32,7 @@ FIELD_VALUES = {field: f"secret-value-{index}" for index, field in enumerate(FIE
 PROFILE = "homelab-admin"
 
 
-def _render_fields() -> list[dict]:
+def _render_fields(**overrides) -> list[dict]:
     variables = {
         "hermes_agent_id": "pepper",
         "hermes_agent_profiles": [
@@ -55,6 +55,7 @@ def _render_fields() -> list[dict]:
             "splunk-admin": "C-TEST-SPLUNK",
             "github-maint": "C-TEST-GITHUB",
         },
+        **overrides,
     }
     templar = Templar(loader=DataLoader())
     templar.available_variables = variables
@@ -134,6 +135,14 @@ def test_profile_field_expectations_follow_the_environment_template_gates() -> N
     assert "must-not-render" not in json.dumps(profiles)
 
 
+def test_an_agent_without_organization_tokens_is_not_expected_to_hold_one() -> None:
+    profiles = {
+        profile["name"]: profile["fields"]
+        for profile in _render_fields(hermes_agent_github_org_tokens_enabled=False)
+    }
+    assert "GH_PAT_WRITE_PROJECT_ISSUES" not in profiles["github-maint"]
+
+
 def test_canary_passes_when_profile_fields_and_primary_route_exist(tmp_path: Path) -> None:
     result = _run_canary(tmp_path)
     report = json.loads(result.stdout)
@@ -157,7 +166,7 @@ def test_canary_names_a_missing_profile_route(tmp_path: Path) -> None:
     assert "homelab-admin.profile_routes" in report["detail"]
 
 
-def test_canary_posts_only_on_failure_or_result_change_and_logs_every_run(tmp_path: Path) -> None:
+def test_canary_posts_only_when_the_result_changes_and_logs_every_run(tmp_path: Path) -> None:
     first_success = _run_canary(tmp_path)
     assert first_success.returncode == 0
     assert json.loads(first_success.stdout)["ok"] is True
@@ -171,8 +180,8 @@ def test_canary_posts_only_on_failure_or_result_change_and_logs_every_run(tmp_pa
     assert json.loads(failure.stdout)["ok"] is False
 
     repeated_failure = _run_canary(tmp_path, omit_field="ZAMMAD_API_TOKEN")
-    assert repeated_failure.returncode == 2
-    assert json.loads(repeated_failure.stdout)["ok"] is False
+    assert repeated_failure.returncode == 0
+    assert repeated_failure.stdout == ""
 
     recovered = _run_canary(tmp_path)
     assert recovered.returncode == 0
