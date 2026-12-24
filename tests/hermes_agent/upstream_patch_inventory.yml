@@ -1,6 +1,6 @@
 ---
-# The patch check's only host: the runner itself, in the Hermes group so it
-# resolves the same group_vars a Hermes guest does.
+# The patch check's only host: the runner itself. The vars are the values a
+# deploying repository supplies.
 hermes_agent_group:
   hosts:
     upstream-checkout:
@@ -8,3 +8,5 @@ hermes_agent_group:
       ansible_python_interpreter: "{{ ansible_playbook_python }}"
       # The checkout belongs to the runner user, and the patch tasks set no owner.
       ansible_become: false
+  vars:
+    ai_router_request_timeout_seconds: 900
