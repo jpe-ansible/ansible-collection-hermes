@@ -144,6 +144,7 @@ def test_explicitly_disabling_a2a_keeps_existing_gateway_and_slack_config() -> N
     rendered_toolsets = _environment().from_string(str(toolsets)).render(
         hermes_agent_api_server_toolsets=defaults["hermes_agent_api_server_toolsets"],
         hermes_agent_a2a_peers=[],
+        hermes_agent_slack_scheduling_toolsets=[],
     )
     expected_slack_toolsets = defaults["hermes_agent_api_server_toolsets"] + ["clarify", "messaging"]
     assert yaml.safe_load(rendered_toolsets) == expected_slack_toolsets
@@ -214,6 +215,7 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
     ).render(
         hermes_agent_api_server_toolsets=defaults["hermes_agent_api_server_toolsets"],
         hermes_agent_a2a_peers=peers,
+        hermes_agent_slack_scheduling_toolsets=[],
     )
     slack_toolsets = yaml.safe_load(slack_toolsets_expression)
     assert "a2a" in slack_toolsets

@@ -1,0 +1,69 @@
+---
+# An isolated agent runs only the jobs the role declares for it, and those people set up with it in Slack.
+
+- name: Read Pepper complete native cron inventory
+  ansible.builtin.command:
+    argv:
+      - "{{ hermes_agent_venv_python }}"
+      - -c
+      - "import json; from cron.jobs import list_jobs; print(json.dumps(list_jobs(include_disabled=True)))"
+  args:
+    chdir: "{{ hermes_agent_install_dir }}"
+  environment:
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  register: hermes_agent_pepper_native_cron
+  changed_when: false
+  check_mode: false
+
+- name: Find inherited Pepper profile cron stores
+  ansible.builtin.find:
+    paths: "{{ hermes_agent_hermes_home }}"
+    patterns: jobs.json
+    recurse: true
+  register: hermes_agent_pepper_cron_stores
+
+- name: Assert Pepper owns only its declared jobs
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        _native_jobs | rejectattr('id', 'in', _slack_jobs | map(attribute='id') | list)
+        | map(attribute='name') | difference(_declared_names) | length == 0
+      - >-
+        hermes_agent_pepper_cron_stores.files | map(attribute='path')
+        | difference([hermes_agent_hermes_home ~ '/cron/jobs.json']) | length == 0
+      - >-
+        hermes_agent_pepper_digest_deliver | length == 0
+        or (hermes_agent_pepper_digest_deliver in hermes_agent_pepper_digest_allowed_destinations
+            and (hermes_agent_pepper_digest_deliver == 'local'
+                 or (hermes_agent_slack_bot_token | length > 0
+                     and hermes_agent_slack_app_token | length > 0)))
+    fail_msg: Pepper has unmanaged jobs or an unavailable delivery target.
+  vars:
+    _declared_names: "{{ hermes_agent_direct_cron_jobs_owned | map(attribute='name') | list }}"
+    _native_jobs: "{{ hermes_agent_pepper_native_cron.stdout | from_json }}"
+    # Jobs a person set up in Slack belong to that person. The guardrails plugin prefixes their names, so none
+    # shares a name with a declared job.
+    _slack_jobs: >-
+      {{ (_native_jobs | selectattr('origin', 'defined') | selectattr('origin', 'mapping')
+          | selectattr('origin.platform', 'defined') | selectattr('origin.platform', 'equalto', 'slack') | list)
+         if (hermes_agent_capabilities | default({})).slack_scheduling | default(false) else [] }}
+
+- name: Read Pepper system crontab
+  ansible.builtin.command:
+    argv: [crontab, -l, -u, "{{ hermes_agent_user }}"]
+  register: hermes_agent_pepper_system_cron
+  changed_when: false
+  check_mode: false
+  failed_when: hermes_agent_pepper_system_cron.rc not in [0, 1]
+
+- name: Reject inherited Pepper system crontab entries
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        hermes_agent_pepper_system_cron.stdout_lines | default([])
+        | reject('match', '^\s*(#|$)') | list | length == 0
+    fail_msg: Pepper requires a fresh cron inventory.
