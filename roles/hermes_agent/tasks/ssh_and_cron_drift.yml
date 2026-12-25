@@ -11,7 +11,7 @@
     validate: /usr/sbin/sshd -t -f %s
   notify: Restart sshd
 
-# --- Cron model-drift recovery ------------------------------------------------
+# --- Withdrawal of superseded cron jobs ---------------------------------------
 - name: Read the cron job store of the default home
   ansible.builtin.slurp:
     src: "{{ hermes_agent_hermes_home }}/cron/jobs.json"
