@@ -144,12 +144,7 @@ def test_board_readback_includes_paused_jobs() -> None:
 
 
 def test_watchdog_uses_the_derived_brain_dependent_fleet() -> None:
-    """hermes_agent_seeded_cron_names covers only the script-fed `-enqueue`
-    crons, which never call the brain. The enabled `*-v2` jobs that DO call it
-    live in hermes_agent_direct_cron_jobs, so pausing the seeded list alone
-    would leave brain-dependent jobs firing into a dead brain. The watchdog's
-    list must derive from the actual enabled job inventory.
-    """
+    """The watchdog's list derives from the enabled jobs of the direct-cron table."""
     assert "{{ hermes_agent_brain_dependent_cron_names | length }}" in WATCHDOG
     assert "{% for job in hermes_agent_brain_dependent_cron_names %}" in WATCHDOG
 

@@ -110,8 +110,7 @@ notifications. Findings are written to memory (baselines + open issues, for
 dedup), and durable knowledge is captured as `llm-wiki` pages (RAG).
 
 **Routing:** Interactive replies and actionable reports go to each agent's
-home channel. The dedicated Splunk-analysis jobs and script-fed Splunk digests
-use the Splunk findings destination; healthy and no-change runs end with
+home channel. The Splunk-analysis jobs use the Splunk findings destination; healthy and no-change runs end with
 `[SILENT]`. Hermes job failures use native cron failure delivery. Splunk
 analysis jobs stay silent unless they find something new.
 
@@ -120,18 +119,12 @@ the `dryvist/zammad-incidents` skill. It is enabled only when the Zammad URL
 and token, primary gateway Slack credentials, and the profile's routed channel
 are configured. Its ticket notes are its output; it posts nothing.
 
-**Delta discipline (own state, not double-reported).** `splunk-triage`'s report
-recalls its own last-posted findings from memory (key `splunk-triage-last`)
-before alerting and stays silent when its top finding is already covered
-there — the DM is for genuinely new or escalating findings only. The v1
-prompt uses a key written by an active job, and converge guards that contract.
-The script-fed status digest posts new findings and newly active critical
-conditions; the same finding stays silent while it remains active. Fully quiet
-runs go `[SILENT]` without a heartbeat.
-
-**Once a day.** The three script-fed digests run at 07:22, 07:37 and 07:52 UTC
-and read the last 24 hours. They are a status surface: the novelty state decides
-whether a run says anything, and urgent conditions belong to the alert rules.
+**Saved searches, by name.** `splunk-security` and `splunk-health` run saved
+searches of the app `hermes_agent_splunk_saved_search_app` through the Splunk
+tool server and explain the rows. Time range, comparison with earlier days and
+limits are in the searches, so a prompt holds no threshold and no search text.
+`splunk-security` is installed only where `hermes_agent_splunk_security_searches`
+names a search. Urgent conditions belong to Splunk's own alert rules.
 
 `github-triage` does apply the
 fingerprint-and-collapse pattern to its top-5 list, reusing the existing
@@ -147,16 +140,10 @@ profile. Ordinary Slack replies remain controlled separately by
 
 | Card | Slot cadence | Posture |
 | --- | --- | --- |
-| `splunk-triage` | hourly | broad anomaly hunt |
-| `splunk-security` | every 6h | security lens |
+| `splunk-health` | daily | Splunk itself: health, license, index volume |
+| `splunk-security` | daily | new refused logins, firewall drops and error lines |
 | `splunk-admin-own-errors` | daily | Splunk's own most frequent errors, one task |
 | `splunk-deepdive` | weekly | characterize one index → wiki + memory |
-
-The `splunk-digest` card that used to sit here (hourly "what I'm seeing +
-current normal" heartbeat) is REMOVED (2026-08-01) — see [HERMES_OPS.md](https://github.com/jpe-ansible/ansible-hermes/blob/main/docs/HERMES_OPS.md)
-"Kanban cards" for why. Its topic is covered by the script-fed
-`splunk-status-digest` cron instead (no LLM in its fact path); see "Script
-crons" in [HERMES_OPS.md](https://github.com/jpe-ansible/ansible-hermes/blob/main/docs/HERMES_OPS.md).
 
 Each workload is gated on Hermes being able to **both** query Splunk
 (`hermes_agent_splunk_mcp_url` set) **and** deliver to Slack (bot + app tokens +
@@ -167,4 +154,7 @@ card and surface it in the next digest.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `hermes_agent_splunk_monitor_enabled` | `true` | Deploy the skill + enable the Splunk cards |
+| `hermes_agent_splunk_saved_search_app` | empty | Splunk app that owns the saved searches |
+| `hermes_agent_splunk_security_searches` | `[]` | searches of `splunk-security`; empty leaves the job out |
+| `hermes_agent_splunk_health_searches` | `[]` | searches `splunk-health` runs before its own checks |
 | `hermes_agent_splunk_*_cron_name` / `_schedule` / `_prompt` | — | per-workload overrides |

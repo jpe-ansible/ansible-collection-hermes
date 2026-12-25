@@ -90,17 +90,9 @@ hermes_agent_cron_inactivity_timeout_seconds: 1800
 #
 # hermes_agent_direct_cron_jobs is the one place that set of schedules is
 # centrally listed (defaults/main/43-direct-cron-jobs-core.yml). It does NOT
-# cover the separate script-fed enqueuer crons reconciled ad hoc in
-# tasks/cron_reconcile.yml (splunk-status-digest, kanban-digest, the
-# splunk-error/security digests in hermes_agent_triage_jobs,
-# wired-trajectory) — those schedules live in scattered
-# per-job vars, not one list, so they are NOT inputs to this formula. The
-# tightest of them found while writing this (hermes_agent_wired_trajectory_
-# cron_schedule, */15 min) is currently gated off by default; if it or
-# another sub-hourly script job is ever enabled, the same starvation risk
-# this PR fixes for the agentic list can reappear for it, undetected by this
-# formula. Folding the enqueuer schedules in is real follow-up work, not
-# something to fake with a stand-in number here.
+# cover the script crons that tasks/cron_reconcile.yml reconciles one by one
+# (kanban-digest, the failure rollup, pr-reconcile): their schedules are per-job
+# variables, so they are NOT inputs to this formula.
 #
 # hermes_agent_cron_min_job_interval_seconds ignores each job's `enabled`
 # gate deliberately: gating by it would make the ceiling swing with which
@@ -215,10 +207,6 @@ hermes_agent_slack_noise_channel: "{{ hermes_agent_slack_home_channel }}"
 # definition, templated into both the scheduler patch and every script that
 # emits it, so the producer and the consumer cannot drift.
 hermes_agent_cron_issues_marker: "[ISSUES]"
-
-# Same-issue repeat floors (rolling windows) for script-fed cron posts.
-hermes_agent_alert_critical_repeat_minutes: 240
-hermes_agent_alert_routine_repeat_minutes: 1440
 
 # Delivery target a FAILED cron run is redirected to. Passed as --failure-deliver
 # at cron-create time (reconcile_direct_cron.yml, reconcile_enqueuer_cron.yml),

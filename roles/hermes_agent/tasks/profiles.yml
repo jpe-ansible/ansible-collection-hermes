@@ -146,9 +146,11 @@
 - name: "Refuse a profile memory bank that the agentgateway key would override"
   ansible.builtin.assert:
     that:
-      - item.memory_bank_id is not defined or (hermes_agent_memory_gateway_key | length) == 0
+      - >-
+        item.memory_bank_id is not defined or item.memory_bank_id == hermes_agent_memory_bank_id
+        or (hermes_agent_memory_gateway_key | length) == 0
     fail_msg: >-
-      Profile {{ item.name }} sets memory_bank_id, but the agentgateway key is set, and the gateway
+      Profile {{ item.name }} sets a memory_bank_id of its own, but the agentgateway key is set, and the gateway
       serves one bank per agent to every profile. Remove the profile's memory_bank_id or the gateway key.
     quiet: true
   when:

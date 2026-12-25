@@ -61,5 +61,5 @@ def test_assistant_jobs_still_hermes_free() -> None:
         assert assistant_job in donna_owned
         assert assistant_job not in hermes_owned
     # Ops-identity jobs with no explicit identities: are untouched by this change.
-    assert "splunk-triage" in hermes_owned
-    assert "splunk-triage" not in donna_owned
+    assert "splunk-health" in hermes_owned
+    assert "splunk-health" not in donna_owned
