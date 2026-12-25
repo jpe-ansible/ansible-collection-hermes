@@ -7,7 +7,9 @@ hermes_agent_unmanaged_cron_failure_deliver: >-
      else hermes_agent_cron_failure_deliver }}
 
 # Prints a JSON list of {"id", "name"} for cron jobs with no failure_deliver,
-# or an empty line when every job has one.
+# or an empty line when every job has one. Jobs people set up in Slack are left
+# out: they report a failure in their own chat. The guardrails plugin puts
+# "chat: " before their names; a job an agent made from its shell lacks it.
 hermes_agent_cron_missing_failure_deliver_scan: |
   import json
   from cron.jobs import list_jobs
@@ -15,6 +17,8 @@ hermes_agent_cron_missing_failure_deliver_scan: |
       {"id": j.get("id") or j.get("name"), "name": j.get("name") or j.get("id")}
       for j in list_jobs(include_disabled=True)
       if not (j.get("failure_deliver") or "").strip()
+      and not (isinstance(j.get("origin"), dict) and j["origin"].get("platform") == "slack"
+               and (j.get("name") or "").startswith("chat: "))
   ]
   print(json.dumps(missing) if missing else "")
 

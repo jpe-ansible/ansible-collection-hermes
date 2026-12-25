@@ -35,7 +35,9 @@
 #     to answer, and clarify has no side effect. It also gets `messaging`, so
 #     the agent can start a new post or thread in its own channel, not only
 #     reply. Kanban is kept off this ordinary interactive surface, except for
-#     an agent whose capability table sets `kanban`.
+#     an agent whose capability table sets `kanban`. An agent whose table sets
+#     `slack_scheduling` also gets `cronjob`: the dryvist-guardrails plugin lets
+#     only listed people schedule there and limits what such a job can do.
 hermes_agent_disabled_toolsets:
   - image_gen
   - video_gen
@@ -69,10 +71,13 @@ hermes_agent_cron_toolsets:
   - memory
   - context_engine
   - session_search
+hermes_agent_slack_scheduling_toolsets: >-
+  {{ ['cronjob'] if (hermes_agent_capabilities | default({})).slack_scheduling | default(false) else [] }}
 hermes_agent_slack_toolsets: >-
   {{ hermes_agent_api_server_toolsets + ['clarify', 'messaging']
      + (['a2a'] if hermes_agent_a2a_peers | length > 0 else [])
-     + (['kanban'] if (hermes_agent_capabilities | default({})).kanban | default(false) else []) }}
+     + (['kanban'] if (hermes_agent_capabilities | default({})).kanban | default(false) else [])
+     + hermes_agent_slack_scheduling_toolsets }}
 
 # Pinned to UTC (workspace policy: no custom timezones), independent of the
 # target host's configured zone.
