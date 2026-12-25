@@ -61,7 +61,7 @@ hermes_agent_splunk_security_cron_prompt_file: hermes-splunk-security.md
 # Saved searches that jobs run by name through the Splunk tool server. Each one holds its own time range, comparison
 # and limits, and returns no row when nothing is new. The app is the Splunk app that owns them.
 hermes_agent_splunk_saved_search_app: ""
-# Searches of the daily security and error review. An empty list leaves the job out.
+# Searches of the daily security and error review. The job is left out unless this list and the app are set.
 hermes_agent_splunk_security_searches: []
 # Searches that the daily platform review runs after its own checks. An empty list adds none.
 hermes_agent_splunk_health_searches: []

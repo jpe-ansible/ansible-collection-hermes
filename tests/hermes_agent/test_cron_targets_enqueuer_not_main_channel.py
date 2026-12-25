@@ -53,6 +53,12 @@ def test_the_splunk_channel_default_does_not_fall_back_to_the_home_channel():
     assert "hermes_agent_slack_home_channel" not in DEFAULTS["hermes_agent_slack_splunk_channel"]
 
 
+def test_a_private_identity_delivers_to_its_own_channel_and_never_to_its_home():
+    owners = {"splunk": "hermes-private"}
+    assert not _enqueuer_passes(_enqueuer_job(deliver=f"slack:{MAIN}"), identity="hermes-private", owners=owners)
+    assert _enqueuer_passes(_enqueuer_job(deliver="slack:C0EXAMPLEOWN"), identity="hermes-private", owners=owners)
+
+
 def test_the_refusal_names_the_splunk_channel_setting_of_the_identity():
     message, _context = _enqueuer(
         _enqueuer_job(deliver=f"slack:{MAIN}"),
