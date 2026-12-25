@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -40,3 +42,26 @@ def test_resolver_runs_in_each_venv_component_before_the_delivery_probe_ends_the
     assert set(main[resolver_index]["tags"]) == expected_tags
     assert all(set(task["tags"]) == expected_tags for task in _tasks("resolve_venv.yml"))
     assert resolver_index < probe_index
+
+
+def test_a_run_by_tag_hands_the_resolved_venv_to_the_plugin_install(tmp_path: Path) -> None:
+    install = next(t for t in _tasks("main.yml") if t.get("ansible.builtin.import_tasks") == "install_plugins.yml")
+    (tmp_path / "pm").mkdir()
+    (tmp_path / "pm" / "environments.py").write_text("def selected_venv(root):\n    return '/srv/selected-venv'\n")
+    play = [{
+        "hosts": "localhost", "gather_facts": False,
+        "vars": {"ansible_become": False, "hermes_agent_install_dir": str(tmp_path), "hermes_agent_hermes_home": "/srv/h"},
+        "tasks": [
+            {"ansible.builtin.import_tasks": str(ROLE_ROOT / "tasks" / "resolve_venv.yml")},
+            {"ansible.builtin.assert": {"that": "hermes_runtime_venv == '/srv/selected-venv'"},
+             "vars": install["vars"], "tags": install["tags"]},
+        ],
+    }]
+    (tmp_path / "play.yml").write_text(yaml.safe_dump(play))
+    result = subprocess.run(
+        ["ansible-playbook", "-i", "localhost,", "-c", "local", str(tmp_path / "play.yml"),
+         "--tags", "hermes_profiles_env"],
+        capture_output=True, text=True, timeout=120, check=False,
+        env={**os.environ, "ANSIBLE_LOCAL_TEMP": str(tmp_path / "ansible-local")},
+    )
+    assert result.returncode == 0 and "ok=3" in result.stdout, result.stdout + result.stderr
