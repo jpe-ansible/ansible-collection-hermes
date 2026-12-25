@@ -107,8 +107,9 @@ unchanged runs leave the record unchanged.
 
 Two tagged task files run only when their tag is named. A plain converge skips both.
 
-- `--tags hermes_cron_doctor` runs `hermes cron doctor` and lists the tracker cron rows. It writes nothing and
-  fails when the doctor finds an issue.
+- `--tags hermes_cron_doctor` runs `hermes doctor`, `hermes cron doctor` in every profile that holds a job and
+  `hermes mcp test` for every tool server a profile enables, and looks for declared jobs that are not installed.
+  It writes nothing and fails with the list of all findings.
 - `--tags hermes_soul_drill` appends one marked line to the live `SOUL.md` of
   `hermes_agent_soul_drill_profile`. It stands in for a dashboard edit.
 

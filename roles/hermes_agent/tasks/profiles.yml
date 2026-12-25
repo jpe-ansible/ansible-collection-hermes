@@ -185,10 +185,10 @@
     hermes_agent_soul_role_facts: >-
       {{ item.role_facts | default((hermes_agent_profile_role_facts | default({})).get(item.name, '')
          if hermes_agent_profile_role_facts | default({}) is mapping else '', true) }}
-    hermes_agent_soul_role_facts_suffix: >-
-      {{ ("\n\n" ~ hermes_agent_soul_role_facts | trim ~ "\n")
+    hermes_agent_soul_role_facts_suffix: "
+      {{- ('\n\n' ~ hermes_agent_soul_role_facts | trim ~ '\n')
          if (item.locked | default(false) | bool) and hermes_agent_soul_role_facts | trim | length > 0
-         else '' }}
+         else '' }}"
     hermes_agent_soul_text: "{{ lookup('ansible.builtin.template', role_path ~ '/templates/soul-composition.j2') }}"
   when: hermes_agent_soul_managed | bool
 

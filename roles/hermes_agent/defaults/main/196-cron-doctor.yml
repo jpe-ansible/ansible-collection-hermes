@@ -1,0 +1,35 @@
+---
+# Results of the read-only health check (tasks/cron_doctor.yml, --tags hermes_cron_doctor).
+
+# One entry per profile and tool server its config enables.
+hermes_agent_doctor_tool_servers: >-
+  {%- set ns = namespace(servers=[]) -%}
+  {%- for read in _hermes_agent_doctor_config.results -%}
+  {%-   for name, server in ((read.content | b64decode | from_yaml).mcp_servers | default({}, true)).items() -%}
+  {%-     if server.enabled | default(true) -%}
+  {%-       set ns.servers = ns.servers + [{'hermes_home': read.item.path | dirname, 'server': name}] -%}
+  {%-     endif -%}
+  {%-   endfor -%}
+  {%- endfor -%}
+  {{ ns.servers }}
+
+# A marker proves that the role created the job, so a marker without an installed job is a lost job.
+hermes_agent_doctor_findings: >-
+  {%- set ns = namespace(found=[]) -%}
+  {%- set installed = hermes_agent_direct_cron_lists.values() | join('\n')
+                      | regex_findall('(?m)^[ \t]*Name:[ \t]*(.+?)[ \t]*$') -%}
+  {%- if _hermes_agent_doctor.rc != 0 -%}
+  {%-   set ns.found = ns.found + ['hermes doctor: ' ~ (_hermes_agent_doctor.stdout_lines[-30:] | join(' '))] -%}
+  {%- endif -%}
+  {%- for run in _hermes_agent_cron_doctor.results if run.rc != 0 -%}
+  {%-   set ns.found = ns.found + ['jobs of ' ~ (run.item | basename) ~ ': '
+                                   ~ ((run.stdout_lines + run.stderr_lines)[-30:] | join(' '))] -%}
+  {%- endfor -%}
+  {%- for name in hermes_agent_direct_markers if name not in installed -%}
+  {%-   set ns.found = ns.found + ['job ' ~ name ~ ': declared, but not installed'] -%}
+  {%- endfor -%}
+  {%- for run in _hermes_agent_mcp_test.results if run.rc != 0 -%}
+  {%-   set ns.found = ns.found + ['tool server ' ~ run.item.server ~ ' of ' ~ (run.item.hermes_home | basename) ~ ': '
+                                   ~ (run.stdout_lines | select('search', 'failed') | join(' '))] -%}
+  {%- endfor -%}
+  {{ ns.found }}
