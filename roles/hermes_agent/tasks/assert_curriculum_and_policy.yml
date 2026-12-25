@@ -106,9 +106,9 @@
       # persistent jobs, drive a browser, delegate sub-agents, or block on a
       # clarifying question. Cron gets the same envelope. Slack (interactive,
       # allowed-users-gated) is intentionally allowed `clarify` — the
-      # headless rationale doesn't apply — but still excluded from the other
-      # three: their risk is the capability itself, not the trust level of
-      # whoever triggered it.
+      # headless rationale doesn't apply — but still excluded from browser and
+      # delegation: their risk is the capability itself, not the trust level
+      # of whoever triggered it.
       - >-
         ['cronjob', 'browser', 'delegation', 'clarify']
         | intersect(hermes_agent_api_server_toolsets) | length == 0
@@ -116,8 +116,15 @@
         ['cronjob', 'browser', 'delegation', 'clarify']
         | intersect(hermes_agent_cron_toolsets) | length == 0
       - >-
-        ['cronjob', 'browser', 'delegation']
+        ['browser', 'delegation']
         | intersect(hermes_agent_slack_toolsets) | length == 0
+      # Scheduling in Slack needs the capability and a list of the people who may write to the agent.
+      - >-
+        'cronjob' not in hermes_agent_slack_toolsets + hermes_agent_slack_scheduling_toolsets
+        or ((hermes_agent_capabilities | default({})).slack_scheduling | default(false)
+            and (hermes_agent_slack_bot_token | default('', true) | length == 0
+                 or (hermes_agent_slack_allowed_users | default('', true)).split(',') | map('trim')
+                    | reject('in', ['', '*']) | list | length > 0))
       # Hermes refuses execute_code in every unattended cron run.
       - "'code_execution' not in hermes_agent_cron_toolsets"
       # A toolset cannot be both globally denied and platform-allowlisted:
@@ -136,7 +143,8 @@
       Hermes tool-policy contract violated (roles/hermes_agent/tasks/assert.yml).
       The api_server/cron/slack allowlists must be non-empty; api_server and
       cron must not contain any of cronjob/browser/delegation/clarify; slack
-      must not contain any of cronjob/browser/delegation; and none may
+      must not contain browser or delegation, and cronjob only with the
+      capability slack_scheduling and a list of allowed users; and none may
       overlap hermes_agent_disabled_toolsets (api_server:
       {{ hermes_agent_api_server_toolsets }}; cron: {{ hermes_agent_cron_toolsets }};
       slack: {{ hermes_agent_slack_toolsets }};

@@ -114,6 +114,8 @@ def test_identity_prefix_channels_are_free_response_except_loop_guard_suffixes()
         "alpha-ops",
         "alphax",
         "beta-all",
+        "eval-beta",
+        "eval-beta-old",
         "other",
         "alpha-alerts",
         "alpha-critical-alerts",
@@ -141,12 +143,13 @@ def test_identity_prefix_channels_are_free_response_except_loop_guard_suffixes()
     beta = NativeEnvironment().from_string(expression).render(
         hermes_agent_id="beta",
         hermes_agent_slack_workspace_channels=channels,
+        hermes_agent_slack_channel_prompts={"other": "Extra instructions."},
         hermes_agent_slack_free_response_exclude_suffixes=(
             defaults["hermes_agent_slack_free_response_exclude_suffixes"]
         ),
     )
     assert beta == {
-        "channel_ids": ["fixture-beta-all"],
+        "channel_ids": ["fixture-beta-all", "fixture-eval-beta", "fixture-other"],
         "excluded_channel_ids": [],
     }
 

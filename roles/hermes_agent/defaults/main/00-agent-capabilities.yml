@@ -16,6 +16,7 @@
 #   own_view_mcp: shared MCP client fields come from the agent's own view, not local-llm (default false).
 #   own_view_slack: Slack fields come from the agent's own view by path-derived and shared names (default false).
 #   skills_write_approval: a person approves the agent's skill changes (default: hermes_agent_skills_write_approval).
+#   slack_scheduling: the agent takes reminders, monitors and repeating jobs from people in Slack (default false).
 # Named Hermes identities that use their own Slack app and identity-scoped credentials.
 hermes_agent_secondary_identities: [donna, jarvis]
 
@@ -23,6 +24,7 @@ hermes_agent_capabilities_by_identity:
   donna:
     operational_profiles: false
     own_view_slack: true
+    slack_scheduling: true
   jarvis:
     bundle_output: jarvis-bundle
     # Each section names the skill that holds its procedure.
@@ -57,3 +59,4 @@ hermes_agent_capabilities_by_identity:
     own_view_slack: true
     prefixed_env: true
     shared_github: false
+    slack_scheduling: true
