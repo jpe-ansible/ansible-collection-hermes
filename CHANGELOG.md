@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.13.0...v0.13.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **hermes_agent:** read the installed jobs in the tool check through an include ([#80](https://github.com/jpe-ansible/ansible-collection-hermes/issues/80)) ([19f8784](https://github.com/jpe-ansible/ansible-collection-hermes/commit/19f8784ca0edc105587e72ebbba0fcd3246a49b9))
+
 ## [0.13.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.12.1...v0.13.0) (2026-12-25)
 
 
