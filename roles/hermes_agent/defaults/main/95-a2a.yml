@@ -22,6 +22,9 @@ hermes_agent_a2a_inbound_token: >-
          (hermes_agent_id | replace('-', '_')) ~ '_a2a_token', ''), true) }}
 # The identity Hermes gives the gateway, which holds this guest's inbound token.
 hermes_agent_a2a_gateway_peer_name: agentgateway
+# Hermes gives each caller its own name by the token that the gateway sends for it: the SHA-256 of
+# "<inbound token>:<caller>". The agentgateway_docker role makes the same tokens.
+hermes_agent_a2a_inbound_callers: "{{ ai_callers | default({}) | list }}"
 
 # Inventory owns peer names, URLs, and credentials. Tokens are written only to
 # the managed .env file; config.yaml references their generated env names.
