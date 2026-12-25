@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.13.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.12.1...v0.13.0) (2026-12-25)
+
+
+### Features
+
+* **hermes_agent:** check every job and tool login of an agent on request ([#77](https://github.com/jpe-ansible/ansible-collection-hermes/issues/77)) ([591ae41](https://github.com/jpe-ansible/ansible-collection-hermes/commit/591ae41772891f7ccd10675f601e41f7bfe8c5e0))
+
+
+### Bug Fixes
+
+* **deps:** review Hermes and Hindsight updates by hand ([#76](https://github.com/jpe-ansible/ansible-collection-hermes/issues/76)) ([10b9176](https://github.com/jpe-ansible/ansible-collection-hermes/commit/10b91761d8428276fa8560869e6ce68e6e82f6ab))
+* **hermes_agent:** hand the resolved virtualenv to the plugin install ([#79](https://github.com/jpe-ansible/ansible-collection-hermes/issues/79)) ([ad5983f](https://github.com/jpe-ansible/ansible-collection-hermes/commit/ad5983f6da415e4942c907e7c59ff58ee6617b31))
+
 ## [0.12.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.12.0...v0.12.1) (2026-12-25)
 
 
