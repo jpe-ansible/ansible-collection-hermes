@@ -258,6 +258,9 @@
 # Plugin installs run after skills_and_profiles.yml so every profile home exists.
 - name: Install and assert the pinned Hermes plugins
   ansible.builtin.import_tasks: install_plugins.yml
+  # The shared role reads this name. The fact that its own install publishes wins over it.
+  vars:
+    hermes_runtime_venv: "{{ hermes_agent_resolved_venv_path | default(hermes_agent_install_dir ~ '/venv') }}"
   tags: hermes_profiles_env
 
 - name: GitHub identity — OpenBao-minted tokens behind a gh wrapper
