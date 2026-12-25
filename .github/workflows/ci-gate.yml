@@ -5,9 +5,9 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
-  # Runs the checks again on every merge to main.
-  push:
-    branches: [main]
+  # The nightly run is the full suite and saves the caches that pull requests read.
+  schedule:
+    - cron: '47 5 * * *'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
