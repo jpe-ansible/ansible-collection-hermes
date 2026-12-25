@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.9.0...v0.9.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **hermes_agent:** let an isolated identity keep its listed locked profiles ([#60](https://github.com/jpe-ansible/ansible-collection-hermes/issues/60)) ([6a6f0ec](https://github.com/jpe-ansible/ansible-collection-hermes/commit/6a6f0ec88855f4f82ecd50a1ed44889566a2c78c))
+
 ## [0.9.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.8.1...v0.9.0) (2026-12-24)
 
 
