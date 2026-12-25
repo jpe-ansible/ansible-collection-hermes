@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.11.0...v0.12.0) (2026-12-25)
+
+
+### Features
+
+* **hermes_agent:** let an agent answer in its evaluation channel ([#71](https://github.com/jpe-ansible/ansible-collection-hermes/issues/71)) ([4e1d042](https://github.com/jpe-ansible/ansible-collection-hermes/commit/4e1d042105c441629eb5fba9b20d62d0d98c4efa))
+
+
+### Bug Fixes
+
+* **hermes_agent:** let the inventory agent assume instead of asking again ([#72](https://github.com/jpe-ansible/ansible-collection-hermes/issues/72)) ([3407f2b](https://github.com/jpe-ansible/ansible-collection-hermes/commit/3407f2b461dfd13392d29224e86dfa847054c452))
+* **hermes_agent:** pin nix-hermes v0.41.1 ([#68](https://github.com/jpe-ansible/ansible-collection-hermes/issues/68)) ([5bf823e](https://github.com/jpe-ansible/ansible-collection-hermes/commit/5bf823e5fe50e5562ebedec3c52ccb7c4862f3d5))
+
 ## [0.11.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.10.0...v0.11.0) (2026-12-25)
 
 
