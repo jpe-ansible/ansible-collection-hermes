@@ -318,18 +318,7 @@ mcp_servers:
       X-Agent-Key: "${HERMES_AGENT_GATEWAY_KEY}"
 {% endif %}
 {% endif %}
-{% if _mcp_nautobot %}
-  # Nautobot SoT — read-only, via the gateway /nautobot route. Disabled by
-  # default (no route/token yet); renders only once enabled.
-  nautobot:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_nautobot_mcp_url }}"
-{% endif %}
-{% for _mcp_route in hermes_agent_gateway_tool_servers %}
-  {{ _mcp_route }}:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_docs_mcp_url | regex_replace('/docs$', '/' ~ _mcp_route) }}"
-{% endfor %}
+{% include 'config-mcp-gateway.yaml.j2' %}
 {% endif %}
 
 timezone: '{{ hermes_agent_timezone }}'

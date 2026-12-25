@@ -1,0 +1,13 @@
+{# The mcp_servers entries for Nautobot and the agent's tool_servers, included by config.yaml.j2. #}
+{% if _mcp_nautobot %}
+  # Nautobot SoT — read-only, via the gateway /nautobot route. Disabled by
+  # default (no route/token yet); renders only once enabled.
+  nautobot:
+    {{ mcp.settings() }}
+    url: "{{ hermes_agent_nautobot_mcp_url }}"
+{% endif %}
+{% for _mcp_route in hermes_agent_gateway_tool_servers %}
+  {{ _mcp_route }}:
+    {{ mcp.settings() }}
+    url: "{{ hermes_agent_docs_mcp_url | regex_replace('/docs$', '/' ~ _mcp_route) }}"
+{% endfor %}
