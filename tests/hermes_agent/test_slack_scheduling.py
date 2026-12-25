@@ -127,6 +127,7 @@ def _policy_failures(**overrides: object) -> list[str]:
         **DEFAULTS,
         "hermes_agent_capabilities": CAPABLE,
         "hermes_agent_slack_toolsets": _slack_toolsets(CAPABLE),
+        "hermes_agent_slack_scheduling_toolsets": ["cronjob"],
         "hermes_agent_slack_bot_token": "fixture-slack-token",
         "hermes_agent_slack_allowed_users": "U_FIXTURE",
         **overrides,
@@ -145,6 +146,10 @@ def test_policy_accepts_scheduling(overrides: dict) -> None:
     pytest.param({"hermes_agent_capabilities": {}}, "slack_scheduling", id="no-capability"),
     pytest.param({"hermes_agent_slack_allowed_users": ""}, "slack_scheduling", id="no-allowed-users"),
     pytest.param({"hermes_agent_slack_allowed_users": " "}, "slack_scheduling", id="blank-allowed-users"),
+    pytest.param(
+        {"hermes_agent_slack_toolsets": ["todo"], "hermes_agent_slack_allowed_users": ""}, "slack_scheduling",
+        id="isolated-agent-with-its-own-slack-list",
+    ),
     pytest.param(
         {"hermes_agent_api_server_toolsets": [*DEFAULTS["hermes_agent_api_server_toolsets"], "cronjob"]},
         "intersect(hermes_agent_api_server_toolsets)",

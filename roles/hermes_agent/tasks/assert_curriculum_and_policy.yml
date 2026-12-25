@@ -120,7 +120,7 @@
         | intersect(hermes_agent_slack_toolsets) | length == 0
       # Scheduling in Slack needs the capability and a list of the people who may write to the agent.
       - >-
-        'cronjob' not in hermes_agent_slack_toolsets
+        'cronjob' not in hermes_agent_slack_toolsets + hermes_agent_slack_scheduling_toolsets
         or ((hermes_agent_capabilities | default({})).slack_scheduling | default(false)
             and (hermes_agent_slack_bot_token | default('', true) | length == 0
                  or (hermes_agent_slack_allowed_users | default('', true)).split(',') | map('trim')
