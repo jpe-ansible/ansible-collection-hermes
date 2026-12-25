@@ -274,6 +274,37 @@
       deliver: "slack:{{ hermes_agent_slack_issues_channel }}"
       enabled: "{{ hermes_agent_cron_failure_rollup_enabled | bool }}"
 
+# A job whose provider is gone fails at each start, so the converge fails first.
+- name: Read active cron jobs whose provider is not configured
+  ansible.builtin.command:
+    argv:
+      - "{{ hermes_agent_venv_python }}"
+      - -c
+      - "{{ hermes_agent_cron_unknown_provider_scan }}"
+  environment:
+    HERMES_HOME: "{{ item }}"
+  args:
+    chdir: "{{ hermes_agent_install_dir }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  loop: "{{ hermes_agent_direct_existing_homes }}"
+  register: hermes_agent_cron_unknown_provider
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Assert every active cron job has a configured provider
+  ansible.builtin.assert:
+    quiet: true
+    that: item.stdout | trim | length == 0
+    fail_msg: >-
+      Job(s) in {{ item.item }} name a provider that its configuration does not define:
+      {{ item.stdout_lines | default([]) | join(', ') }}.
+      Remove the job, or give it back its row in hermes_agent_direct_cron_jobs.
+  loop: "{{ hermes_agent_cron_unknown_provider.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not ansible_check_mode
+
 # Coverage gate for the failure_deliver routing set up above (reconcile_
 # direct_cron.yml, reconcile_enqueuer_cron.yml): upstream v2026.9.11 has no
 # global/config-level default for failure_deliver (grep confirms `cron/
