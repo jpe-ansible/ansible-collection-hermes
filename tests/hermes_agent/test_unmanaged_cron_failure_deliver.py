@@ -136,15 +136,10 @@ def test_managed_set_is_built_from_role_sources_not_hardcoded_names() -> None:
     # Every managed-name source the role reconciles is referenced by variable.
     for source in (
         "hermes_agent_direct_cron_jobs",
-        "hermes_agent_triage_jobs",
-        "hermes_agent_splunk_status_digest_cron_name",
         "hermes_agent_kanban_digest_cron_name",
-        "hermes_agent_wired_trajectory_cron_name",
         "hermes_agent_cron_failure_rollup_cron_name",
         "hermes_agent_pr_reconcile_cron_name",
         "hermes_agent_repo_crawl_cron_name",
-        "hermes_agent_superseded_digest_cron_name",
-        "map(attribute='supersedes')",
         "hermes_agent_superseded_kanban_enqueuer_cron_names",
     ):
         assert source in expr, source
@@ -158,7 +153,6 @@ def test_managed_set_is_built_from_role_sources_not_hardcoded_names() -> None:
     for key, value in defaults.items():
         if key.endswith("_cron_name") and isinstance(value, str) and "{{" not in value:
             concrete.add(value)
-    concrete.update(job["name"] for job in defaults["hermes_agent_triage_jobs"])
     concrete.update(
         env.from_string(job["name"]).render(**defaults)
         for job in defaults["hermes_agent_direct_cron_jobs"]
@@ -176,7 +170,7 @@ def test_managed_set_is_built_from_role_sources_not_hardcoded_names() -> None:
     # The managed list's only literals are attribute and test names, never job names.
     literals = set(re.findall(r"'([^']*)'|\"([^\"]*)\"", expr))
     quoted = {a or b for a, b in literals}
-    allowed = {"name", "supersedes", "defined"}
+    allowed = {"name"}
     assert quoted <= allowed, f"unexpected literals in the managed set: {quoted}"
 
 

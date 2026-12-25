@@ -1,8 +1,7 @@
 ---
 # splunk-health: once a day at :01 (a minute no other agentic job uses). An
-# open-ended LLM review cannot promise not to restate itself, so it runs once per
-# routine repeat floor (hermes_agent_alert_routine_repeat_minutes); critical
-# Splunk conditions post from the deterministic digest and Grafana instead.
+# open-ended LLM review cannot promise not to restate itself, so it runs once a
+# day; critical conditions come from Splunk's own alerts and Grafana instead.
 # Runs under the Splunk admin profile so the findings share that profile's memory
 # bank. An open-ended review of Splunk's own health: the catalog body chooses
 # what to inspect; prompt memory follows the configured provider.

@@ -6,12 +6,12 @@
 # every workload — the mechanism that lets a pile of duplicate per-workload crons
 # be retired.
 #
-# `--no-agent --script`, same contract as the Splunk digests: the script reads
+# `--no-agent --script`, the script reads
 # kanban.db READ-ONLY and its stdout is delivered verbatim. That property is not
 # stylistic here — this is the surface that reports a wedged board, and a wedged
 # board is usually a wedged brain, so a digest that needed the brain would go
 # quiet in precisely the failure it exists to announce. It is deliberately absent
-# from hermes_agent_seeded_cron_names for the same reason: brain-fleet
+# from hermes_agent_brain_dependent_cron_names for the same reason: brain-fleet
 # reconciliation must not silence the digest that reports a wedged board.
 #
 # Hourly is the steady state (2026-09-02, Vikunja 1861). The 15-minute soak

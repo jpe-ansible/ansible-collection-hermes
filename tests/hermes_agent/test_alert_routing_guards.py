@@ -16,8 +16,6 @@ from _alert_routing_shared import (
     KANBAN,
     MAIN_TASKS,
     ROLE,
-    SPLUNK_STATUS,
-    TRIAGE,
     _deliver_targets,
     _resolve,
 )
@@ -28,8 +26,6 @@ from _alert_routing_shared import (
 def test_an_unset_home_channel_leaves_every_route_empty() -> None:
     """No home channel means no Slack target anywhere, never a stray id."""
     ctx = _resolve({})
-    assert _deliver_targets(SPLUNK_STATUS, ctx, MAIN_TASKS) == "slack:"
-    assert _deliver_targets(TRIAGE, ctx, MAIN_TASKS) == "slack:"
     assert _deliver_targets(KANBAN, ctx, MAIN_TASKS) == "slack:"
     match = re.search(DIRECT, DIRECT_TASKS)
     assert match, "the direct-cron default deliver expression moved"

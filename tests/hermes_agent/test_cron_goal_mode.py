@@ -226,17 +226,19 @@ def test_missing_goals_module_degrades_to_a_single_turn(
     assert result["final_response"] == "resp1"
 
 
-def test_allowlist_default_is_exactly_the_splunk_triage_job() -> None:
+def test_allowlist_is_empty_by_default() -> None:
     defaults = role_defaults(ROLE_ROOT)
-    assert defaults["hermes_agent_cron_goal_mode_jobs"] == ["splunk-triage"]
+    assert defaults["hermes_agent_cron_goal_mode_jobs"] == []
     # Every added name multiplies that job's serving occupancy by up to the
     # turn budget, against a tier that admits one request at a time. Widening
     # this is a deliberate capacity decision, not a config tweak.
 
 
 def test_gateway_unit_exports_the_allowlist_and_budget() -> None:
-    rendered = render_hermes_runtime_unit(ROLE_ROOT, "hermes-gateway.service.j2")
-    assert "Environment=HERMES_CRON_GOAL_JOBS=splunk-triage" in rendered
+    rendered = render_hermes_runtime_unit(
+        ROLE_ROOT, "hermes-gateway.service.j2", hermes_agent_cron_goal_mode_jobs=["review"]
+    )
+    assert "Environment=HERMES_CRON_GOAL_JOBS=review" in rendered
     assert "Environment=HERMES_CRON_GOAL_MAX_TURNS=8" in rendered
 
 
