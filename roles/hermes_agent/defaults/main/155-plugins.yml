@@ -98,9 +98,8 @@ hermes_agent_homeassistant_plugin_homes: >-
      | select('equalto', hermes_agent_hermes_home ~ '/profiles/homelab-admin') | list
      if hermes_agent_homeassistant_enabled | bool else [] }}
 
-# The web reader searches through the router, which must serve its search tool to this profile's key
-# (llm_router_web_search_key_aliases).
-hermes_agent_web_reader_search_enabled: false
+# The web reader searches through the router, on its own or together with the open profiles.
+hermes_agent_web_reader_search_enabled: "{{ hermes_agent_web_search_via_router }}"
 
 # Profile extras open in this render. A profile names a plugin in its `plugins` list and a toolset in its
 # `enable_toolsets` list (hermes_agent_profiles, 150-fleet-health-profiles.yml); each takes effect only

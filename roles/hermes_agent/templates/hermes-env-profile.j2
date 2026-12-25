@@ -25,12 +25,12 @@ HERMES_AGENT_MODEL_API_KEY={{ _profile_secrets['hermes_' ~ (hermes_agent_profile
    | mandatory('hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_llm_router_key missing from bao_apps_secrets for profile '
                ~ hermes_agent_profile.name ~ ' — seed it in ansible-proxmox-apps. No fallback key is allowed.') }}
 
-{% if 'search' in (hermes_agent_profile.enable_toolsets | default([])) | select('in', hermes_agent_profile_toolsets_open | default([])) | list %}
-# Web search goes to the router with this profile's own key; Hermes adds /search to the base address.
-PERPLEXITY_API_KEY={{ _profile_secrets['hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_llm_router_key'] }}
-PERPLEXITY_BASE_URL={{ hermes_agent_model_base_url | regex_replace('/v1/?$', '') }}/search
+# Web search goes to the router with this profile's own key. Blank for a profile that may not search.
+{% set _web_search = ('search' in (hermes_agent_profile.enable_toolsets | default([])) | select('in', hermes_agent_profile_toolsets_open | default([])) | list)
+   or (hermes_agent_web_search_via_router | bool and not hermes_agent_profile.locked | default(false) | bool) %}
+PERPLEXITY_API_KEY={{ _profile_secrets['hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_llm_router_key'] if _web_search else '' }}
+PERPLEXITY_BASE_URL={{ hermes_agent_web_search_url if _web_search else '' }}
 
-{% endif %}
 # The isolated eval profile uses its own API-submission identity, separate
 # from the gateway key and every other profile's credentials.
 {% if hermes_agent_profile.locked | default(false) | bool %}

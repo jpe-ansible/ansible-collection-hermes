@@ -62,7 +62,7 @@ logging:
 {% if hermes_agent_profile.vision_model is defined %}{% set _locked_toolsets = _locked_toolsets | reject('equalto', 'vision') | list %}{% endif %}
 {# Hermes subtracts a disabled toolset last, so `search` works only while `web`, which holds the same tool, is not disabled. #}
 {% set _search_lifted = 'search' in _lifted_toolsets %}{% if _search_lifted %}{% set _locked_toolsets = _locked_toolsets | reject('equalto', 'web') | list %}{% endif %}
-{% set _disabled_web_toolsets = [] if hermes_agent_web_backend | default('') | length > 0 or _search_lifted else ['web', 'search'] %}
+{% set _disabled_web_toolsets = [] if hermes_agent_web_backend | default('') | length > 0 or hermes_agent_web_search_via_router | bool or _search_lifted else ['web', 'search'] %}
 {% set _profile_disabled_toolsets = ((hermes_agent_disabled_toolsets + (_locked_toolsets if _profile_locked else []) + hermes_agent_profile.disable_toolsets | default([])) | reject('in', _lifted_toolsets) | list + _disabled_web_toolsets) | unique | list %}
 agent:
   max_turns: {{ hermes_agent_profile.max_turns | default(hermes_agent_clerk_max_turns if '-clerk' in hermes_agent_profile.name else hermes_agent_max_turns) }}
@@ -129,12 +129,7 @@ web:
 
 {% endif %}
 {% if not _profile_locked %}
-# Same backend as the default config. An empty value is paired with disabled web/search toolsets.
-web:
-  backend: {{ hermes_agent_web_backend }}
-{% if hermes_agent_web_extract_backend %}
-  extract_backend: {{ hermes_agent_web_extract_backend }}
-{% endif %}
+{% include 'config-web.yaml.j2' %}
 {{ context_limits.web(_profile_context_limits) }}
 
 {% include 'config-browser.yaml.j2' %}

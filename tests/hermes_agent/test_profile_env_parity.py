@@ -107,6 +107,8 @@ def _context() -> dict[str, Any]:
         hermes_agent_wiki_enabled=True,
         hermes_agent_wiki_path="/var/lib/hermes/wiki",
         hermes_agent_firecrawl_enabled=True,
+        hermes_agent_web_search_via_router=True,
+        hermes_agent_web_search_url="https://llm.example.test/search",
         hermes_agent_webhook_enabled=True,
         hermes_agent_webhook_secret="WEBHOOKSECRET",
         hermes_agent_api_server_key="APIKEY",
