@@ -33,6 +33,17 @@ The roles also need the collections in this repository's
 `jacobpevans.llm_router`, `jacobpevans.ci`, `dryvist.homelab` and
 `dryvist.ai_agents`.
 
+To build and install from a local checkout:
+
+```sh
+ansible-galaxy collection build
+ansible-galaxy collection install ./jacobpevans-hermes-*.tar.gz
+```
+
+## Tested with
+
+ansible-core 2.21 and 2.22.
+
 ## Usage
 
 ```yaml
@@ -48,6 +59,14 @@ The roles also need the collections in this repository's
 molecule test -s hermes_ui
 python -m pytest tests
 ```
+
+## Support and contributing
+
+Report issues on the [GitHub issues page](https://github.com/jpe-ansible/ansible-collection-hermes/issues).
+This collection follows the [Ansible Code of Conduct](https://docs.ansible.com/ansible/latest/community/code_of_conduct.html).
+Releases follow semantic versioning; see [CHANGELOG.md](CHANGELOG.md) for changes.
+For contribution guidelines, see the
+[Ansible Collections Contributor Guide](https://docs.ansible.com/ansible/latest/community/collection_contributors/index.html).
 
 ## Licence
 

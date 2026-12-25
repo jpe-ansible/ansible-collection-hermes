@@ -24,6 +24,7 @@ jobs:
       pull-requests: read
     uses: jpe-ansible/.github/.github/workflows/_collection-ci.yml@v0
     with:
+      ansible_core_versions: '["stable-2.21", "stable-2.22"]'
       molecule_enabled: true
       molecule_scenarios: '["hermes_ui", "hindsight"]'
       molecule_roles_path: roles
