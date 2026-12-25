@@ -44,11 +44,12 @@
   vars:
     _declared_names: "{{ hermes_agent_direct_cron_jobs_owned | map(attribute='name') | list }}"
     _native_jobs: "{{ hermes_agent_pepper_native_cron.stdout | from_json }}"
-    # Jobs a person set up in Slack belong to that person. The guardrails plugin prefixes their names, so none
-    # shares a name with a declared job.
+    # Jobs a person set up in Slack belong to that person. The guardrails plugin puts "chat: " before their names,
+    # so none shares a name with a declared job.
     _slack_jobs: >-
       {{ (_native_jobs | selectattr('origin', 'defined') | selectattr('origin', 'mapping')
-          | selectattr('origin.platform', 'defined') | selectattr('origin.platform', 'equalto', 'slack') | list)
+          | selectattr('origin.platform', 'defined') | selectattr('origin.platform', 'equalto', 'slack')
+          | selectattr('name', 'match', 'chat: ') | list)
          if (hermes_agent_capabilities | default({})).slack_scheduling | default(false) else [] }}
 
 - name: Read Pepper system crontab

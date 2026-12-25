@@ -11,6 +11,7 @@ import pytest
 import yaml
 from ansible.plugins.filter.core import FilterModule as CoreFilters
 from ansible.plugins.filter.mathstuff import FilterModule as MathFilters
+from ansible.plugins.test.core import TestModule as CoreTests
 
 from _role_files import role_defaults, role_tasks
 from test_a2a_config import ROLE_ROOT, _environment, _toolsets_fragment
@@ -33,6 +34,7 @@ DECLARED = {"id": "1", "name": "declared", "enabled": True}
 ENV = _environment()
 ENV.filters.update(CoreFilters().filters())
 ENV.filters.update(MathFilters().filters())
+ENV.tests.update(CoreTests().tests())
 
 
 def _evaluate(expression: str, context: dict):
@@ -168,7 +170,7 @@ def _ownership_failures(job: dict, capabilities: dict, tmp_path: Path) -> list[s
 
 @pytest.mark.parametrize("enabled", [True, False], ids=["active", "paused"])
 def test_ownership_accepts_a_job_from_slack(enabled: bool, tmp_path: Path) -> None:
-    job = {"id": "2", "name": "reminder", "enabled": enabled, "origin": SLACK}
+    job = {"id": "2", "name": "chat: reminder", "enabled": enabled, "origin": SLACK}
     assert _ownership_failures(job, CAPABLE, tmp_path) == []
 
 
@@ -180,7 +182,8 @@ def test_ownership_accepts_a_job_from_slack(enabled: bool, tmp_path: Path) -> No
         {"name": "stray", "origin": {"platform": "api_server"}}, CAPABLE, "difference(_declared_names)",
         id="other-platform",
     ),
-    pytest.param({"name": "stray", "origin": SLACK}, {}, "difference(_declared_names)", id="no-capability"),
+    pytest.param({"name": "chat: stray", "origin": SLACK}, {}, "difference(_declared_names)", id="no-capability"),
+    pytest.param({"name": "stray", "origin": SLACK}, CAPABLE, "difference(_declared_names)", id="from-the-shell"),
 ])
 def test_ownership_refuses(job: dict, capabilities: dict, refused_by: str, tmp_path: Path) -> None:
     failures = _ownership_failures({"id": "2", **job}, capabilities, tmp_path)
@@ -191,8 +194,26 @@ def test_scan_lists_a_stray_job_and_skips_one_from_slack(tmp_path: Path) -> None
     jobs = [
         {"id": "1", "name": "stray"},
         {"id": "2", "name": "null-origin", "origin": None, "enabled": False},
-        {"id": "3", "name": "reminder", "origin": SLACK},
+        {"id": "3", "name": "chat: reminder", "origin": SLACK},
         {"id": "4", "name": "routed", "failure_deliver": "local"},
+        {"id": "5", "name": "from-the-shell", "origin": SLACK},
     ]
     stdout = _run_with_jobs(DEFAULTS["hermes_agent_cron_missing_failure_deliver_scan"], jobs, tmp_path)
-    assert json.loads(stdout) == [{"id": "1", "name": "stray"}, {"id": "2", "name": "null-origin"}]
+    assert json.loads(stdout) == [
+        {"id": "1", "name": "stray"}, {"id": "2", "name": "null-origin"}, {"id": "5", "name": "from-the-shell"},
+    ]
+
+
+@pytest.mark.parametrize(("isolated", "check_mode", "install", "runs"), [
+    pytest.param(True, False, {"changed": True}, True, id="real-run-after-an-install"),
+    pytest.param(True, True, {"changed": False}, True, id="check-run-on-an-installed-guest"),
+    pytest.param(True, True, {"changed": True}, False, id="check-run-before-the-install"),
+    pytest.param(False, False, {"changed": False}, False, id="shared-agent"),
+])
+def test_ownership_check_runs(isolated: bool, check_mode: bool, install: dict, runs: bool) -> None:
+    tasks = yaml.safe_load((ROLE_ROOT / "tasks/cron_reconcile.yml").read_text())
+    include = _by_name(tasks, "Check that an isolated agent owns only its declared jobs")
+    context = {
+        "hermes_agent_is_isolated": isolated, "ansible_check_mode": check_mode, "hermes_agent_install": install,
+    }
+    assert all(_evaluate(condition, context) for condition in include["when"]) is runs
