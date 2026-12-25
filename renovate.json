@@ -113,6 +113,10 @@
         "github-tags"
       ],
       "matchPackageNames": [
+        "viniciussaporto/community.proxmox",
+        "jpe-ansible/ansible-ai-agents",
+        "dryvist/nix-ai",
+        "dryvist/mlx-benchmarks",
         "vectorize-io/hindsight"
       ],
       "matchUpdateTypes": [
