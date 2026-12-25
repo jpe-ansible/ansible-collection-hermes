@@ -26,8 +26,8 @@ hermes_agent_slack_list_ids: >-
 # tags as plain names, so an agent can only tag Muse with an ID it was given.
 hermes_agent_slack_muse_user_id: ""
 hermes_agent_slack_muse_channel: ""
-# Extra instructions by channel name. The channel ID comes from the workspace
-# channel discovery, so a channel the bot cannot see gets none.
+# Extra instructions by channel name; the agent answers there without a mention. The channel ID comes from the
+# workspace channel discovery, so a channel the bot cannot see gets none.
 hermes_agent_slack_channel_prompts: {}
 hermes_agent_slack_channel_overrides: >-
   {%- set overrides = dict.fromkeys(hermes_agent_slack_list_ids, {'system_prompt': hermes_agent_slack_list_prompt}) -%}
@@ -86,6 +86,8 @@ hermes_agent_slack_free_response_prefix_channels: >-
   {%-     else -%}
   {%-       set _ = ns.channel_ids.append(channel_id) -%}
   {%-     endif -%}
+  {%-   elif channel_id and name in hermes_agent_slack_channel_prompts | default({}, true) -%}
+  {%-     set _ = ns.channel_ids.append(channel_id) -%}
   {%-   endif -%}
   {%- endfor -%}
   {{ {'channel_ids': ns.channel_ids, 'excluded_channel_ids': ns.excluded_channel_ids} }}
