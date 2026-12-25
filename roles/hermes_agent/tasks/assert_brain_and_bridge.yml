@@ -19,7 +19,10 @@
   ansible.builtin.assert:
     quiet: true
     that:
-      - hermes_agent_profiles | length == 0
+      # Only the locked profiles that its inventory lists.
+      - hermes_agent_profiles | difference(hermes_agent_isolated_profiles) | length == 0
+      - hermes_agent_profiles | rejectattr('locked', 'defined') | length == 0
+      - hermes_agent_profiles | rejectattr('locked') | length == 0
       - hermes_agent_kanban_max_in_progress | int == 1
       - hermes_agent_kanban_max_in_progress_per_profile | int == 1
       - not hermes_agent_codex_mcp_enabled | bool
