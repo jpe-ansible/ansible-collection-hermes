@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.9.1...v0.10.0) (2026-12-25)
+
+
+### Features
+
+* **hermes_agent:** run the Splunk reviews as native jobs ([#62](https://github.com/jpe-ansible/ansible-collection-hermes/issues/62)) ([6011563](https://github.com/jpe-ansible/ansible-collection-hermes/commit/6011563c24c9dcd6d8c0d39a6941e01136998e18))
+
+
+### Bug Fixes
+
+* pass credentials to curl through a file descriptor ([649a04c](https://github.com/jpe-ansible/ansible-collection-hermes/commit/649a04ca2e8eaecab04f36b9df543e01ea784a02))
+* pass request headers to curl through a file descriptor ([#64](https://github.com/jpe-ansible/ansible-collection-hermes/issues/64)) ([649a04c](https://github.com/jpe-ansible/ansible-collection-hermes/commit/649a04ca2e8eaecab04f36b9df543e01ea784a02))
+
 ## [0.9.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.9.0...v0.9.1) (2026-12-25)
 
 
