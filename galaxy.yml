@@ -21,6 +21,8 @@ tags:
   - docker
 repository: https://github.com/jpe-ansible/ansible-collection-hermes
 issues: https://github.com/jpe-ansible/ansible-collection-hermes/issues
+documentation: https://github.com/jpe-ansible/ansible-collection-hermes
+homepage: https://github.com/jpe-ansible/ansible-collection-hermes
 build_ignore:
   - "*.tar.gz"
   - .DS_Store
