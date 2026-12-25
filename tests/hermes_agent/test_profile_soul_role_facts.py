@@ -24,7 +24,7 @@ def _suffix(item: dict, facts_map: object = None) -> str:
     if facts_map is not None:
         ctx["hermes_agent_profile_role_facts"] = facts_map
     ctx["hermes_agent_soul_role_facts"] = ENV.from_string(v["hermes_agent_soul_role_facts"]).render(**ctx)
-    # The folded scalar renders as one string; Ansible would keep the leading newlines the same way.
+    assert "\\n" not in v["hermes_agent_soul_role_facts_suffix"], "Ansible writes these two characters"
     return ENV.from_string(v["hermes_agent_soul_role_facts_suffix"].strip()).render(**ctx)
 
 

@@ -21,6 +21,7 @@ def test_the_default_soul_ends_with_the_roster_name_and_the_guard_checks_the_sam
     defaults = role_defaults(ROLE)
     assert "hermes_agent_display_name" in defaults["hermes_agent_soul_identity"]
     content = defaults["hermes_agent_soul_default_content"]
+    assert "\\n" not in content + defaults["hermes_agent_soul_composition"], "Ansible writes these two characters"
     assert content.index("hermes_agent_soul_composition") < content.index("hermes_agent_soul_identity")
     deploy = next(t for t in _tasks(yaml.safe_load((TASKS / "config_and_content.yml").read_text()))
                   if t.get("name", "").startswith("Deploy the Hermes SOUL.md"))
