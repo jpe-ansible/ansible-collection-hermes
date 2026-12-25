@@ -21,9 +21,12 @@ SERVERS = {"records": {
 
 
 def _play(tmp_path, **variables):
-    """Run the role's own selection, home guard and row check on a local fixture home."""
+    """Run the role's own selection, home guard, row check and profile boundary on a local fixture home."""
     main = yaml.safe_load((ROLE_ROOT / "tasks/main.yml").read_text())
     select = next(t for t in main if t["name"].startswith("Run only the profiles that an isolated"))
+    brain = yaml.safe_load((ROLE_ROOT / "tasks/assert_brain_and_bridge.yml").read_text())
+    boundary = next(t for t in brain if t["name"] == "Assert isolated identity boundaries")
+    profile_rules = [rule for rule in boundary["ansible.builtin.assert"]["that"] if "hermes_agent_profiles" in rule]
     playbook = tmp_path / "play.yml"
     playbook.write_text(yaml.safe_dump([{
         "hosts": "localhost", "gather_facts": False,
@@ -41,7 +44,8 @@ def _play(tmp_path, **variables):
              "vars": {"item": ROW}},
             {"ansible.builtin.assert": {"that": [
                 "hermes_agent_profiles == hermes_agent_isolated_profiles",
-                "not hermes_agent_profiles_forced_off", "hermes_agent_profile_secrets == {'own': 'y'}"]}},
+                "not hermes_agent_profiles_forced_off", "hermes_agent_profile_secrets == {'own': 'y'}",
+                *profile_rules]}},
         ],
     }]))
     return subprocess.run(
@@ -51,6 +55,7 @@ def _play(tmp_path, **variables):
 
 @pytest.mark.parametrize(("isolated", "rows", "home", "accepted"), [
     (True, [ROW], "photo-desk", True),
+    (True, [ROW, {**ROW, "name": "open-desk", "locked": False}], "photo-desk", False),
     (True, [ROW], "inherited", False),
     (True, [], "", False),
     (False, [ROW], "", False),
