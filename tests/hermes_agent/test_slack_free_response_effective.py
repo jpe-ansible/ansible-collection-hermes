@@ -114,6 +114,8 @@ def test_identity_prefix_channels_are_free_response_except_loop_guard_suffixes()
         "alpha-ops",
         "alphax",
         "beta-all",
+        "eval-beta",
+        "eval-beta-old",
         "other",
         "alpha-alerts",
         "alpha-critical-alerts",
@@ -146,7 +148,7 @@ def test_identity_prefix_channels_are_free_response_except_loop_guard_suffixes()
         ),
     )
     assert beta == {
-        "channel_ids": ["fixture-beta-all"],
+        "channel_ids": ["fixture-beta-all", "fixture-eval-beta"],
         "excluded_channel_ids": [],
     }
 

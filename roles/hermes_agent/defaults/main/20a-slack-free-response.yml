@@ -53,6 +53,7 @@ hermes_agent_slack_allow_bots_defaults:
 
 # A channel belongs to the longest agent name it matches, so an agent named
 # "alpha" never claims "alpha-beta-*" channels when "alpha-beta" is an agent.
+# The channel "eval-<agent>", where the evaluation writes to the agent, belongs to it too.
 # Prefix channels are discovered with the identity's bot token because Hermes
 # accepts channel IDs, not names or name patterns. These suffixes stay
 # mention-only so peer-agent alert channels cannot form a bot reply loop.
@@ -76,7 +77,7 @@ hermes_agent_slack_free_response_prefix_channels: >-
   {%-     endif -%}
   {%-   endfor -%}
   {%-   if owner.longer -%}
-  {%-   elif channel_id and name == hermes_agent_id -%}
+  {%-   elif channel_id and name in [hermes_agent_id, 'eval-' ~ hermes_agent_id] -%}
   {%-     set _ = ns.channel_ids.append(channel_id) -%}
   {%-   elif channel_id and name.startswith(prefix) -%}
   {%-     set suffix = name[prefix | length:] -%}
