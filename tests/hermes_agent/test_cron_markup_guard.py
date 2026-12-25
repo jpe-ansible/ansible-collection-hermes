@@ -39,6 +39,6 @@ def test_the_guard_names_a_job_without_a_name_by_its_id():
     assert "cc8872cfb71f" in _guard()({"id": "cc8872cfb71f"}, "out.md", "<function=x>")
 
 
-@pytest.mark.parametrize("report", ["*Review*\npve3 / syslog: 412 events.", "", None])
+@pytest.mark.parametrize("report", ["*Review*\nhost1 / syslog: 412 events.", "", None])
 def test_the_guard_leaves_everything_else_unchanged(report):
     assert _guard()(JOB, "out.md", report) == report
