@@ -56,6 +56,31 @@ def test_hermes_pepper_donna_and_jarvis_render_allow_bots_all() -> None:
         assert _render_slack(value)["extra"]["allow_bots"] == "all"
 
 
+def test_a_channel_prompt_lands_on_the_discovered_channel_id_only() -> None:
+    defaults = role_defaults(ROLE_ROOT)
+
+    def overrides(prompts: dict) -> dict:
+        return yaml.safe_load(Environment().from_string(defaults["hermes_agent_slack_channel_overrides"]).render(
+            hermes_agent_slack_list_ids=[],
+            hermes_agent_slack_list_prompt="",
+            hermes_agent_slack_channel_prompts=prompts,
+            hermes_agent_slack_workspace_channels=[{"id": "C1", "name": "shared"}, {"id": "C2", "name": "other"}],
+        ).strip())
+
+    assert overrides({"shared": "text", "unseen": "text"}) == {"C1": {"system_prompt": "text"}}
+    assert overrides(defaults["hermes_agent_slack_channel_prompts"]) == {}
+
+
+def test_bot_loop_guard_renders_under_gateway() -> None:
+    rendered = _gateway_fragment(
+        hermes_agent_api_server_key="",
+        hermes_agent_a2a_inbound_enabled=False,
+        hermes_agent_profiles=[],
+        hermes_agent_bot_loop_guard={"max_hops": 6},
+    )
+    assert yaml.safe_load(rendered)["gateway"]["bot_loop_guard"] == {"max_hops": 6}
+
+
 def test_identity_default_takes_precedence_over_the_removed_environment_override() -> None:
     assert _allow_bots(
         "hermes", environment_vars={"SLACK_HERMES_ALLOW_BOTS": "none"}

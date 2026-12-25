@@ -324,3 +324,16 @@ def test_profiles_that_declare_a2a_render_as_served_agents() -> None:
 
 def test_no_a2a_profile_renders_no_served_agents() -> None:
     assert _a2a_extra([{"name": "siem", "description": "Read-only SIEM"}]) == {"port": 9901}
+
+
+def test_research_cards_run_with_the_same_tools_as_scheduled_runs() -> None:
+    toolsets = yaml.safe_load(
+        _toolsets_fragment(
+            _pepper=True,
+            _pepper_research=True,
+            hermes_agent_pepper_research_toolsets=["web", "file", "kanban"],
+            hermes_agent_slack_scheduling_toolsets=[],
+        )
+    )["platform_toolsets"]
+    assert toolsets["cli"] == toolsets["cron"] == ["web", "file", "kanban"]
+    assert toolsets["api_server"] == ["kanban"]

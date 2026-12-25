@@ -58,12 +58,8 @@ SUSTAINED_FLAP_REARM="{{ hermes_agent_brain_watchdog_sustained_flap_rearm_second
 JOB_COUNT="{{ hermes_agent_brain_dependent_cron_names | length }}"
 
 # Brain-dependent cron fleet — the only jobs this watchdog touches (never
-# user/agent-created jobs). This is the complete brain-dependent set, not the
-# narrower seeded list: `hermes_agent_seeded_cron_names` covers only the
-# script-fed `<job>-enqueue` crons, which do not call the brain, while the
-# enabled `*-v2` jobs that DO call it were absent — so a brain outage paused a
-# fleet of enqueuers and left every brain-dependent job firing. One list for
-# both pause paths, derived in defaults, so they cannot drift apart again.
+# user/agent-created jobs): every enabled agentic job, derived in defaults, so
+# both pause paths use one list.
 SEEDED_JOBS=(
 {% for job in hermes_agent_brain_dependent_cron_names %}
   "{{ job }}"
@@ -193,7 +189,7 @@ ntfy_push() {
   fi
   if [[ -n "${NTFY_TOKEN}" ]]; then
     curl -fsS --max-time 8 -H "Title: ${title}" -H "Priority: ${prio}" \
-      -H "Tags: ${tags}" -H "Authorization: Bearer ${NTFY_TOKEN}" \
+      -H "Tags: ${tags}" -H @<(printf 'Authorization: Bearer %s\n' "${NTFY_TOKEN}") \
       -d "${text}" "${NTFY_URL}" >/dev/null 2>&1 || true
   else
     curl -fsS --max-time 8 -H "Title: ${title}" -H "Priority: ${prio}" \

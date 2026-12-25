@@ -30,7 +30,7 @@
     quiet: true
     that:
       - >-
-        (bao_apps_secrets | default({})).get(
+        (hermes_agent_profile_secrets | default(bao_apps_secrets | default({}))).get(
         'hermes_' ~ (item.name | replace('-', '_')) ~ '_api_server_key', '')
         | string | length > 0
     fail_msg: >-
@@ -79,6 +79,36 @@
   vars:
     hermes_agent_profile: "{{ item }}"
 
+- name: "Deploy the photo tool's provider for profile {{ item.name }}"
+  ansible.builtin.copy:
+    src: vision-tool-provider/
+    dest: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/plugins/model-providers/custom/"
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    mode: "0640"
+    directory_mode: "0750"
+  notify: Restart hermes-gateway
+  when: item.vision_model is defined
+
+- name: "Install the guest-local tool servers for profile {{ item.name }}"
+  ansible.builtin.command:
+    argv:
+      - "{{ hermes_agent_uv_bin }}"
+      - tool
+      - install
+      - "{{ hermes_agent_local_mcp_servers[hermes_agent_local_mcp_name].package }}"
+  environment: >-
+    {{ hermes_agent_guest_environment
+       | combine({'UV_TOOL_DIR': hermes_agent_local_mcp_dir ~ '/tools',
+                  'UV_TOOL_BIN_DIR': hermes_agent_local_mcp_dir ~ '/bin',
+                  'UV_PYTHON_INSTALL_DIR': hermes_agent_local_mcp_dir ~ '/python'}) }}
+  register: hermes_agent_local_mcp_install
+  changed_when: "'Installed' in hermes_agent_local_mcp_install.stderr"
+  notify: Restart hermes-gateway
+  loop: "{{ hermes_agent_local_mcp_servers | list | intersect(item.mcp | default([])) }}"
+  loop_control:
+    loop_var: hermes_agent_local_mcp_name
+
 - name: "Deploy profile secrets (.env) for {{ item.name }}"
   ansible.builtin.template:
     src: hermes-env-profile.j2
@@ -116,9 +146,11 @@
 - name: "Refuse a profile memory bank that the agentgateway key would override"
   ansible.builtin.assert:
     that:
-      - item.memory_bank_id is not defined or (hermes_agent_memory_gateway_key | length) == 0
+      - >-
+        item.memory_bank_id is not defined or item.memory_bank_id == hermes_agent_memory_bank_id
+        or (hermes_agent_memory_gateway_key | length) == 0
     fail_msg: >-
-      Profile {{ item.name }} sets memory_bank_id, but the agentgateway key is set, and the gateway
+      Profile {{ item.name }} sets a memory_bank_id of its own, but the agentgateway key is set, and the gateway
       serves one bank per agent to every profile. Remove the profile's memory_bank_id or the gateway key.
     quiet: true
   when:

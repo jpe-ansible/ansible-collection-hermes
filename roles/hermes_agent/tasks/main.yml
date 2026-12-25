@@ -57,7 +57,6 @@
 
 # A profile with a system follows that system's owner. A profile without a
 # system uses the default job identities; a system without an owner uses them too.
-# The agent bank stays implicit when a profile bank equals the agent bank.
 - name: Keep each operating profile on the identity that owns its system
   ansible.builtin.set_fact:
     hermes_agent_profiles: >-
@@ -69,16 +68,21 @@
       {%- set _ = owned_profiles.append(profile) -%}
       {%- endif -%}
       {%- endfor -%}
-      {%- set profiles_without_agent_bank = [] -%}
-      {%- for profile in owned_profiles -%}
-      {%- set _ = profiles_without_agent_bank.append(
-           profile | dict2items | rejectattr('key', 'equalto', 'memory_bank_id') | items2dict
-           if profile.memory_bank_id is defined
-              and profile.memory_bank_id == hermes_agent_memory_bank_id
-           else profile) -%}
-      {%- endfor -%}
-      {{ profiles_without_agent_bank }}
+      {{ owned_profiles }}
   # Profiles guard: probe, install, config, cron, and content readers all consume the filtered list.
+  tags: always
+
+# After the ownership filter: an isolated identity owns no system, and its inventory names these profiles itself.
+- name: Run only the profiles that an isolated identity's inventory lists
+  ansible.builtin.set_fact:
+    hermes_agent_profiles: "{{ hermes_agent_isolated_profiles }}"
+    hermes_agent_profiles_forced_off: false
+    hermes_agent_profile_secrets: "{{ hermes_agent_isolated_profile_secrets }}"
+  no_log: true
+  when:
+    - hermes_agent_isolated | default(false) | bool
+    - hermes_agent_isolated_profiles | default([]) | length > 0
+  # Profiles guard.
   tags: always
 
 - name: Reject inherited Pepper profile homes before any runtime changes

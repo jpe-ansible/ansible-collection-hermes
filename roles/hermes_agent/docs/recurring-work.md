@@ -30,9 +30,8 @@ is actually for: ad-hoc work, and the follow-up cards these cron jobs
 themselves file via `kanban_create` (`review`'s gap follow-ups,
 `anomaly-hunt`'s findings, `ai-news`'s actionable items).
 
-**Paused (wall clock).** `hermes-nightly-wiki`,
-`splunk-triage`, `splunk-security`, `anomaly-hunt`, `review`, `backlog-sweep`
-and `repo-scorecard` each exceed the 1800s wall clock — `enabled: false` in
+**Paused (wall clock).** `hermes-nightly-wiki`, `anomaly-hunt`, `review`,
+`backlog-sweep` and `repo-scorecard` each exceed the 1800s wall clock — `enabled: false` in
 `hermes_agent_direct_cron_jobs` plus a `cron pause` task
 (`tasks/cron_reconcile.yml`) disable them without deleting the definitions.
 
@@ -47,7 +46,7 @@ itself — not assumed):
 
 - **`assignee`/profile selection** — no `cron create` flag exists. Restored
   via a per-job `hermes_home:` override (`zammad-review` → `homelab-admin`;
-  `splunk-triage`, `splunk-security`, `splunk-admin-own-errors`,
+  `splunk-health`, `splunk-security`, `splunk-admin-own-errors`,
   `splunk-deepdive`, `anomaly-hunt` → `splunk-admin`). The persistent gateway
   (`hermes-gateway.service`) ticks
   every profile home in-process and delivers a named profile's Slack output
@@ -122,12 +121,12 @@ failed, retried or **exited open** (the run ended and the card never reached a
 settled column), and cards still running past their own `max_runtime`. It is the
 report that makes per-workload digest crons redundant.
 
-`--no-agent --script`, same contract as the script-fed Splunk digests: the script
+`--no-agent --script`, the script
 reads `kanban.db` **read-only** (`mode=ro`) and its stdout is delivered verbatim.
 No LLM and no network in the fact path, which is the point — this is the surface
 that announces a wedged board, and a wedged board is usually a wedged brain. For
 the same reason it is deliberately **absent from
-`hermes_agent_seeded_cron_names`** so brain-fleet reconciliation cannot pause
+`hermes_agent_brain_dependent_cron_names`** so brain-fleet reconciliation cannot pause
 the digest that reports a wedged board.
 
 `hermes kanban` has no "every run that ended since T" query — `list --json`
@@ -135,8 +134,7 @@ carries task rows whose `result` column is null, and per-attempt outcome and
 summary live in `runs --json <task_id>`, one task id at a time. One read-only SQL
 query over `task_runs` replaces a per-card subprocess fan-out.
 
-"Since the previous run" is a schema-versioned state file beside the Splunk
-digests' state. Missing or corrupt degrades to one scheduling interval and
+"Since the previous run" is a schema-versioned state file. Missing or corrupt degrades to one scheduling interval and
 **says so** in the post; a broken read is delivered as an explicit `FAILED` line,
 never as silence (an empty post would read as a healthy board).
 
@@ -152,42 +150,7 @@ heartbeat. Real activity and degraded reads remain visible on the work surface.
 | `hermes_agent_kanban_digest_channel` | `hermes_agent_digest_slack_channel` | delivery surface; never a literal id |
 | `hermes_agent_kanban_digest_enabled` | derived | Slack bot + app tokens + channel set. No Splunk or brain dependency |
 
-## Script-fed Splunk triage digests (`hermes_agent_triage_jobs`)
-
-One template (`templates/splunk-triage.py.j2`) rendered once per job; adding a
-job is config, not code. Both jobs report **error signatures**, not host volume.
-
-Before (what the operator actually saw): a leaderboard of counters —
-`openbao-02 / syslog — 18.0k events (was 17.9k)`. After: the fault leads, the
-blast radius follows —
-
-```text
-:rotating_light: *NEW* `bao[<pid>]: <ts> [ERROR] storage.raft: failed to heartbeat to: peer=<ip>:<n> ... no route to host`
-    3.5k events in the 1h window, absent from the previous run · openbao-02
-`systemd[<pid>]: Failed to mount tmp.mount - Temporary Directory /tmp.`
-    78 events (was 78) · 9 hosts: openbao-02, openbao-01, openbao-21 (+6 more)
-```
-
-Signatures are produced in Splunk by an ordered `rex mode=sed` chain that
-normalises timestamps, pids, IPs, hex ids and finally bare digits. **The order
-is load-bearing**: put the catch-all digit rule before the timestamp rule and an
-ISO timestamp becomes `<n>-<n>-<n>T<n>:<n>:<n>`, splitting one fault across as
-many signatures as it has distinct timestamps. A test pins the ordering.
-
-Under-normalising is the safe direction and over-normalising is not: an
-unrecognised varying token splits one fault into several signatures (visible and
-fixable), while an over-broad rule merges genuinely different faults into one
-(invisible, and it hides the thing you needed).
-
-> **The MCP drops `earliest`.** Proven live 2026-07-28: `splunk_run_query`
-> returns byte-identical results for `earliest=-1h`, `-24h` and `-7d`. Every
-> hourly digest ever posted was a ~24h figure under a "last 1h" heading — which
-> is how one host read as 18k errors/hour when its real hourly rate was 36, and
-> was not even the estate's top error source. The window is therefore written
-> **inline in the SPL**; the argument is still passed so the job stays correct
-> if the server is ever fixed. `splunk-status-digest` passes `-24h`, which
-> happens to match the server's default, so it is accidentally rather than
-> deliberately correct — fix it there too when the MCP is touched.
+## Prompt sources
 
 Prompt bodies resolve from the floating `v1` catalog. `hermes_agent_catalog_prompt_sources`
 maps prompt variables to `prompt_file` or ordered `prompt_files` references. Shared

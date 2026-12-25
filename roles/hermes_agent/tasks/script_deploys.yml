@@ -1,42 +1,4 @@
 ---
-# The script-fed Splunk status digest gathers the numbers itself via the Splunk
-# MCP and prints them; the cron below delivers that stdout verbatim to Slack with
-# NO LLM in the fact path (structural anti-fabrication fix).
-- name: Deploy the script-fed Splunk status-digest script
-  ansible.builtin.template:
-    src: splunk-digest.py.j2
-    dest: "{{ hermes_agent_hermes_home }}/scripts/{{ hermes_agent_splunk_status_digest_script_name }}"
-    owner: "{{ hermes_agent_user }}"
-    group: "{{ hermes_agent_user }}"
-    mode: "0750"
-
-# Same no-LLM-in-the-fact-path shape as the status digest above, one rendered
-# script per entry in hermes_agent_triage_jobs (the agentic digests these replace
-# leaked raw tool-call markup AND never ran the SPL their prompts specified).
-# Deployed regardless of the cron gate so enabling is a one-flag change.
-- name: Deploy the script-fed Splunk triage scripts
-  ansible.builtin.template:
-    src: splunk-triage.py.j2
-    dest: "{{ hermes_agent_hermes_home }}/scripts/{{ item.name }}.py"
-    owner: "{{ hermes_agent_user }}"
-    group: "{{ hermes_agent_user }}"
-    mode: "0750"
-  loop: "{{ hermes_agent_triage_jobs }}"
-  loop_control:
-    label: "{{ item.name }}"
-
-# Wired-memory-ceiling trajectory watch — same no-LLM-in-the-fact-path shape,
-# deployed regardless of the enable flag (disable-don't-delete). See
-# defaults/main/102-wired-trajectory.yml: the cron stays off until index=mac_perf
-# is confirmed to carry data; deploying the script itself is harmless either way.
-- name: Deploy the script-fed wired-trajectory watch script
-  ansible.builtin.template:
-    src: splunk-wired-trajectory.py.j2
-    dest: "{{ hermes_agent_hermes_home }}/scripts/{{ hermes_agent_wired_trajectory_script_name }}"
-    owner: "{{ hermes_agent_user }}"
-    group: "{{ hermes_agent_user }}"
-    mode: "0750"
-
 # The master Kanban digest: reads kanban.db read-only and reports what the board
 # did since its own previous run. No LLM and no network in its fact path, so it
 # still reports when the brain is unloaded or wedged — which is when a board goes
@@ -129,11 +91,16 @@
     - zammad-auto-close.py
     - issue_tracker.py
 
-# Remove the retired auto-close script.
-- name: Remove the retired Zammad auto-close managed script
+- name: Remove the managed scripts whose job is gone
   ansible.builtin.file:
-    path: "{{ hermes_agent_hermes_home }}/scripts/zammad-auto-close.py"
+    path: "{{ hermes_agent_hermes_home }}/scripts/{{ item }}"
     state: absent
+  loop:
+    - zammad-auto-close.py
+    - splunk-digest.py
+    - splunk-error-digest.py
+    - splunk-security-digest.py
+    - splunk-wired-trajectory.py
 
 # Hourly cause-grouped rollup of failing cron jobs across every store; the
 # standing picture between the per-run failure ladder's posts. No LLM, no
@@ -224,3 +191,12 @@
     owner: "{{ hermes_agent_user }}"
     group: "{{ hermes_agent_user }}"
     mode: "0750"
+
+- name: Deploy the script that hands Pepper's watch contracts to the marketplace watch
+  ansible.builtin.template:
+    src: hermes-price-watches.sh.j2
+    dest: "{{ hermes_agent_hermes_home }}/scripts/hermes-price-watches.sh"
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    mode: "0750"
+  when: hermes_agent_id == 'pepper'

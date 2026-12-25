@@ -1,0 +1,16 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Prints the watch contracts and the watch's last reports for a job that has no file tool.
+cd "${1:-{{ hermes_agent_hermes_home }}}" || exit 1
+echo 'This job has no file tool. Every contract file and your own last reports follow. Open and write no file.'
+echo 'Compare against these reports, and repeat no listing that they already name at the same price.'
+for file in price-watches/*; do
+  [ -f "$file" ] && printf '\n=== contract %s\n' "$file" && cat "$file"
+done
+grep -l '^# Cron Job: pepper-marketplace-watch' cron/output/*/*.md 2>/dev/null | sort -t/ -k4 | tail -n 30 |
+  while read -r file; do
+    # The answer follows the last response heading; the prompt above it can quote one.
+    answer=$(awk '/^## Response$/ {text = ""; next} {text = text $0 "\n"} END {printf "%s", text}' "$file")
+    case $answer in *'[SILENT]'*) ;; *) printf '\n=== your report %s\n%s\n' "$(basename "$file" .md)" "$answer" ;; esac
+  done
+exit 0

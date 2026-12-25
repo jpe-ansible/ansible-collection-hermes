@@ -13,3 +13,13 @@ hermes_agent_direct_cron_telemetry: >-
        'tag': 'telemetry_job_' ~ _suffix}}) -%}
   {%- endfor -%}
   {{ _telemetry.jobs }}
+
+# Prints the name of each active job whose custom provider is not in the configuration of the same Hermes home.
+hermes_agent_cron_unknown_provider_scan: |
+  from cron.jobs import list_jobs
+  from hermes_cli.config import load_config_readonly
+  known = {"custom:" + p["name"] for p in load_config_readonly().get("custom_providers") or []}
+  for job in list_jobs():
+      provider = job.get("provider") or ""
+      if provider.startswith("custom:") and provider not in known:
+          print(job.get("name"))
