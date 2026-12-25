@@ -30,7 +30,7 @@ logger -t hermes-brain-watchdog-alert "${MSG}"
 [[ -n "${NTFY_URL}" ]] || exit 0
 if [[ -n "${NTFY_TOKEN}" ]]; then
   curl -fsS --max-time 8 -H "Title: hermes-brain-watchdog crashed" -H "Priority: urgent" \
-    -H "Tags: rotating_light,skull" -H "Authorization: Bearer ${NTFY_TOKEN}" \
+    -H "Tags: rotating_light,skull" -H @<(printf 'Authorization: Bearer %s\n' "${NTFY_TOKEN}") \
     -d "${MSG}" "${NTFY_URL}" >/dev/null 2>&1 || true
 else
   curl -fsS --max-time 8 -H "Title: hermes-brain-watchdog crashed" -H "Priority: urgent" \
