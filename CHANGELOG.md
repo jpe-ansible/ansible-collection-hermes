@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.10.0...v0.11.0) (2026-12-25)
+
+
+### Features
+
+* **hermes_agent:** let chosen agents take reminders and monitors in Slack ([#46](https://github.com/jpe-ansible/ansible-collection-hermes/issues/46)) ([d9a74bb](https://github.com/jpe-ansible/ansible-collection-hermes/commit/d9a74bb499814ecf2dc114faebcb7fb887d552be))
+
+
+### Bug Fixes
+
+* **hermes_agent:** give the Vikunja task expert no web or image tools ([#65](https://github.com/jpe-ansible/ansible-collection-hermes/issues/65)) ([ce9a425](https://github.com/jpe-ansible/ansible-collection-hermes/commit/ce9a425819f767b897ddfe04351c087161683991))
+
 ## [0.10.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.9.1...v0.10.0) (2026-12-25)
 
 
