@@ -93,16 +93,9 @@ hermes_agent_kanban_digest_blocked_growth_threshold: 3
 # on the shared serving tier). Gated in tasks on the short-lived GitHub identity
 # (can query) AND the Slack tokens (can deliver) — same shape as splunk.
 #
-# Hours 2,8,14,20 (2026-08 stagger pass), not the old bare `*/6` (0,6,12,18):
-# splunk-security and bot-pr-triage below are ALSO every-6-hours, and all
-# three used to share `*/6`'s default hour-0 phase — three agentic cards
-# starting within a 21-minute band (:22/:26/:43), four times a day, against a
-# serving tier that admits only 2 concurrent requests (measured ~152s median /
-# ~211s max per call; the router's 8x40s retry budget gives ~320s before a
-# caller gives up — three starts that close together can burn that budget on
-# each other). Each of the three now owns a distinct 6-hour phase — this one,
-# splunk-security's (unchanged, hour 0), and bot-pr-triage's (hours 4,10,16,22)
-# — so no two of them ever share an hour.
+# Hours 2,8,14,20: this job and bot-pr-triage (hours 4,10,16,22) each run every
+# 6 hours in a phase of their own, because the serving tier admits only 2
+# concurrent requests.
 hermes_agent_github_monitor_enabled: true
 hermes_agent_github_monitor_cron_name: github-triage
 hermes_agent_github_monitor_cron_schedule: "26 2,8,14,20 * * *"
@@ -149,12 +142,7 @@ hermes_agent_bot_pr_triage_cron_prompt_file: hermes-bot-pr-triage.md
 # this expensive. Minute 8 of every 4th hour keeps it clear of the */6 GitHub
 # sweeps and the Splunk fleet (tests/hermes_agent/test_cron_stagger.py).
 #
-# Hours 1,5,9,13,17,21 (2026-08 stagger pass), not the old bare `*/4`
-# (0,4,8,12,16,20): those are exactly the hours splunk-security, github-triage
-# and bot-pr-triage's `*/6` phases land on (see github-triage's comment
-# above for the full evidence), so the old phase stacked this job on top of
-# one of those three every single time it fired. Moving to the odd hours
-# clears all three */6 jobs' phases entirely.
+# Odd hours: github-triage and bot-pr-triage run at even hours.
 hermes_agent_github_maint_enabled: true
 hermes_agent_github_maint_cron_name: github-maint-review
 hermes_agent_github_maint_cron_schedule: "8 1,5,9,13,17,21 * * *"
