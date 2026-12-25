@@ -189,7 +189,7 @@ ntfy_push() {
   fi
   if [[ -n "${NTFY_TOKEN}" ]]; then
     curl -fsS --max-time 8 -H "Title: ${title}" -H "Priority: ${prio}" \
-      -H "Tags: ${tags}" -H "Authorization: Bearer ${NTFY_TOKEN}" \
+      -H "Tags: ${tags}" -H @<(printf 'Authorization: Bearer %s\n' "${NTFY_TOKEN}") \
       -d "${text}" "${NTFY_URL}" >/dev/null 2>&1 || true
   else
     curl -fsS --max-time 8 -H "Title: ${title}" -H "Priority: ${prio}" \
