@@ -1,42 +1,78 @@
 ---
-# Read-only cron health for the tracker jobs. Runs only with --tags hermes_cron_doctor
-# and writes nothing: `hermes cron doctor` exits non-zero on a failed run, a failed
-# delivery or a job whose next run is overdue, and the tracker rows' lines from
-# `cron list --all` show each job's state and run times.
+# Read-only health of one agent and its profiles. Runs only with --tags hermes_cron_doctor and writes nothing. Each
+# Hermes command exits non-zero on a finding: `doctor` for the installation, `cron doctor` for a failed or overdue job,
+# `mcp test` for a tool server that does not accept the profile's login. The last task reports all findings at once.
 
-- name: Cron doctor | Run hermes cron doctor
-  ansible.builtin.command: "{{ hermes_agent_bin }} {{ hermes_agent_cli_profile_args | join(' ') }} cron doctor"
+- name: Cron doctor | Read the installed jobs of every profile
+  ansible.builtin.import_tasks: cron_reconcile_direct_batch.yml
+
+- name: Cron doctor | Run hermes doctor
+  ansible.builtin.command: "{{ hermes_agent_bin }} {{ hermes_agent_cli_profile_args | join(' ') }} doctor"
   environment:
     HERMES_HOME: "{{ hermes_agent_hermes_home }}"
   become: true
   become_user: "{{ hermes_agent_user }}"
+  register: _hermes_agent_doctor
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Cron doctor | Run hermes cron doctor in every home that holds a job
+  ansible.builtin.command: "{{ hermes_agent_bin }} {{ hermes_agent_cli_profile_args | join(' ') }} cron doctor"
+  environment:
+    HERMES_HOME: "{{ item }}"
+  vars:
+    hermes_agent_cli_home: "{{ item }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  loop: "{{ hermes_agent_direct_existing_homes }}"
   register: _hermes_agent_cron_doctor
   changed_when: false
   failed_when: false
   check_mode: false
 
-- name: Cron doctor | List the installed jobs
-  ansible.builtin.command: "{{ hermes_agent_bin }} {{ hermes_agent_cli_profile_args | join(' ') }} cron list --all"
-  environment:
-    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+- name: Cron doctor | Find the config of the default and every named profile
+  ansible.builtin.find:
+    paths: >-
+      {{ [hermes_agent_hermes_home] + (hermes_agent_profiles | map(attribute='name')
+         | map('regex_replace', '^', hermes_agent_hermes_home ~ '/profiles/') | list) }}
+    patterns: config.yaml
   become: true
   become_user: "{{ hermes_agent_user }}"
-  register: _hermes_agent_cron_doctor_list
+  register: _hermes_agent_doctor_configs
+
+- name: Cron doctor | Read each config
+  ansible.builtin.slurp:
+    src: "{{ item.path }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  loop: "{{ _hermes_agent_doctor_configs.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  register: _hermes_agent_doctor_config
+  no_log: true
+
+- name: Cron doctor | Connect to each enabled tool server with the profile's own login
+  ansible.builtin.command: >-
+    {{ hermes_agent_bin }} {{ hermes_agent_cli_profile_args | join(' ') }} mcp test {{ item.server }}
+  environment:
+    HERMES_HOME: "{{ item.hermes_home }}"
+  vars:
+    hermes_agent_cli_home: "{{ item.hermes_home }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  loop: "{{ hermes_agent_doctor_tool_servers }}"
+  loop_control:
+    label: "{{ item.hermes_home | basename }} {{ item.server }}"
+  register: _hermes_agent_mcp_test
   changed_when: false
+  failed_when: false
   check_mode: false
 
-- name: Cron doctor | Report the doctor result and the tracker rows
-  ansible.builtin.debug:
-    msg:
-      doctor_rc: "{{ _hermes_agent_cron_doctor.rc }}"
-      doctor: "{{ (_hermes_agent_cron_doctor.stdout_lines + _hermes_agent_cron_doctor.stderr_lines)[-30:] }}"
-      tracker_rows: >-
-        {{ _hermes_agent_cron_doctor_list.stdout_lines
-           | select('search', hermes_agent_tracker_cron_jobs | map(attribute='name') | join('|'))
-           | list }}
-
-- name: Cron doctor | Fail when the doctor found an issue
+- name: Cron doctor | Fail with every finding
   ansible.builtin.assert:
-    that: _hermes_agent_cron_doctor.rc == 0
-    fail_msg: "hermes cron doctor exited {{ _hermes_agent_cron_doctor.rc }}; see the report above."
-    quiet: true
+    that: hermes_agent_doctor_findings | length == 0
+    fail_msg: "{{ hermes_agent_doctor_findings }}"
+    success_msg: >-
+      {{ hermes_agent_direct_markers | length }} declared jobs installed,
+      {{ _hermes_agent_mcp_test.results | length }} tool servers connected.
