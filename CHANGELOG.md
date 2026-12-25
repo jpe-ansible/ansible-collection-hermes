@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.12.0...v0.12.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **hermes_agent:** let the inventory agent close two more gaps alone ([#73](https://github.com/jpe-ansible/ansible-collection-hermes/issues/73)) ([c5024c0](https://github.com/jpe-ansible/ansible-collection-hermes/commit/c5024c0180a8e8ee6b8ca2ba1365ce378b2b650b))
+
 ## [0.12.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.11.0...v0.12.0) (2026-12-25)
 
 
