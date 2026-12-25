@@ -14,6 +14,7 @@ from ansible.plugins.filter.mathstuff import FilterModule as MathFilters
 
 from _role_files import role_defaults, role_tasks
 from test_a2a_config import ROLE_ROOT, _environment, _toolsets_fragment
+from test_profile_env_parity import _context, _jinja_env
 from test_unmanaged_cron_failure_deliver import _by_name
 
 DEFAULTS = role_defaults(ROLE_ROOT)
@@ -90,6 +91,33 @@ def test_an_isolated_agent_gets_the_tool_in_slack_only(research: bool) -> None:
         hermes_agent_slack_scheduling_toolsets=["cronjob"],
     ))["platform_toolsets"]
     assert {name for name, tools in lists.items() if "cronjob" in tools} == {"slack"}
+
+
+@pytest.mark.parametrize(("row", "slack"), [
+    pytest.param({"mcp": ["records"], "vision_model": "ocr"}, ["todo", "vision"], id="reads-photos"),
+    pytest.param({"mcp": []}, ["todo"], id="no-tools"),
+])
+def test_a_locked_profile_of_a_capable_agent_never_schedules(row: dict, slack: list[str]) -> None:
+    profile = {"name": "desk", "description": "Answers in one channel", "locked": True, **row}
+    source = (ROLE_ROOT / "templates/config-profile.yaml.j2").read_text()
+    start = source.index("{% set _lifted_toolsets")
+    config = yaml.safe_load(_jinja_env().from_string(
+        "{% import 'config-context-limits.yaml.j2' as context_limits %}\n"
+        + source[start:source.index("\nterminal:", start)]
+    ).render({
+        **_context(),
+        "hermes_agent_run_budget_seconds": 60,
+        "hermes_agent_capabilities": CAPABLE,
+        "hermes_agent_slack_scheduling_toolsets": ["cronjob"],
+        "hermes_agent_isolated_profiles": [profile],
+        "hermes_agent_profile": profile,
+        "_profile_locked": True,
+        "_profile_context_limits": {},
+        "_tracker_bank_tools_on": False,
+    }))
+    assert config["platform_toolsets"]["slack"] == slack
+    assert not any("cronjob" in tools for tools in config["platform_toolsets"].values())
+    assert "cronjob" in config["agent"]["disabled_toolsets"]
 
 
 def _policy_failures(**overrides: object) -> list[str]:
