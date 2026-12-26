@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.0...v0.14.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hermes_agent:** expect the declared jobs in the tool check ([#85](https://github.com/jpe-ansible/ansible-collection-hermes/issues/85)) ([f3c4cff](https://github.com/jpe-ansible/ansible-collection-hermes/commit/f3c4cff615fa1c8e0651e6156d207ff848015083))
+
 ## [0.14.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.13.1...v0.14.0) (2026-12-26)
 
 
