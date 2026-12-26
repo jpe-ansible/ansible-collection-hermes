@@ -100,7 +100,10 @@ _hermes_agent_profiles_core:
     memory_enabled: false
     platform_hints:
       a2a:
-        replace: "{{ hermes_agent_clerk_a2a_platform_hint }}"
+        replace: >-
+          {{ hermes_agent_clerk_a2a_platform_hint ~
+          (('\n\nWeb base address: ' ~ hermes_agent_vikunja_bridge_url)
+          if hermes_agent_vikunja_bridge_url | length > 0 else '') }}
     a2a:
       name: Vikunja clerk
       advertised_toolsets: [vikunja_clerk]
@@ -115,7 +118,10 @@ _hermes_agent_profiles_core:
     memory_enabled: false
     platform_hints:
       a2a:
-        replace: "{{ hermes_agent_clerk_a2a_platform_hint }}"
+        replace: >-
+          {{ hermes_agent_clerk_a2a_platform_hint ~
+          (('\n\nWeb base address: ' ~ hermes_agent_zammad_url)
+          if hermes_agent_zammad_url | length > 0 else '') }}
     a2a:
       name: Zammad clerk
       advertised_toolsets: [zammad_clerk]
