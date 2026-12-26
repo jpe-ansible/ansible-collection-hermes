@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.16.0...v0.17.0) (2026-12-26)
+
+
+### Features
+
+* **hermes_agent:** move the pinned skills repository to its current main ([#100](https://github.com/jpe-ansible/ansible-collection-hermes/issues/100)) ([02d4c04](https://github.com/jpe-ansible/ansible-collection-hermes/commit/02d4c04c5394e20b1364073571ea38b4cad7360c))
+
 ## [0.16.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.15.0...v0.16.0) (2026-12-26)
 
 
