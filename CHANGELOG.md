@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.14.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.13.1...v0.14.0) (2026-12-26)
+
+
+### Features
+
+* meet the Ansible collection requirements ([#82](https://github.com/jpe-ansible/ansible-collection-hermes/issues/82)) ([089c367](https://github.com/jpe-ansible/ansible-collection-hermes/commit/089c3675a999d61b869e6594b46da7d450d10942))
+
+
+### Bug Fixes
+
+* **hermes_agent:** print the credential canary's result as plain text ([#84](https://github.com/jpe-ansible/ansible-collection-hermes/issues/84)) ([46ccff8](https://github.com/jpe-ansible/ansible-collection-hermes/commit/46ccff8eba2baef539c4d522eb6bbc16577a480d))
+
 ## [0.13.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.13.0...v0.13.1) (2026-12-25)
 
 
