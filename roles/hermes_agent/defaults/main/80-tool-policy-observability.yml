@@ -77,6 +77,7 @@ hermes_agent_slack_toolsets: >-
   {{ hermes_agent_api_server_toolsets + ['clarify', 'messaging']
      + (['a2a'] if hermes_agent_a2a_peers | length > 0 else [])
      + (['kanban'] if (hermes_agent_capabilities | default({})).kanban | default(false) else [])
+     + (['curtain-tools'] if (hermes_agent_capabilities | default({})).curtain_tools | default(false) else [])
      + hermes_agent_slack_scheduling_toolsets }}
 
 # Pinned to UTC (workspace policy: no custom timezones), independent of the

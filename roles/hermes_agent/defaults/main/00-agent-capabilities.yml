@@ -3,6 +3,7 @@
 # (00-identity.yml) and never tests an agent name. Inventory vars may override it.
 # An agent with no entry gets the standard behavior of every key below.
 #   bundle_output: nix-hermes bundle output this agent builds (default: hermes-bundle).
+#   curtain_tools: the agent draws curtain light pictures with the bundle's curtain-tools plugin (default false).
 #   denied_toolsets: toolsets this agent never loads, on top of hermes_agent_disabled_toolsets (default none).
 #   hermes_agent_owned_system_bundles: owning a system builds its specialist bundle when it sets no bundle_output.
 #   digest_sections: extra sections of this agent's twice-daily digest (default none).
@@ -30,6 +31,7 @@ hermes_agent_capabilities_by_identity:
     slack_scheduling: true
   jarvis:
     bundle_output: jarvis-bundle
+    curtain_tools: true
     memory_gateway_own_bank: true
     # Jarvis acts on the home through its connected services only: no shell, no code, no local files.
     denied_toolsets: [terminal, code_execution, file]
