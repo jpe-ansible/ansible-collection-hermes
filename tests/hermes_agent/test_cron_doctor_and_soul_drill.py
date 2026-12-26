@@ -61,7 +61,8 @@ def test_cron_doctor_names_each_finding():
             "hermes_agent_doctor_findings", _hermes_agent_doctor=run(rc),
             _hermes_agent_cron_doctor={"results": [run(0, "/h"), run(rc, "/h/profiles/clerk")]},
             _hermes_agent_mcp_test={"results": [run(rc, {"hermes_home": "/h", "server": "tracker"})]},
-            hermes_agent_direct_markers={"digest": "a", "review": "b"},
+            hermes_agent_direct_markers={"digest": "a", "review": "b", "retired": "c"},
+            hermes_agent_brain_dependent_cron_names=["digest", "review"],
             hermes_agent_direct_cron_lists={"/h": jobs})
 
     assert findings(0, "  Name:  digest\n  Name:  review\n") == []
