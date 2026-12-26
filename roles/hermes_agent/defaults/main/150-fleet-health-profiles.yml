@@ -98,6 +98,12 @@ _hermes_agent_profiles_core:
     plugins: [clerk-envelope-guard]
     memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
     memory_enabled: false
+    platform_hints:
+      a2a:
+        replace: "{{ hermes_agent_clerk_a2a_platform_hint }}"
+    a2a:
+      name: Vikunja clerk
+      advertised_toolsets: [vikunja_clerk]
   - name: zammad-clerk
     description: Narrow tracker agent for Zammad ticket requests
     mcp: [zammad_clerk]
@@ -107,6 +113,12 @@ _hermes_agent_profiles_core:
     plugins: [clerk-envelope-guard]
     memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-zammad-clerk' }}"
     memory_enabled: false
+    platform_hints:
+      a2a:
+        replace: "{{ hermes_agent_clerk_a2a_platform_hint }}"
+    a2a:
+      name: Zammad clerk
+      advertised_toolsets: [zammad_clerk]
   - name: semaphore-converge
     description: Narrow converge agent that previews and runs confirmed Semaphore templates
     mcp: [semaphore_write]
@@ -122,9 +134,8 @@ _hermes_agent_profiles_core:
     feature_gate: llm_router_hermes_web_reader_key_enabled
     soul_standalone_file: soul-web-reader.md.j2
   - name: orchestrator
-    description: Kanban decomposition and assignment owner; reads the Vikunja backlog to assign work
-    mcp: [vikunja, docs]
-    env: [vikunja]
+    description: Kanban decomposition and assignment owner; reads the Vikunja backlog through the tracker clerk
+    mcp: [docs]
     skills: [hermes_agent/github-issues-api]
     # Own bank, not the agent bank that the default profile shares.
     memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-orchestrator' }}"

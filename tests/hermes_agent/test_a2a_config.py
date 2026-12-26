@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import pytest
 import yaml
 from _role_files import role_defaults
 from jinja2 import Environment
@@ -97,10 +98,41 @@ A2A_ENABLED_DEFAULT = (
 )
 
 
+@pytest.mark.parametrize(("key", "expected_names"), [
+    pytest.param("fixture-gateway-key", ["vikunja-clerk", "zammad-clerk"], id="keyed-caller"),
+    pytest.param("", [], id="missing-key"),
+])
+def test_default_tracker_peers_follow_the_callers_gateway_key(
+    key: str, expected_names: list[str]
+) -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    # hermes_agent_profiles stays empty: an agent without operating profiles still gets the peers.
+    peers = yaml.safe_load(_environment().from_string(
+        defaults["hermes_agent_a2a_peers"]
+    ).render(
+        hermes_agent_bao={"caller_key_field": key},
+        hermes_agent_memory_gateway_key_field="caller_key_field",
+        hermes_agent_profiles=[],
+        _hermes_agent_profiles_core=defaults["_hermes_agent_profiles_core"],
+        hermes_agent_a2a_public_url="https://gateway.example.invalid/a2a/hermes",
+    ))
+
+    assert [peer["name"] for peer in peers] == expected_names
+    assert [peer["url"] for peer in peers] == [
+        f"https://gateway.example.invalid/a2a/hermes/{name}/" for name in expected_names
+    ]
+    assert [peer["token"] for peer in peers] == [key] * len(expected_names)
+
+
+def _cron_toolsets(defaults: dict, peers: list[dict]) -> list[str]:
+    return yaml.safe_load(_environment().from_string(
+        str(defaults["hermes_agent_cron_toolsets"])
+    ).render(hermes_agent_a2a_peers=peers))
+
+
 def test_explicitly_disabling_a2a_keeps_existing_gateway_and_slack_config() -> None:
     defaults = role_defaults(ROLE_ROOT)
     assert defaults["hermes_agent_a2a_inbound_enabled"] == A2A_ENABLED_DEFAULT
-    assert defaults["hermes_agent_a2a_peers"] == []
     assert defaults["hermes_agent_slack_rich_blocks"] is False
 
     # Explicitly disabling inbound A2A preserves the old gateway render shapes.
@@ -147,9 +179,10 @@ def test_explicitly_disabling_a2a_keeps_existing_gateway_and_slack_config() -> N
         hermes_agent_slack_scheduling_toolsets=[],
     )
     expected_slack_toolsets = defaults["hermes_agent_api_server_toolsets"] + ["clarify", "messaging"]
+    cron_toolsets = _cron_toolsets(defaults, [])
     assert yaml.safe_load(rendered_toolsets) == expected_slack_toolsets
     policy = yaml.safe_load(_toolsets_fragment(
-        hermes_agent_cron_toolsets=defaults["hermes_agent_api_server_toolsets"],
+        hermes_agent_cron_toolsets=cron_toolsets,
         hermes_agent_api_server_key="",
         hermes_agent_api_server_toolsets=defaults["hermes_agent_api_server_toolsets"],
         hermes_agent_slack_bot_token="fixture-slack-token",
@@ -157,6 +190,7 @@ def test_explicitly_disabling_a2a_keeps_existing_gateway_and_slack_config() -> N
         hermes_agent_a2a_peers=[],
     ))
     assert policy["platform_toolsets"]["slack"] == expected_slack_toolsets
+    assert "a2a" not in policy["platform_toolsets"]["cron"]
     assert "kanban" not in policy["platform_toolsets"]["cron"]
     assert "kanban" not in policy["platform_toolsets"]["slack"]
 
@@ -219,8 +253,10 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
     )
     slack_toolsets = yaml.safe_load(slack_toolsets_expression)
     assert "a2a" in slack_toolsets
+    cron_toolsets = _cron_toolsets(defaults, peers)
+    assert "a2a" in cron_toolsets
     policy = yaml.safe_load(_toolsets_fragment(
-        hermes_agent_cron_toolsets=defaults["hermes_agent_api_server_toolsets"],
+        hermes_agent_cron_toolsets=cron_toolsets,
         hermes_agent_api_server_key="",
         hermes_agent_api_server_toolsets=defaults["hermes_agent_api_server_toolsets"],
         hermes_agent_slack_bot_token="fixture-slack-token",
@@ -228,6 +264,17 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
         hermes_agent_a2a_peers=peers,
     ))
     assert "a2a" in policy["platform_toolsets"]["slack"]
+    assert "a2a" in policy["platform_toolsets"]["cron"]
+
+    pepper_policy = yaml.safe_load(_toolsets_fragment(
+        _pepper=True,
+        _pepper_research=False,
+        hermes_agent_pepper_research_toolsets=defaults["hermes_agent_pepper_research_toolsets"],
+        hermes_agent_slack_scheduling_toolsets=[],
+        hermes_agent_a2a_peers=peers,
+    ))
+    assert "a2a" in pepper_policy["platform_toolsets"]["slack"]
+    assert "a2a" in pepper_policy["platform_toolsets"]["cron"]
 
     slack = yaml.safe_load(_slack_fragment(
         _slack_on=True,

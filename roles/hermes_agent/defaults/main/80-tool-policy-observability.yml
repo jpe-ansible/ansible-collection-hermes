@@ -62,15 +62,9 @@ hermes_agent_api_server_toolsets:
   - context_engine
   - session_search
 # Cron runs have no approver, so Hermes refuses every execute_code call there; offering it only wastes turns.
-hermes_agent_cron_toolsets:
-  - web
-  - terminal
-  - file
-  - skills
-  - todo
-  - memory
-  - context_engine
-  - session_search
+hermes_agent_cron_toolsets: >-
+  {{ ['web', 'terminal', 'file', 'skills', 'todo', 'memory', 'context_engine', 'session_search']
+     + (['a2a'] if hermes_agent_a2a_peers | length > 0 else []) }}
 hermes_agent_slack_scheduling_toolsets: >-
   {{ ['cronjob'] if (hermes_agent_capabilities | default({})).slack_scheduling | default(false) else [] }}
 hermes_agent_slack_toolsets: >-

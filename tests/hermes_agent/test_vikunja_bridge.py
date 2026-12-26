@@ -209,14 +209,20 @@ def test_the_bridge_is_off_by_default_and_asserts_its_own_credential():
     defaults = role_defaults(DEFAULTS_PATH)
     assert defaults["hermes_agent_vikunja_bridge_enabled"] is False, (
         "a bridge that writes to the operator's board must be opted into")
+    assert defaults["hermes_agent_vikunja_mcp_enabled"] is False
+    assert "hermes_agent_vikunja_bridge_token" not in defaults["hermes_agent_vikunja_mcp_available"]
+
+    orchestrator = next(
+        profile for profile in defaults["hermes_agent_profiles"] if profile["name"] == "orchestrator"
+    )
+    assert "vikunja" not in orchestrator.get("mcp", [])
+    assert "vikunja" not in orchestrator.get("env", [])
 
     asserts = role_tasks_text(ROLE, "assert.yml")
     tasks = role_tasks_text(ROLE)
     # It does not need — and must not silently depend on — the read-only MCP
-    # route: every operation it performs is a write. Checked structurally
-    # (the bridge's own gating never names the MCP flag) rather than by
-    # pinning the MCP flag's global default, which the homelab-admin profile
-    # now flips true independently once the /vikunja gateway route is live.
+    # route: every operation it performs is a write. Its own gating never
+    # names the raw MCP flag or depends on the direct MCP client.
     bridge_asserts = "\n".join(
         block for block in asserts.split("\n- name:")
         if "hermes_agent_vikunja_bridge_" in block
