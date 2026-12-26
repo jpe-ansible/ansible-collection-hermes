@@ -73,7 +73,7 @@ agent:
   # on top — see defaults/main.yml for the policy rationale).
   # v0.23.0 toolsets.py CLIENT_SURFACE_TOOLSETS: project, desktop_ui, catalog.
 {% set _pepper_denied = ['terminal', 'code_execution', 'web', 'search', 'browser', 'file', 'memory', 'skills', 'delegation', 'project', 'desktop_ui', 'catalog'] %}
-  disabled_toolsets: {{ (hermes_agent_disabled_toolsets + _disabled_web_toolsets + ((_pepper_denied | reject('in', ['web', 'search', 'file', 'memory', 'skills'] if _pepper_research else []) | list) if _pepper else [])) | unique | list | to_json }}
+  disabled_toolsets: {{ (hermes_agent_disabled_toolsets + _disabled_web_toolsets + ((hermes_agent_capabilities | default({})).denied_toolsets | default([])) + ((_pepper_denied| reject('in', ['web', 'search', 'file', 'memory', 'skills'] if _pepper_research else []) | list) if _pepper else [])) | unique | list | to_json }}
 {{ context_limits.tool_output_tools_delegation(hermes_agent_context_limits) }}
 
 # Local execution backend (the LXC is the blast-radius boundary).
