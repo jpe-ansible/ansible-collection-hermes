@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.1...v0.14.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hermes_agent:** give jarvis no shell, code or file tools ([#90](https://github.com/jpe-ansible/ansible-collection-hermes/issues/90)) ([12277b4](https://github.com/jpe-ansible/ansible-collection-hermes/commit/12277b4e9d99464fefccf33a64c7fd2b530fb04c))
+
 ## [0.14.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.0...v0.14.1) (2026-12-26)
 
 
