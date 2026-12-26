@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
 from jinja2 import Environment, FileSystemLoader
 
 from conftest import ROLE_ROOT
@@ -139,11 +140,22 @@ def _context() -> dict[str, Any]:
     return context
 
 
-def test_every_operational_setting_reaches_every_profile_store() -> None:
+@pytest.mark.parametrize("vikunja_mcp_enabled", [False, True])
+def test_every_operational_setting_reaches_every_profile_store(
+    vikunja_mcp_enabled: bool,
+) -> None:
     env = _jinja_env()
     context = _context()
+    context.update(
+        hermes_agent_vikunja_mcp_enabled=vikunja_mcp_enabled,
+        hermes_agent_vikunja_mcp_available=vikunja_mcp_enabled,
+        hermes_agent_vikunja_bridge_token="VIKUNJA_TEST_TOKEN",
+    )
     shared = _env_values(env.get_template("hermes-env-operational.j2").render(**context))
     default_values = _env_values(env.get_template("hermes-env.j2").render(**context))
+    assert default_values["VIKUNJA_API_TOKEN"] == (
+        "VIKUNJA_TEST_TOKEN" if vikunja_mcp_enabled else ""
+    )
     assert shared, "the shared operational partial rendered no settings at all"
 
     for profile in role_defaults(ROLE_ROOT)["hermes_agent_profiles"]:
@@ -153,6 +165,11 @@ def test_every_operational_setting_reaches_every_profile_store() -> None:
             env.get_template("hermes-env-profile.j2").render(
                 hermes_agent_profile=profile, **context
             )
+        )
+        assert profile_values["VIKUNJA_API_TOKEN"] == (
+            "VIKUNJA_TEST_TOKEN"
+            if vikunja_mcp_enabled and "vikunja" in profile.get("env", [])
+            else ""
         )
 
         for key, value in shared.items():

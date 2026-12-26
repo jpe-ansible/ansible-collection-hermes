@@ -145,16 +145,16 @@ curator:
 
 {% include 'config-gateway.yaml.j2' %}
 
-# H-17 per-platform tool policy, enforced by the runner's toolset resolution
-# (never the prompt). Each list holds a platform's native toolsets; enabled MCP
-# servers layer on top. Rationale and exclusions live in defaults/main.yml.
+# H-17 per-platform tool policy, enforced by the runner (never the prompt).
+# Enabled MCP servers layer on top. Rationale lives in defaults/main.yml.
 platform_toolsets:
 {% if _pepper %}
 {% set _tools = hermes_agent_pepper_research_toolsets if _pepper_research else ['kanban'] %}
   cli: {{ _tools | to_json }}
-  cron: {{ _tools | to_json }}
+{% set _a2a = ['a2a'] if hermes_agent_a2a_peers else [] %}
+  cron: {{ (_tools + _a2a) | to_json }}
   api_server: [kanban]
-  slack: {{ (_tools + ['messaging'] + hermes_agent_slack_scheduling_toolsets) | to_json }}
+  slack: {{ (_tools + ['messaging'] + _a2a + hermes_agent_slack_scheduling_toolsets) | to_json }}
 {% else %}
   cron: {{ hermes_agent_cron_toolsets | to_json }}
 {% if hermes_agent_api_server_key | length > 0 %}

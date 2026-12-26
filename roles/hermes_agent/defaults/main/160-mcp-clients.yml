@@ -66,24 +66,16 @@ hermes_agent_grep_mcp_enabled: true
 hermes_agent_grep_mcp_url: "https://mcp.grep.app"
 
 # --- Vikunja MCP client (read-only task board) ---
-# Thin pointer to the shared agentgateway /vikunja route — the gateway sidecar
-# holds the read token, so this is keyless (same posture as docs/context7).
-# ENABLED: the two bugs that left the /vikunja route inert (missing OpenBao
-# domain path, wrong token field name) are fixed in agentgateway_docker and
-# openbao_secrets (ai/mcp/vikunja is auto-minted by ansible-proxmox-apps'
-# vikunja role on every converge — no separate operator seeding step). Was
-# disabled here because, with the route absent, Hermes retried and parked on
-# "MCP server 'vikunja' failed initial connection" every session (log noise,
-# observed in soak) — that symptom goes away once the fix converges.
-hermes_agent_vikunja_mcp_enabled: true
+# General profiles use the tracker clerks through A2A. The board bridge keeps
+# its independent write token and does not depend on this raw MCP client.
+hermes_agent_vikunja_mcp_enabled: false
 hermes_agent_vikunja_mcp_url: >-
   https://mcp.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
   or undef('PROXMOX_SUBDOMAIN required (Doppler)') }}/vikunja
-# The URL above is the shared keyless gateway route. Without that route, an
-# agent needs its own API token for the stdio client; otherwise no entry exists.
+# Profile MCP config and self-audit use the raw-client switch. A bridge token
+# does not enable direct tracker access.
 hermes_agent_vikunja_mcp_available: >-
-  {{ (hermes_agent_vikunja_bridge_token | default('', true) | length > 0)
-     or (hermes_agent_vikunja_mcp_enabled | bool) }}
+  {{ hermes_agent_vikunja_mcp_enabled | bool }}
 
 # --- Crawl4AI page-reader MCP client (web page -> markdown) -------------------
 # Thin pointer to the shared agentgateway /crawl4ai route — the gateway holds
@@ -121,9 +113,8 @@ hermes_agent_router_vikunja_write_mcp_enabled: true
 # route is read-only by construction (the sidecar holds a READ token). Enabling
 # hermes_agent_vikunja_mcp_enabled would therefore buy the bridge nothing while
 # adding the documented per-session "failed initial connection" park, since the
-# route is still not seeded. The bridge talks plain REST with its own token and
-# the MCP flag stays false. Flip that flag when the agent should READ the board
-# conversationally — a separate decision from this bridge.
+# route is still not seeded. The bridge talks plain REST with its own token,
+# separate from clerk A2A access.
 #
 # SINGLE WRITER. The bridge is the only thing that writes to the operator's
 # board: the card body explicitly forbids the worker from touching Vikunja

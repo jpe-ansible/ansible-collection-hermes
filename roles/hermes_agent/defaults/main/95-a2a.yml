@@ -23,9 +23,23 @@ hermes_agent_a2a_inbound_token: >-
 # The identity Hermes gives the gateway, which holds this guest's inbound token.
 hermes_agent_a2a_gateway_peer_name: agentgateway
 
-# Inventory owns peer names, URLs, and credentials. Tokens are written only to
-# the managed .env file; config.yaml references their generated env names.
-hermes_agent_a2a_peers: []
+# Tracker clerk endpoints come from the served clerk profiles. They are read from
+# the static list because an agent without operating profiles of its own still
+# calls the clerks. Each caller uses its own gateway key, whether or not it uses
+# the memory service. The key goes only into the managed .env file.
+hermes_agent_a2a_peers: >-
+  {%- set key = (hermes_agent_bao | default({}))
+      .get(hermes_agent_memory_gateway_key_field, '') | default('', true) | trim -%}
+  {%- set peers = [] -%}
+  {%- for profile in _hermes_agent_profiles_core -%}
+    {%- if key | length > 0 and profile.get('a2a') is mapping
+        and ('vikunja_clerk' in profile.get('mcp', []) or 'zammad_clerk' in profile.get('mcp', [])) -%}
+      {%- set _ = peers.append({'name': profile.name,
+        'url': hermes_agent_a2a_public_url.rstrip('/') ~ '/' ~ profile.name ~ '/',
+        'token': key}) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {{ peers }}
 
 # Roster opt-in: source.a2a_peers names targets; each target publishes a2a_url
 # and a2a_callers. URLs must address native bearer endpoints, not X-Agent-Key

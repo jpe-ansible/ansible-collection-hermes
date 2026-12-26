@@ -103,27 +103,27 @@ def test_shared_audit_runs_are_declared_for_each_hermes_agent(identity: dict) ->
     )
 
 
-@pytest.mark.parametrize("identity", AGENTS)
-def test_audit_runs_use_only_their_requested_toolsets(identity: dict) -> None:
+@pytest.mark.parametrize(
+    ("peers", "toolset_suffix"),
+    [
+        ([], []),
+        ([{"name": "clerk", "url": "https://gateway/a2a/hermes/clerk/", "token": "caller-key"}], ["a2a"]),
+    ],
+)
+def test_audit_runs_use_only_their_requested_toolsets(
+    peers: list[dict[str, str]], toolset_suffix: list[str]
+) -> None:
     jobs = _jobs()
 
     assert jobs["self-audit"]["enabled_toolsets"] == "{{ hermes_agent_cron_toolsets }}"
     assert _render(
         jobs["operator-waits"]["enabled_toolsets"],
-        hermes_agent_vikunja_mcp_available=True,
-    ) == ["memory", "session_search", "mcp-vikunja"]
-    assert _render(
-        jobs["operator-waits"]["enabled_toolsets"],
-        hermes_agent_vikunja_mcp_available=False,
-    ) == ["memory", "session_search"]
+        hermes_agent_a2a_peers=peers,
+    ) == ["memory", "session_search", *toolset_suffix]
     assert _render(
         jobs["simplify"]["enabled_toolsets"],
-        hermes_agent_vikunja_mcp_available=True,
-    ) == ["memory", "skills", "file", "todo", "mcp-vikunja"]
-    assert _render(
-        jobs["simplify"]["enabled_toolsets"],
-        hermes_agent_vikunja_mcp_available=False,
-    ) == ["memory", "skills", "file", "todo"]
+        hermes_agent_a2a_peers=peers,
+    ) == ["memory", "skills", "file", "todo", *toolset_suffix]
 
 
 def test_fixed_layout_runs_skip_the_generic_cron_footer() -> None:
