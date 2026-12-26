@@ -3,35 +3,19 @@
 {% import 'config-monitoring.yaml.j2' as monitoring %}
 {% import 'config-mcp-common.yaml.j2' as mcp with context %}
 # Hermes Agent runtime config (managed by Ansible; the daemon owns app updates).
-# Brain = the LiteLLM router (OpenAI-compatible front door at https://llm.<sub>/v1;
-# it routes the model alias to whichever backend serves it). Memory = Hindsight
-# (best self-hostable, June 2026); the built-in MEMORY.md/USER.md stores are off.
 
 model:
   provider: {{ hermes_agent_model_shared_provider }}
   default: {{ hermes_agent_model }}
   base_url: '{{ hermes_agent_model_base_url }}'
   api_mode: {{ hermes_agent_model_api_mode }}
-  # Custom/vLLM-style providers have no context-window catalog to probe, so
-  # Hermes auto-detect falls back to a hardcoded guess. Declare it explicitly
-  # — deliberately BELOW the native window — to bound per-turn prefill and
-  # break the stale-stream kill spiral (rationale in defaults/main.yml).
-  # Read at agent_init.py as the top-priority override in
-  # get_model_context_length.
+  # The explicit window bounds per-turn prefill when provider metadata is unavailable.
   context_length: {{ hermes_agent_model_context_length }}
-  # ROOT CAUSE of the "Cannot compress further" death loop: the backend
-  # hard-caps one response to 8192 output tokens, but the `custom` provider
-  # profile defaults max_tokens to 65536. Hermes' error_classifier
-  # misclassifies the resulting 400 as context overflow (it matches the
-  # substring "max_tokens" in ANY error) and compresses an already-minimal
-  # conversation. Capping model.max_tokens at the server's real limit means
-  # the oversized request is never sent, so the misclassification never
-  # triggers.
+  # The response cap prevents oversized requests from triggering compression.
   max_tokens: {{ hermes_agent_model_max_tokens }}
-  # Resolved from .env at runtime (the LiteLLM router master key).
   api_key: '${HERMES_AGENT_MODEL_API_KEY}'
 
-# Use the bundled model list instead of refreshing the remote catalog.
+# The bundled model list avoids remote catalog refreshes.
 model_catalog:
   enabled: false
 
@@ -53,36 +37,30 @@ skills:
   creation_nudge_interval: {{ hermes_agent_skills_creation_nudge_interval | int }}
   write_approval: {{ (hermes_agent_capabilities | default({})).skills_write_approval | default(hermes_agent_skills_write_approval) | to_json }}
 
-# agent.log level; rationale at hermes_agent_log_level in defaults.
 logging:
   level: {{ hermes_agent_log_level }}
 
 {{ monitoring.gateway_health_metrics(hermes_agent_otel_endpoint, hermes_agent_gateway_health_metrics_interval_seconds,
                                      hermes_agent_config_install_id | default(''), inventory_hostname | default('')) }}
 
-# Cap the agentic loop — a runaway must not pin the GPU all night (Agy's budget).
+# The loop cap keeps runaway calls within the configured budget.
 agent:
   max_turns: {{ hermes_agent_max_turns }}
   run_budget_seconds: {{ hermes_agent_run_budget_seconds }}
-  # Upstream counts total attempts, so 2 means one initial call plus one retry.
+  # Hermes counts total attempts: 2 is one call plus one retry.
   api_max_retries: 2
   reasoning_effort: {{ hermes_agent_reasoning_effort }}
   tool_use_enforcement: auto
-  # H-17 global deny floor: toolsets NO agent this gateway spawns may load,
-  # regardless of any per-platform or per-job allowlist (upstream layers this
-  # on top — see defaults/main.yml for the policy rationale).
-  # v0.23.0 toolsets.py CLIENT_SURFACE_TOOLSETS: project, desktop_ui, catalog.
+  # Apply the deny floor before per-platform and per-job allowlists.
 {% set _pepper_denied = ['terminal', 'code_execution', 'web', 'search', 'browser', 'file', 'memory', 'skills', 'delegation', 'project', 'desktop_ui', 'catalog'] %}
   disabled_toolsets: {{ (hermes_agent_disabled_toolsets + _disabled_web_toolsets + ((hermes_agent_capabilities | default({})).denied_toolsets | default([])) + ((_pepper_denied| reject('in', ['web', 'search', 'file', 'memory', 'skills'] if _pepper_research else []) | list) if _pepper else [])) | unique | list | to_json }}
 {{ context_limits.tool_output_tools_delegation(hermes_agent_context_limits) }}
 
-# Local execution backend (the LXC is the blast-radius boundary).
 terminal:
   backend: local
   timeout: 180
 
-# Web research backend, pinned when configured. With no backend, agent.disabled_toolsets
-# denies web and search for every run. web_extract reads pages when Firecrawl is enabled.
+# The config denies web tools when no research backend is configured.
 web:
   backend: {{ hermes_agent_web_backend }}
 {% if hermes_agent_web_extract_backend %}
@@ -104,11 +82,7 @@ security:
   tirith_enabled: true
   allow_private_urls: false
 
-# Auto-shrink long autonomous sessions. summary_model MUST be a model our router
-# serves — the upstream default (google/gemini-3-flash-preview) is unreachable
-# here (no external egress/key), which would make compression fail mid-session.
-# It must also serve a >=64K window (Hermes hard minimum); the router alias
-# selected by hermes_agent_compression_model carries that contract.
+# The compression model needs a context window of at least 64K.
 compression:
   enabled: {{ hermes_agent_context_compression_enabled | to_json }}
   threshold: {{ hermes_agent_context_compression_threshold }}
@@ -116,14 +90,12 @@ compression:
 {{ context_limits.compression(hermes_agent_context_limits) }}
 
 {% if hermes_agent_kanban_goal_mode | bool %}
-# Goal-mode verdict calls use the same stable consumer alias as the primary,
-# compression, and memory paths. The card turn budget remains bounded.
+# Goal verdicts use the shared model alias and a bounded turn budget.
 {% endif %}
 auxiliary:
 {% include 'config-auxiliary-tasks.yaml.j2' %}
 {% if hermes_agent_kanban_goal_mode | bool %}
-  # One auxiliary retry after a fixed 15-second delay (primary calls use
-  # upstream's jittered exponential backoff instead).
+  # Goal calls retry once after 15 seconds; primary calls use jittered backoff.
   transient_retries: 1
   goal_judge:
     provider: {{ hermes_agent_model_shared_provider }}
@@ -131,8 +103,7 @@ auxiliary:
     base_url: '{{ hermes_agent_model_base_url }}'
     api_key: '${HERMES_AGENT_MODEL_API_KEY}'
     api_mode: {{ hermes_agent_model_api_mode }}
-    # Upstream's declared judge-timeout default is this key, not the module
-    # constant (goals.py _goal_judge_timeout, #91022).
+    # Hermes reads this key before its module constant.
     timeout: {{ hermes_agent_kanban_goal_judge_timeout_seconds | float }}
 {% endif %}
 curator:
@@ -145,8 +116,7 @@ curator:
 
 {% include 'config-gateway.yaml.j2' %}
 
-# H-17 per-platform tool policy, enforced by the runner (never the prompt).
-# Enabled MCP servers layer on top. Rationale lives in defaults/main.yml.
+# The runner enforces this deny floor; enabled MCP servers add tools separately.
 platform_toolsets:
 {% if _pepper %}
 {% set _tools = hermes_agent_pepper_research_toolsets if _pepper_research else ['kanban'] %}
@@ -180,9 +150,6 @@ a2a_agents:
 {% if _slack_on or _webhook_on %}
 platforms:
 {% if _slack_on %}
-  # Ordinary replies follow this policy. The shared managed config pins the
-  # cron delivery surface once for every gateway and profile.
-  # The SLACK_* tokens in .env enable Slack.
   slack:
     reply_in_thread: {{ hermes_agent_slack_reply_in_thread | to_json }}
     gateway_restart_notification: {{ hermes_agent_slack_gateway_restart_notification | default(false) | to_json }}
