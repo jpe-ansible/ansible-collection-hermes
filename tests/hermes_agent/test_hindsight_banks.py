@@ -41,6 +41,10 @@ def test_gateway_config_uses_the_identity_key_and_keeps_its_bank() -> None:
     assert config["bank_id"] == "hermes-private"
 
 
+def test_an_agent_without_its_own_gateway_bank_uses_the_tier_bank() -> None:
+    assert _render_hindsight_config("tracker-x", gateway_key="k")["bank_id"] == "tracker-x-trusted"
+
+
 def test_the_main_agent_stays_on_direct_memory_with_a_gateway_key() -> None:
     config = _render_hindsight_config("hermes", gateway_key="k", profile_bank_id="hermes-splunk")
 

@@ -83,6 +83,7 @@ def _render_hindsight_config_text(
     for name in (
         "hermes_agent_memory_gateway_key_field",
         "hermes_agent_memory_gateway_key",
+        "hermes_agent_memory_gateway_tier",
         "hermes_agent_memory_gateway_api_url",
         "hermes_agent_memory_gateway_bank_id",
         "hermes_agent_hindsight_config_api_url",
