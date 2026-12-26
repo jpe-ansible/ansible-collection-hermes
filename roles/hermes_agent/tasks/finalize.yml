@@ -103,6 +103,8 @@
   changed_when: >-
     not hermes_agent_gateway_marker_stat.stat.exists or
     recorded_digest != hermes_agent_gateway_desired_digest
+  # A run that only checks changes nothing.
+  when: ansible_run_tags | list != ['hermes_cron_doctor']
   notify: Restart hermes-gateway
 
 - name: Flush handlers so config/unit changes apply before verification

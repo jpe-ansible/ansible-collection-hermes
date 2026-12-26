@@ -1,7 +1,7 @@
 ---
 namespace: jacobpevans
 name: hermes
-version: 0.11.0  # x-release-please-version
+version: 0.17.1  # x-release-please-version
 readme: README.md
 authors:
   - jpe-ansible
@@ -21,6 +21,8 @@ tags:
   - docker
 repository: https://github.com/jpe-ansible/ansible-collection-hermes
 issues: https://github.com/jpe-ansible/ansible-collection-hermes/issues
+documentation: https://github.com/jpe-ansible/ansible-collection-hermes
+homepage: https://github.com/jpe-ansible/ansible-collection-hermes
 build_ignore:
   - "*.tar.gz"
   - .DS_Store

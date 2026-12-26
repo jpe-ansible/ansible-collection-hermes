@@ -19,14 +19,9 @@ model:
   # Read at agent_init.py as the top-priority override in
   # get_model_context_length.
   context_length: {{ hermes_agent_model_context_length }}
-  # ROOT CAUSE of the "Cannot compress further" death loop: the backend
-  # hard-caps one response to 8192 output tokens, but the `custom` provider
-  # profile defaults max_tokens to 65536. Hermes' error_classifier
-  # misclassifies the resulting 400 as context overflow (it matches the
-  # substring "max_tokens" in ANY error) and compresses an already-minimal
-  # conversation. Capping model.max_tokens at the server's real limit means
-  # the oversized request is never sent, so the misclassification never
-  # triggers.
+  # The backend caps one response at 8192 tokens and the `custom` provider asks
+  # for 65536. Hermes reads that 400 as context overflow (any "max_tokens"
+  # error) and compresses until "Cannot compress further". Cap it here.
   max_tokens: {{ hermes_agent_model_max_tokens }}
   # Resolved from .env at runtime (the LiteLLM router master key).
   api_key: '${HERMES_AGENT_MODEL_API_KEY}'
@@ -73,7 +68,7 @@ agent:
   # on top — see defaults/main.yml for the policy rationale).
   # v0.23.0 toolsets.py CLIENT_SURFACE_TOOLSETS: project, desktop_ui, catalog.
 {% set _pepper_denied = ['terminal', 'code_execution', 'web', 'search', 'browser', 'file', 'memory', 'skills', 'delegation', 'project', 'desktop_ui', 'catalog'] %}
-  disabled_toolsets: {{ (hermes_agent_disabled_toolsets + _disabled_web_toolsets + ((_pepper_denied | reject('in', ['web', 'search', 'file', 'memory', 'skills'] if _pepper_research else []) | list) if _pepper else [])) | unique | list | to_json }}
+  disabled_toolsets: {{ (hermes_agent_disabled_toolsets + _disabled_web_toolsets + ((hermes_agent_capabilities | default({})).denied_toolsets | default([])) + ((_pepper_denied| reject('in', ['web', 'search', 'file', 'memory', 'skills'] if _pepper_research else []) | list) if _pepper else [])) | unique | list | to_json }}
 {{ context_limits.tool_output_tools_delegation(hermes_agent_context_limits) }}
 
 # Local execution backend (the LXC is the blast-radius boundary).
@@ -139,16 +134,16 @@ curator:
 
 {% include 'config-gateway.yaml.j2' %}
 
-# H-17 per-platform tool policy, enforced by the runner's toolset resolution
-# (never the prompt). Each list holds a platform's native toolsets; enabled MCP
-# servers layer on top. Rationale and exclusions live in defaults/main.yml.
+# H-17 per-platform tool policy, enforced by the runner (never the prompt).
+# Enabled MCP servers layer on top. Rationale lives in defaults/main.yml.
 platform_toolsets:
 {% if _pepper %}
 {% set _tools = hermes_agent_pepper_research_toolsets if _pepper_research else ['kanban'] %}
   cli: {{ _tools | to_json }}
-  cron: {{ _tools | to_json }}
+{% set _a2a = ['a2a'] if hermes_agent_a2a_peers else [] %}
+  cron: {{ (_tools + _a2a) | to_json }}
   api_server: [kanban]
-  slack: {{ (_tools + ['messaging'] + hermes_agent_slack_scheduling_toolsets) | to_json }}
+  slack: {{ (_tools + ['messaging'] + _a2a + hermes_agent_slack_scheduling_toolsets) | to_json }}
 {% else %}
   cron: {{ hermes_agent_cron_toolsets | to_json }}
 {% if hermes_agent_api_server_key | length > 0 %}
