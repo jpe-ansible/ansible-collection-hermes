@@ -43,6 +43,8 @@ hermes_agent_capabilities_by_identity:
     own_view_slack: true
     skills_write_approval: true
   hermes:
+    # Its profiles keep their own banks; the gateway serves one bank per agent.
+    memory_gateway: false
     own_view_mcp: true
   hermes-private:
     local_output_crons: true

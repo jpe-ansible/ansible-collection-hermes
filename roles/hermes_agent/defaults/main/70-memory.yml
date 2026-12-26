@@ -37,14 +37,10 @@ hermes_agent_memory_gateway_key: >-
      else ((hermes_agent_bao | default({})).get(hermes_agent_memory_gateway_key_field, '')
      | default('', true) | trim)
      if hermes_agent_memory_gateway_key_field | length > 0 else '' }}
-hermes_agent_memory_gateway_tier: >-
-  {{ (((ai_callers | default({})).get(hermes_agent_id, {}).get('trust_tier', ''))
-      | mandatory('ai_callers trust_tier missing for Hermes gateway key'))
-     if hermes_agent_memory_gateway_key | length > 0 else '' }}
 hermes_agent_memory_gateway_api_url: >-
   {{ hermes_agent_docs_mcp_url | regex_replace('/docs$', '/hindsight') }}
-hermes_agent_memory_gateway_bank_id: >-
-  {{ hermes_agent_id ~ '-' ~ hermes_agent_memory_gateway_tier }}
+# The same bank on both paths, so an agent keeps its memory when it gets a gateway key.
+hermes_agent_memory_gateway_bank_id: "{{ hermes_agent_memory_bank_id }}"
 hermes_agent_hindsight_config_api_url: >-
   {{ hermes_agent_memory_gateway_api_url
      if hermes_agent_memory_gateway_key | length > 0
