@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.17.0...v0.17.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the memory provider config out of diff output ([#102](https://github.com/jpe-ansible/ansible-collection-hermes/issues/102)) ([ac6c871](https://github.com/jpe-ansible/ansible-collection-hermes/commit/ac6c8710bc373d3a02b6850c81353f52b74d1bd5))
+
 ## [0.17.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.16.0...v0.17.0) (2026-12-26)
 
 
