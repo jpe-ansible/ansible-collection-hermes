@@ -77,5 +77,5 @@
     that: hermes_agent_doctor_findings | length == 0
     fail_msg: "{{ hermes_agent_doctor_findings }}"
     success_msg: >-
-      {{ hermes_agent_direct_markers | length }} declared jobs installed,
+      {{ hermes_agent_brain_dependent_cron_names | length }} declared jobs installed,
       {{ _hermes_agent_mcp_test.results | length }} tool servers connected.

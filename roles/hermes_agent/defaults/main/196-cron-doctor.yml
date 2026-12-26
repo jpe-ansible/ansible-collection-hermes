@@ -13,7 +13,7 @@ hermes_agent_doctor_tool_servers: >-
   {%- endfor -%}
   {{ ns.servers }}
 
-# A marker proves that the role created the job, so a marker without an installed job is a lost job.
+# Expects every enabled job this agent owns. A marker is no proof: it can outlive the job it was written for.
 hermes_agent_doctor_findings: >-
   {%- set ns = namespace(found=[]) -%}
   {%- set installed = hermes_agent_direct_cron_lists.values() | join('\n')
@@ -25,7 +25,7 @@ hermes_agent_doctor_findings: >-
   {%-   set ns.found = ns.found + ['jobs of ' ~ (run.item | basename) ~ ': '
                                    ~ ((run.stdout_lines + run.stderr_lines)[-30:] | join(' '))] -%}
   {%- endfor -%}
-  {%- for name in hermes_agent_direct_markers if name not in installed -%}
+  {%- for name in hermes_agent_brain_dependent_cron_names if name not in installed -%}
   {%-   set ns.found = ns.found + ['job ' ~ name ~ ': declared, but not installed'] -%}
   {%- endfor -%}
   {%- for run in _hermes_agent_mcp_test.results if run.rc != 0 -%}
