@@ -63,7 +63,6 @@
     repo: "{{ hermes_ui_docker_mission_control_repo }}"
     dest: "{{ hermes_ui_docker_data_dir }}/mission-control"
     version: "{{ hermes_ui_docker_mission_control_ref }}"
-  notify: Restart hermes-ui
 
 # =============================================================================
 # Compose file + deploy
@@ -87,7 +86,6 @@
     group: root
     mode: "0600"
   no_log: true
-  notify: Restart hermes-ui
 
 - name: Remove the retired Paperclip build context
   ansible.builtin.file:
