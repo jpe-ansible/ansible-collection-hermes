@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -33,6 +34,7 @@ def _environment() -> Environment:
     environment = Environment(autoescape=False, trim_blocks=True)
     environment.filters["to_json"] = json.dumps
     environment.filters["bool"] = bool
+    environment.filters["hash"] = lambda value, algorithm: hashlib.new(algorithm, value.encode()).hexdigest()
     environment.filters["regex_replace"] = (
         lambda value, pattern, replacement: re.sub(pattern, replacement, str(value))
     )
@@ -243,10 +245,15 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
         **context,
         hermes_agent_a2a_inbound_host="0.0.0.0",
         hermes_agent_a2a_inbound_token="fixture-inbound-token",
+        hermes_agent_a2a_inbound_callers=["codex", "claude-code"],
     )
     assert "A2A_PUBLIC_URL=https://mcp.example.invalid/a2a/hermes" in rendered_env
-    assert "A2A_PEER_TOKENS=agentgateway:fixture-inbound-token" in rendered_env
-    assert "A2A_TRUSTED_PEERS=agentgateway" in rendered_env
+    caller_tokens = "".join(
+        f",{caller}:{hashlib.sha256(f'fixture-inbound-token:{caller}'.encode()).hexdigest()}"
+        for caller in ("codex", "claude-code")
+    )
+    assert f"\nA2A_PEER_TOKENS=agentgateway:fixture-inbound-token{caller_tokens}\n" in rendered_env
+    assert "\nA2A_TRUSTED_PEERS=agentgateway,codex,claude-code\n" in rendered_env
     assert not re.search(r"^A2A_BEARER_TOKEN=.+$", rendered_env, re.MULTILINE)
     assert "A2A_HOST=0.0.0.0" in rendered_env
     assert "A2A_MAX_PINGPONG_TURNS=25" in rendered_env

@@ -71,6 +71,7 @@ def _jinja_env() -> Environment:
     env.filters["to_json"] = json.dumps
     env.filters["bool"] = bool
     env.filters["comment"] = lambda v: f"# {v}"
+    env.filters["hash"] = lambda v, algorithm: f"{algorithm}-of-{v}"
     # Passthrough: this module tests operational-key parity across stores,
     # not router-key selection (test_profile_router_key_selection.py), so a
     # missing bao_apps_secrets field should render blank here, not raise.

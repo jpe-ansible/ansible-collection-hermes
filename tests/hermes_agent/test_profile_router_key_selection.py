@@ -27,6 +27,7 @@ def _mandatory(value, msg=""):
 def _jinja_env() -> Environment:
     env = Environment(autoescape=False, loader=FileSystemLoader(ROLE_ROOT / "templates"))
     env.filters["comment"] = lambda v: f"# {v}"
+    env.filters["hash"] = lambda v, algorithm: f"{algorithm}-of-{v}"
     env.filters["bool"] = bool
     env.filters["mandatory"] = _mandatory
     return env
