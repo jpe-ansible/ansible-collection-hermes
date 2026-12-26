@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.2...v0.14.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the own bank name for agents that already use it ([#91](https://github.com/jpe-ansible/ansible-collection-hermes/issues/91)) ([d14a6b3](https://github.com/jpe-ansible/ansible-collection-hermes/commit/d14a6b3877a129cd1b00780f5a0b1a882e0151dc))
+
 ## [0.14.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.1...v0.14.2) (2026-12-26)
 
 
