@@ -82,7 +82,7 @@ hermes_agent_mcp_starlette_version: "1.10.0"
 # a bad ref fails the converge loudly at the controller build step.
 # One release tag and its commit pin every agent's bundle; renovate.json's nix-hermes manager bumps both together.
 hermes_agent_nix_hermes_flake: >-
-  git+https://github.com/jpe-nix/nix-hermes?ref=nix-hermes-v0.41.1&rev=0535f9f3a882091def250b28596848fa722d986e
+  git+https://github.com/jpe-nix/nix-hermes?ref=nix-hermes-v0.42.0&rev=7b54644dc5fcd2f10bc22d8194bb5f70b7eb3950
 # nix-hermes bundle output for an agent that owns a system and sets no bundle_output of its own.
 hermes_agent_owned_system_bundles:
   splunk: splunk-specialist-bundle
@@ -100,7 +100,7 @@ hermes_agent_bundle_flake_ref: >-
   {{ hermes_agent_nix_hermes_flake }}#{{ hermes_agent_bundle_output }}
 # Private `owner/repo` with each agent's own skills in agents/<id>/skills; empty keeps the installed ones.
 hermes_agent_skills_repo: "{{ lookup('env', 'HERMES_AGENT_SKILLS_REPO') | default('', true) }}"
-hermes_agent_skills_commit: 03a2cf00aa504eecb0131f0692a7b2aa018b6eaa
+hermes_agent_skills_commit: d746930513cd7deae94bc05a672fe145f82ea8c7
 # --- Prompt catalog at the floating v1 tag -----------------------------------
 # Supplies every prompt body the reconciles resolve by filename, including the
 # 8 hermes-digest-*.md files referenced by hermes_agent_direct_cron_jobs. A
