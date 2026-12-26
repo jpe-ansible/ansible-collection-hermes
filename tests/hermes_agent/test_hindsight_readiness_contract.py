@@ -162,10 +162,10 @@ def test_an_unseeded_gateway_key_keeps_the_direct_config_values() -> None:
 
 def test_gateway_config_never_uses_the_hindsight_tenant_key() -> None:
     config = _render_hindsight_config(
-        "hermes", gateway_key="fixture-hermes-gateway-key"
+        "jarvis", gateway_key="fixture-jarvis-gateway-key"
     )
 
-    assert config["api_key"] == "fixture-hermes-gateway-key"
+    assert config["api_key"] == "fixture-jarvis-gateway-key"
     assert config["api_key"] != "fixture-hindsight-api-key"
 
 

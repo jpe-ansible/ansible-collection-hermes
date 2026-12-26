@@ -44,7 +44,8 @@ hermes_agent_memory_gateway_tier: >-
 hermes_agent_memory_gateway_api_url: >-
   {{ hermes_agent_docs_mcp_url | regex_replace('/docs$', '/hindsight') }}
 hermes_agent_memory_gateway_bank_id: >-
-  {{ hermes_agent_id ~ '-' ~ hermes_agent_memory_gateway_tier }}
+  {{ hermes_agent_memory_bank_id if hermes_agent_capabilities.memory_gateway_own_bank | default(false)
+     else hermes_agent_id ~ '-' ~ hermes_agent_memory_gateway_tier }}
 hermes_agent_hindsight_config_api_url: >-
   {{ hermes_agent_memory_gateway_api_url
      if hermes_agent_memory_gateway_key | length > 0
