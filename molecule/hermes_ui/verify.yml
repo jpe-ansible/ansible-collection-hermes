@@ -106,7 +106,7 @@
         url: "http://127.0.0.1:{{ hermes_ui_docker_mission_control_port }}/api/status?action=health"
         method: GET
         status_code: 200
-      retries: 12
-      delay: 10
+      retries: 120
+      delay: 1
       register: hermes_ui_verify_mc_health
       until: hermes_ui_verify_mc_health.status == 200
