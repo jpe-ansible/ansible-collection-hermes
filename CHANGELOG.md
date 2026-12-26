@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.15.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.3...v0.15.0) (2026-12-26)
+
+
+### Features
+
+* **hermes_agent:** give Jarvis the curtain drawing tool ([#94](https://github.com/jpe-ansible/ansible-collection-hermes/issues/94)) ([97dad5e](https://github.com/jpe-ansible/ansible-collection-hermes/commit/97dad5ef607a7e3f202e2381c3c06194426b78fa))
+* **hermes_agent:** reach the trackers through the clerk agents ([#88](https://github.com/jpe-ansible/ansible-collection-hermes/issues/88)) ([508314f](https://github.com/jpe-ansible/ansible-collection-hermes/commit/508314f263554bea45d6a3acdf36eefda76ecd8e))
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the config template under the token limit ([#96](https://github.com/jpe-ansible/ansible-collection-hermes/issues/96)) ([e72495b](https://github.com/jpe-ansible/ansible-collection-hermes/commit/e72495b2ae32b3085e13c0047d3cdfb797fd0399))
+
 ## [0.14.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.2...v0.14.3) (2026-12-26)
 
 
