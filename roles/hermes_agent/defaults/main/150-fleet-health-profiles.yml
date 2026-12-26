@@ -216,7 +216,6 @@ _hermes_agent_profiles_core:
     plugins: [clerk-envelope-guard]
   - name: vikunja-triage
     description: Triages Vikunja tasks.
-    thinking: false
     mcp: [vikunja_triage]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
@@ -247,7 +246,6 @@ _hermes_agent_profiles_core:
     plugins: [clerk-envelope-guard]
   - name: vikunja-triage-acceptance
     description: Triages Vikunja tasks during acceptance checks.
-    thinking: false
     mcp: [vikunja_acceptance]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
