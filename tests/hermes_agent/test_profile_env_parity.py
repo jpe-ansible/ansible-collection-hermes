@@ -151,7 +151,7 @@ def test_every_operational_setting_reaches_every_profile_store(
     context.update(
         hermes_agent_vikunja_mcp_enabled=vikunja_mcp_enabled,
         hermes_agent_vikunja_mcp_available=vikunja_mcp_enabled,
-        hermes_agent_vikunja_bridge_token="VIKUNJA_TEST_TOKEN",
+        hermes_agent_vikunja_api_token="VIKUNJA_TEST_TOKEN",
     )
     shared = _env_values(env.get_template("hermes-env-operational.j2").render(**context))
     default_values = _env_values(env.get_template("hermes-env.j2").render(**context))

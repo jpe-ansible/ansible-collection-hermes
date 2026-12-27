@@ -10,7 +10,7 @@ ROLE_ROOT = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 
 
 @pytest.mark.parametrize(("clerk", "variable"), [
-    ("vikunja-clerk", "hermes_agent_vikunja_bridge_url"),
+    ("vikunja-clerk", "hermes_agent_vikunja_url"),
     ("zammad-clerk", "hermes_agent_zammad_url"),
 ])
 @pytest.mark.parametrize("url", ["https://tracker.example.com", ""])

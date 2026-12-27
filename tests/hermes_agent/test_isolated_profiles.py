@@ -24,7 +24,7 @@ def _play(tmp_path, **variables):
     """Run the role's own selection, home guard, row check and profile boundary on a local fixture home."""
     main = yaml.safe_load((ROLE_ROOT / "tasks/main.yml").read_text())
     select = next(t for t in main if t["name"].startswith("Run only the profiles that an isolated"))
-    brain = yaml.safe_load((ROLE_ROOT / "tasks/assert_brain_and_bridge.yml").read_text())
+    brain = yaml.safe_load((ROLE_ROOT / "tasks/assert_brain.yml").read_text())
     boundary = next(t for t in brain if t["name"] == "Assert isolated identity boundaries")
     profile_rules = [rule for rule in boundary["ansible.builtin.assert"]["that"] if "hermes_agent_profiles" in rule]
     playbook = tmp_path / "play.yml"

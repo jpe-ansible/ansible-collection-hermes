@@ -102,8 +102,8 @@ _hermes_agent_profiles_core:
       a2a:
         replace: >-
           {{ hermes_agent_clerk_a2a_platform_hint ~
-          (('\n\nWeb base address: ' ~ hermes_agent_vikunja_bridge_url)
-          if hermes_agent_vikunja_bridge_url | length > 0 else '') }}
+          (('\n\nWeb base address: ' ~ hermes_agent_vikunja_url)
+          if hermes_agent_vikunja_url | length > 0 else '') }}
     a2a:
       name: Vikunja clerk
       advertised_toolsets: [vikunja_clerk]
