@@ -33,6 +33,10 @@
     - splunk-error-digest.py
     - splunk-security-digest.py
     - splunk-wired-trajectory.py
+  when: >-
+    item == 'zammad-auto-close.py' or
+    (hermes_agent_cron_store is defined and hermes_agent_cron_store.content is defined
+     and item not in (hermes_agent_cron_store.content | b64decode))
 
 # Cleanup removes the retired unit's environment file, script and state.
 - name: Remove the retired Vikunja board bridge files
