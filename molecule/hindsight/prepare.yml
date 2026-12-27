@@ -42,7 +42,6 @@
           - python3-pip
           - python3-venv
           - python3-full
-          - fuse-overlayfs
         state: present
       when: ansible_facts['os_family'] == 'Debian'
 
@@ -57,7 +56,7 @@
         dest: /etc/docker/daemon.json
         content: |
           {
-            "storage-driver": "fuse-overlayfs"
+            "storage-driver": "overlay2"
           }
         mode: "0644"
 
@@ -66,7 +65,7 @@
         name: jacobpevans.platform.docker_engine
       vars:
         docker_engine_configure_daemon_json: true
-        docker_engine_storage_driver: fuse-overlayfs
+        docker_engine_storage_driver: overlay2
 
     - name: Load the role's default Hindsight image for the fixture pre-pull
       ansible.builtin.include_vars:

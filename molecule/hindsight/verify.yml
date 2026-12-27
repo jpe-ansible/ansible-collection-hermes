@@ -23,7 +23,7 @@
     - name: Verify the nested daemon uses copy-on-write storage
       ansible.builtin.assert:
         that:
-          - molecule_storage_driver.stdout | trim == 'fuse-overlayfs'
+          - molecule_storage_driver.stdout | trim == 'overlay2'
         success_msg: "Nested Docker storage driver: {{ molecule_storage_driver.stdout | trim }}"
 
     # Reads only hindsight_docker_image out of the role's own defaults (the
