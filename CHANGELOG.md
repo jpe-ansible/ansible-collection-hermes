@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.22.2...v0.23.0) (2026-12-27)
+
+
+### Features
+
+* **hermes_agent:** put the details of a scheduled post in its thread ([#128](https://github.com/jpe-ansible/ansible-collection-hermes/issues/128)) ([534d166](https://github.com/jpe-ansible/ansible-collection-hermes/commit/534d166415f414ed03584655704a96a1f59bfabf))
+
 ## [0.22.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.22.1...v0.22.2) (2026-12-27)
 
 
