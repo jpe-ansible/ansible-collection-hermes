@@ -59,7 +59,7 @@ def test_tracker_profiles_use_highest_effort_in_every_provider(profile_name: str
     config = yaml.safe_load(rendered)
     providers = {provider["name"]: provider for provider in config["custom_providers"]}
 
-    assert config["agent"]["reasoning_effort"] == "ultra"
+    assert config["agent"]["reasoning_effort"] == "xhigh"
     assert "extra_body" not in providers["hermes-shared"]
     cron_provider_name = telemetry[CRON_JOB_NAME]["provider"]
     assert providers[cron_provider_name]["extra_body"] == {
