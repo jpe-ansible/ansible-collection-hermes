@@ -49,16 +49,10 @@ argument_specs:
           - >-
             Bearer token for the gateway job API when it is set server-side;
             empty dials the gateway unauthenticated.
-      hermes_ui_docker_mission_control_repo:
+      hermes_ui_docker_mission_control_image:
         type: str
         description:
-          - >-
-            Repository mission-control is cloned from.
-      hermes_ui_docker_mission_control_ref:
-        type: str
-        description:
-          - >-
-            Pinned tag mission-control is built from.
+          - Image of the operations dashboard that runs without an agent gateway.
       hermes_ui_docker_mission_control_service:
         type: str
         description:
@@ -74,12 +68,6 @@ argument_specs:
         description:
           - >-
             Port mission-control listens on inside the container.
-      hermes_ui_docker_mission_control_gateway_optional:
-        type: str
-        description:
-          - >-
-            Build arg that lets mission-control run with no agent gateway
-            reachable in the client bundle.
       hermes_ui_docker_mission_control_auth_user:
         type: str
         no_log: true
@@ -213,8 +201,7 @@ argument_specs:
         type: str
         description:
           - >-
-            Project directory holding the compose file and the source
-            clones.
+            Project directory holding the compose file.
       hermes_ui_docker_state_dir:
         type: str
         description:
