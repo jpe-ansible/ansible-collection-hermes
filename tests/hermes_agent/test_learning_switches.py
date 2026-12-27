@@ -14,12 +14,12 @@ def _config_with_memory_provider(provider: str) -> dict[str, Any]:
         .from_string(str(defaults["hermes_agent_memory_nudge_interval"]))
         .render(hermes_agent_memory_provider=provider)
     )
-    _, config = _render(
+    config = _render(
         "config.yaml.j2",
         _sample_limits(),
         hermes_agent_memory_provider=provider,
         hermes_agent_memory_nudge_interval=memory_nudge_interval,
-    )
+    )[1]
     return config
 
 

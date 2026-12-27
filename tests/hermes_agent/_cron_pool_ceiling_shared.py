@@ -86,11 +86,13 @@ def render_wall_timeout_seconds(
     )
 
 
-def wall_timeout_seconds(defaults: dict | None = None) -> int:
+def wall_timeout_seconds(
+    defaults: dict | None = None, *, router_timeout_seconds: int
+) -> int:
     """Render the real two-step formula: the min-interval template first
     (its result feeds the ceiling template), exactly as Ansible resolves
     nested lazy templates when hermes_agent_cron_wall_timeout_seconds is
-    actually used.
+    actually used, with the inventory-owned router timeout supplied by the test.
     """
     defaults = defaults if defaults is not None else resolved_defaults()
     context = {
@@ -98,16 +100,20 @@ def wall_timeout_seconds(defaults: dict | None = None) -> int:
         "hermes_agent_cron_min_job_interval_seconds": min_job_interval_seconds(
             defaults
         ),
-        "ai_router_request_timeout_seconds": 3600,
+        "ai_router_request_timeout_seconds": router_timeout_seconds,
     }
     return int(_render(defaults["hermes_agent_cron_wall_timeout_seconds"], context))
 
 
-def run_budget_seconds(defaults: dict | None = None) -> int:
+def run_budget_seconds(
+    defaults: dict | None = None, *, router_timeout_seconds: int
+) -> int:
     """Render hermes_agent_run_budget_seconds on top of the real ceiling."""
     defaults = defaults if defaults is not None else resolved_defaults()
     context = {
         **defaults,
-        "hermes_agent_cron_wall_timeout_seconds": wall_timeout_seconds(defaults),
+        "hermes_agent_cron_wall_timeout_seconds": wall_timeout_seconds(
+            defaults, router_timeout_seconds=router_timeout_seconds
+        ),
     }
     return int(_render(defaults["hermes_agent_run_budget_seconds"], context))

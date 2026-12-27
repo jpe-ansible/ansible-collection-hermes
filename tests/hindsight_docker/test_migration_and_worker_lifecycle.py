@@ -1,4 +1,10 @@
-"""Hindsight 0.10.x readiness: stale-worker decommission, explicit wall-clock timeouts, the single-sourced DB URL, and the playbook wiring that imports both. The pre-migration backup/migration pending-gate behavior lives in test_run_db_migration_pending.py (split out to stay under .token-limits.yaml's per-file budget)."""
+"""Hindsight readiness checks for migration and worker lifecycle.
+
+This covers stale-worker decommission, explicit wall-clock timeouts, the
+single-sourced database URL, and the playbook wiring that imports both. The
+pre-migration backup and pending-gate behavior lives in
+test_run_db_migration_pending.py to stay under the per-file token limit.
+"""
 
 from __future__ import annotations
 

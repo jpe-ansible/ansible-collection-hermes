@@ -1,4 +1,8 @@
-"""The remote connector toolset sits on the global deny floor alone: every named allowlist, profile row and cron row stays clear of it, and the rendered profiles inherit the floor."""
+"""The remote connector toolset sits on the global deny floor alone.
+
+Every named allowlist, profile row, and cron row stays clear of it, and
+rendered profiles inherit the floor.
+"""
 
 from __future__ import annotations
 

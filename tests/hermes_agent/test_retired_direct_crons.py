@@ -23,7 +23,6 @@ TASKS_PATH = REPO_ROOT / "roles" / "hermes_agent"
 
 
 def load_defaults():
-    import yaml
     return role_defaults(DEFAULTS_PATH)
 
 

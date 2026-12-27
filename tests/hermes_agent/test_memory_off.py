@@ -77,7 +77,7 @@ def _identity_config_memory(
     nudge = env.from_string(defaults["hermes_agent_memory_nudge_interval"]).render(
         hermes_agent_memory_provider=provider
     )
-    _, parsed = _render(
+    parsed = _render(
         "config.yaml.j2", {},
         hermes_agent_id=identity,
         hermes_agent_isolated=isolated,
@@ -93,7 +93,7 @@ def _identity_config_memory(
         hermes_agent_kanban_orchestrator_profile=defaults["hermes_agent_kanban_orchestrator_profile"],
         hermes_agent_plugins_enabled=[],
         hermes_agent_kanban_goal_judge_model="fixture-judge",
-    )
+    )[1]
     return parsed["memory"]
 
 
@@ -221,6 +221,7 @@ def test_the_retire_loops_never_reuse_the_callers_loop_variable() -> None:
     assert len(looped) == 2
     assert all(t["loop_control"]["loop_var"] == "hermes_agent_retire_memory_file" for t in looped)
     assert not re.search(r"\bitem\b", source)
+
 
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):

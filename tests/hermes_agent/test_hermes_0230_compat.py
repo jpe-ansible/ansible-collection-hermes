@@ -20,20 +20,20 @@ def test_gateway_and_profiles_render_hermes_023_browser_config() -> None:
 
 
 def test_named_profile_does_not_enable_private_url_fetch_bypass() -> None:
-    _, config = _render("config-profile.yaml.j2", {})
+    config = _render("config-profile.yaml.j2", {})[1]
     assert config["security"]["allow_private_urls"] is False
     assert "allow_private_urls" not in config["browser"]
 
 
 def test_gateway_keeps_private_browser_routing_without_private_fetch_bypass() -> None:
-    _, config = _render("config.yaml.j2", {})
+    config = _render("config.yaml.j2", {})[1]
     assert config["security"]["allow_private_urls"] is False
     assert config["browser"]["auto_local_for_private_urls"] is True
     assert "allow_private_urls" not in config["browser"]
 
 
 def test_pepper_keeps_browser_access_denied_after_the_browser_tool_change() -> None:
-    _, config = _render(
+    config = _render(
         "config.yaml.j2", {}, hermes_agent_id="pepper", hermes_agent_isolated=True
-    )
+    )[1]
     assert "browser" in config["agent"]["disabled_toolsets"]

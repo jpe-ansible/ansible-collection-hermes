@@ -10,7 +10,7 @@ from test_context_limits import ROLE_ROOT, _render
 
 def test_gateway_config_exports_gateway_health_metrics_only() -> None:
     defaults = role_defaults(ROLE_ROOT)
-    _, config = _render("config.yaml.j2", {})
+    config = _render("config.yaml.j2", {})[1]
     monitoring = config["monitoring"]
 
     # Hermes rewrites the /v1/traces suffix to /v1/metrics for the metrics exporter.
@@ -29,7 +29,7 @@ def test_gateway_config_exports_gateway_health_metrics_only() -> None:
 
 def test_gateway_metrics_carry_the_guest_name_as_agent_identity() -> None:
     # Hermes hashes service.instance.id; service.namespace keeps the guest name readable.
-    _, config = _render("config.yaml.j2", {}, inventory_hostname="hermes-example")
+    config = _render("config.yaml.j2", {}, inventory_hostname="hermes-example")[1]
     assert config["monitoring"]["gateway_health_export"]["resource_attributes"] == {
         "service.namespace": "hermes-example",
     }
@@ -70,5 +70,5 @@ def test_slack_extra_is_installed_by_name_and_pinned() -> None:
 
 def test_profile_and_public_gateway_configs_do_not_export_it() -> None:
     for template in ("config-profile.yaml.j2", "config-public-gateway.yaml.j2"):
-        _, config = _render(template, {})
+        config = _render(template, {})[1]
         assert "monitoring" not in config, template

@@ -18,7 +18,7 @@ from conftest import (
     _StubAgent,
     role_tasks,
 )
-from _cron_pool_ceiling_shared import wall_timeout_seconds
+from _cron_pool_ceiling_shared import min_job_interval_seconds, wall_timeout_seconds
 
 
 def _real_loop(verdicts):
@@ -154,14 +154,19 @@ def test_budget_wrapup_returns_a_structured_partial_result(
             return result
 
     namespace = _goal_runner_namespace()
-    namespace["_hermes_cron_wall_timeout_limit"] = lambda _job_name: wall_timeout_seconds()
+    router_timeout_seconds = min_job_interval_seconds()
+    namespace["_hermes_cron_wall_timeout_limit"] = lambda _job_name: wall_timeout_seconds(
+        router_timeout_seconds=router_timeout_seconds
+    )
     run = namespace["_hermes_cron_goal_run"]
     agent = _BudgetAgent()
     result = run(agent, "sweep splunk", "splunk-triage", "task-id")
 
     assert calls["judge"] == 1
     assert agent.turns == 2
-    assert agent.seen_budgets[0] <= wall_timeout_seconds()
+    assert agent.seen_budgets[0] <= wall_timeout_seconds(
+        router_timeout_seconds=router_timeout_seconds
+    )
     assert agent.seen_budgets[1] <= agent.seen_budgets[0]
     assert agent.run_budget_seconds is None
     partial_result = {

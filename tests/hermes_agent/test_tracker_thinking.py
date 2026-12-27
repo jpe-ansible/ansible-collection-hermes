@@ -25,7 +25,8 @@ def _profiles_by_name() -> dict[str, dict]:
 
 
 def _render_profile_with_cron_providers(profile: dict) -> tuple[str, dict]:
-    _, jobs, telemetry, _ = _projection()
+    projection = _projection()
+    jobs, telemetry = projection[1:3]
     rendered = _render_profile(
         profile,
         hermes_agent_direct_cron_jobs=jobs,
@@ -51,21 +52,21 @@ def test_batch_tracker_profiles_declare_thinking_false_once() -> None:
 
 def test_config_templates_render_supported_reasoning_effort() -> None:
     limits = _sample_limits()
-    _, gateway_config = _render("config.yaml.j2", limits)
+    gateway_config = _render("config.yaml.j2", limits)[1]
     assert gateway_config["agent"]["reasoning_effort"] == "high"
 
     profiles = _profiles_by_name()
     thinking_profile = dict(profiles["splunk-admin"], thinking=True)
-    _, thinking_config = _render(
+    thinking_config = _render(
         "config-profile.yaml.j2", limits, hermes_agent_profile=thinking_profile
-    )
+    )[1]
     assert thinking_config["agent"]["reasoning_effort"] == "high"
 
-    _, no_thinking_config = _render(
+    no_thinking_config = _render(
         "config-profile.yaml.j2",
         limits,
         hermes_agent_profile=profiles["vikunja-nightly"],
-    )
+    )[1]
     assert no_thinking_config["agent"]["reasoning_effort"] == "none"
 
 

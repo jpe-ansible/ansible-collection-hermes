@@ -76,7 +76,7 @@ def test_assert_fails_on_any_problem_and_runs_before_anything_deploys() -> None:
 
 
 def test_config_wires_the_guarded_settings_into_the_oidc_provider() -> None:
-    _, config = _render("config.yaml.j2", _sample_limits())
+    config = _render("config.yaml.j2", _sample_limits())[1]
     dashboard = config["dashboard"]
     assert dashboard["oauth"]["provider"] == "self-hosted"
     # Same variables the assert guards; the sample context pins their values.

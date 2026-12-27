@@ -17,7 +17,7 @@ def test_auxiliary_tasks_are_pinned_to_the_router_in_both_configs() -> None:
     expected_keys = set(fixture["auxiliary_task_keys"])
 
     for template in TEMPLATES:
-        _, config = _render(template, _sample_limits())
+        config = _render(template, _sample_limits())[1]
         auxiliary = config["auxiliary"]
         assert set(auxiliary) - {"transient_retries"} == expected_keys, template
         # 0.23.0 retired skills_hub ("no aux LLM any more, leftover blocks are

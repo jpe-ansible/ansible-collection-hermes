@@ -21,7 +21,10 @@ def _gateway_key_field(identity: str) -> str:
     )
 
 
-def _owned_slugs(identity: str, roster: dict[str, str] = ROSTER) -> list[str]:
+def _owned_slugs(
+    identity: str, roster: dict[str, str] | None = None
+) -> list[str]:
+    roster = ROSTER if roster is None else roster
     defaults = yaml.safe_load((ROLE_ROOT / "defaults" / "main" / "165-owned-mcp.yml").read_text())
     env = Environment()
     env.filters["dict2items"] = lambda values: [
@@ -52,7 +55,10 @@ def _render_setting(raw: str, **context: object) -> str:
     env.globals["lookup"] = lambda plugin, name: (
         "example.com" if name == "PROXMOX_SUBDOMAIN" else SPLUNK_FALLBACK
     )
-    env.globals["undef"] = lambda message: (_ for _ in ()).throw(ValueError(message))
+    def undefined(message: str) -> None:
+        raise ValueError(message)
+
+    env.globals["undef"] = undefined
     return env.from_string(raw).render(**context)
 
 
@@ -64,7 +70,10 @@ def _splunk_url(identity: str, owner_map: dict[str, str]) -> str:
     )
 
 
-def _config_context(identity: str, owner_map: dict[str, str] = ROSTER) -> dict:
+def _config_context(
+    identity: str, owner_map: dict[str, str] | None = None
+) -> dict:
+    owner_map = ROSTER if owner_map is None else owner_map
     context = dict(_defaults())
     context.update(_RENDER_CONTEXT)
     context["hermes_agent_notion_mcp_enabled"] = False

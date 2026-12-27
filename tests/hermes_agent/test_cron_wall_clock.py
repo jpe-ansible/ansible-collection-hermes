@@ -20,7 +20,7 @@ from conftest import (
     _task,
     role_defaults,
 )
-from _cron_pool_ceiling_shared import wall_timeout_seconds
+from _cron_pool_ceiling_shared import min_job_interval_seconds, wall_timeout_seconds
 from _role_files import role_tasks, template_text
 
 
@@ -43,7 +43,9 @@ def _helper_namespace() -> dict:
     ]
     render_context = {
         **defaults,
-        "hermes_agent_cron_wall_timeout_seconds": wall_timeout_seconds(),
+        "hermes_agent_cron_wall_timeout_seconds": wall_timeout_seconds(
+            router_timeout_seconds=min_job_interval_seconds()
+        ),
     }
     block = environment.from_string(block).render(**render_context)
     namespace = {"logger": logging.getLogger(__name__), "os": os, "time": time}
@@ -231,7 +233,9 @@ def test_wall_clock_boundary_does_not_reset_on_activity() -> None:
 
 
 def test_wall_clock_limit_parses_one_process_environment(monkeypatch) -> None:
-    managed = float(wall_timeout_seconds())
+    managed = float(
+        wall_timeout_seconds(router_timeout_seconds=min_job_interval_seconds())
+    )
     limit = _helper_namespace()["_hermes_cron_wall_timeout_limit"]
     monkeypatch.delenv("HERMES_CRON_WALL_TIMEOUT", raising=False)
     assert limit("unconfigured-job") == managed
@@ -285,7 +289,7 @@ def test_native_inactivity_and_aggregate_deadlines_are_distinct() -> None:
     # that it stays a genuinely independent knob: its own template text
     # never references the inactivity timeout, so neither can silently
     # collapse into the other.
-    assert wall_timeout_seconds() > 0
+    assert wall_timeout_seconds(router_timeout_seconds=min_job_interval_seconds()) > 0
     assert (
         "hermes_agent_cron_inactivity_timeout_seconds"
         not in defaults["hermes_agent_cron_wall_timeout_seconds"]

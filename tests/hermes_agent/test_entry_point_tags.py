@@ -67,7 +67,7 @@ def test_main_task_files_have_static_tags_and_one_owner_tag_each() -> None:
         owner_tags.setdefault(target, set()).update(component)
     # One entry point per file — a file is reached through a single call site
     # in main.yml, whatever list of components consumes it.
-    call_sites = [target for _, target in direct_calls]
+    call_sites = [call_site[1] for call_site in direct_calls]
     assert len(call_sites) == len(set(call_sites))
 
     # prompt_catalog feeds the cron fleet, the content scripts, and the
@@ -93,7 +93,7 @@ def test_main_task_files_have_static_tags_and_one_owner_tag_each() -> None:
             assert set(_as_tag_list(task)) == {PROBE_TAG}
 
     reachable: set[str] = set()
-    pending = [target for _, target in direct_calls]
+    pending = [call_site[1] for call_site in direct_calls]
     while pending:
         filename = pending.pop()
         if filename in reachable:

@@ -32,13 +32,14 @@ def _provider_expression() -> tuple[str, str]:
 
 
 def test_every_model_backed_direct_cron_gets_a_metadata_only_provider():
-    defaults, jobs, telemetry, _ = _projection()
-    _, config = _render(
+    projection = _projection()
+    jobs, telemetry = projection[1:3]
+    config = _render(
         "config.yaml.j2",
         _sample_limits(),
         hermes_agent_direct_cron_jobs=jobs,
         hermes_agent_direct_cron_telemetry=telemetry,
-    )
+    )[1]
 
     providers = {entry["name"]: entry for entry in config["custom_providers"]}
     assert providers["hermes-shared"] == {

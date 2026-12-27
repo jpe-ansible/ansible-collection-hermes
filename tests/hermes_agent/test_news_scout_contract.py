@@ -59,14 +59,14 @@ def test_isolated_research_guest_keeps_web_and_search_when_egress_allows_ddgs() 
     )
     assert backend == "ddgs"
 
-    _, config = _render(
+    config = _render(
         "config.yaml.j2",
         _sample_limits(),
         hermes_agent_is_isolated=True,
         hermes_agent_pepper_research_enabled=True,
         hermes_agent_web_backend=backend,
         hermes_agent_web_extract_backend="",
-    )
+    )[1]
     assert not ({"web", "search"} & set(config["agent"]["disabled_toolsets"]))
 
 
@@ -79,13 +79,13 @@ def test_shared_guest_without_firecrawl_has_no_backend_and_disables_web_and_sear
     )
     assert backend == ""
 
-    _, config = _render(
+    config = _render(
         "config.yaml.j2",
         _sample_limits(),
         hermes_agent_is_isolated=False,
         hermes_agent_web_backend=backend,
         hermes_agent_web_extract_backend="",
-    )
+    )[1]
     assert {"web", "search"} <= set(config["agent"]["disabled_toolsets"])
 
 
@@ -109,24 +109,24 @@ def test_firecrawl_remains_the_preferred_web_backend() -> None:
 
 
 def test_search_toolsets_are_disabled_without_a_backend() -> None:
-    _, gateway = _render(
+    gateway = _render(
         "config.yaml.j2", _sample_limits(),
         hermes_agent_web_backend="", hermes_agent_web_extract_backend="",
-    )
-    _, profile = _render(
+    )[1]
+    profile = _render(
         "config-profile.yaml.j2", _sample_limits(),
         hermes_agent_web_backend="", hermes_agent_web_extract_backend="",
-    )
+    )[1]
     for config in (gateway, profile):
         assert {"web", "search"} <= set(config["agent"]["disabled_toolsets"])
 
 
 def test_search_toolsets_remain_enabled_when_firecrawl_is_configured() -> None:
-    _, config = _render(
+    config = _render(
         "config.yaml.j2", _sample_limits(),
         hermes_agent_web_backend="firecrawl",
         hermes_agent_web_extract_backend="firecrawl",
-    )
+    )[1]
     assert not ({"web", "search"} & set(config["agent"]["disabled_toolsets"]))
 
 

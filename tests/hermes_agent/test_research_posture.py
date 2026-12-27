@@ -11,13 +11,19 @@ def test_proxy_hostnames_follow_the_posture():
     project, research_hosts = yaml.safe_load((ROLE / 'tasks/egress_domains.yml').read_text())[1:3]
     env = NativeEnvironment()
     env.filters['bool'] = bool
-    names = lambda research: env.from_string(project['loop']).render(_hermes_agent_egress_research=research)
+    def names(research):
+        return env.from_string(project['loop']).render(_hermes_agent_egress_research=research)
+
     assert names(False) == ['hermes_agent_isolated_router_host', 'hermes_agent_isolated_youtrack_host',
                             'hermes_agent_isolated_openbao_host']
     assert names(True) == ['hermes_agent_isolated_router_host', 'hermes_agent_isolated_openbao_host']
-    extra = lambda research, inventory: env.from_string(research_hosts['loop']).render(
-        _hermes_agent_egress_research=research, hermes_agent_egress_inventory=inventory,
-        hermes_agent_research_egress_hosts=['fallback.example.test'])
+    def extra(research, inventory):
+        return env.from_string(research_hosts['loop']).render(
+            _hermes_agent_egress_research=research,
+            hermes_agent_egress_inventory=inventory,
+            hermes_agent_research_egress_hosts=['fallback.example.test'],
+        )
+
     assert extra(False, {'hermes_agent_research_egress_hosts': ['search.example.test']}) == []
     assert extra(True, {'hermes_agent_research_egress_hosts': ['search.example.test']}) == [
         'search.example.test']

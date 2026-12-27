@@ -92,7 +92,7 @@ def _run_purge(
 
 def test_purge_removes_providers_and_credential_pool(tmp_path: Path) -> None:
     state = {"providers": {"nous": {"token": "x"}}, "credential_pool": {"nous": {"token": "y"}}}
-    proc, _ = _run_purge(tmp_path, state, "true")
+    proc = _run_purge(tmp_path, state, "true")[0]
     result = json.loads(proc.stdout.splitlines()[-1])
 
     assert "Logged out of " in proc.stdout
@@ -110,7 +110,7 @@ def test_check_mode_leaves_state_unchanged_and_reports_held(tmp_path: Path) -> N
 
 def test_purge_reports_guest_removed(tmp_path: Path) -> None:
     state = {"providers": {"nous": {"guest": True}}}
-    proc, _ = _run_purge(tmp_path, state, "true")
+    proc = _run_purge(tmp_path, state, "true")[0]
     result = json.loads(proc.stdout.splitlines()[-1])
 
     assert result["guest_removed"] is True

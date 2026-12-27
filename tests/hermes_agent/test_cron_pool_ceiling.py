@@ -67,7 +67,9 @@ def test_job_with_own_wall_clock_does_not_set_store_wide_cadence() -> None:
     }
 
     assert min_job_interval_seconds(with_override) == 3600
-    assert wall_timeout_seconds(with_override) == 1800
+    assert wall_timeout_seconds(
+        with_override, router_timeout_seconds=min_job_interval_seconds(with_override)
+    ) == 1800
 
     without_override = {
         **defaults,
@@ -87,6 +89,21 @@ def test_tighter_limit_caps_the_cron_deadline(interval, factor, timeout, expecte
     assert render_wall_timeout_seconds(interval, factor, timeout) == expected
 
 
+def test_router_timeout_input_changes_the_real_ceiling() -> None:
+    defaults = resolved_defaults()
+    schedule_ceiling = int(
+        min_job_interval_seconds(defaults)
+        * defaults["hermes_agent_cron_pool_safety_factor"]
+    )
+
+    assert wall_timeout_seconds(
+        defaults, router_timeout_seconds=schedule_ceiling
+    ) == schedule_ceiling - 1
+    assert wall_timeout_seconds(
+        defaults, router_timeout_seconds=schedule_ceiling + 2
+    ) == schedule_ceiling
+
+
 def test_a_looser_safety_factor_widens_the_ceiling_but_stays_under_cadence() -> None:
     """Mutation check on the formula's shape: raising the safety factor (a
     role var, not a constant baked into the formula) should move the ceiling
@@ -95,8 +112,13 @@ def test_a_looser_safety_factor_widens_the_ceiling_but_stays_under_cadence() -> 
     """
     defaults = resolved_defaults()
     loose = {**defaults, "hermes_agent_cron_pool_safety_factor": 0.9}
-    baseline_ceiling = wall_timeout_seconds(defaults)
-    loose_ceiling = wall_timeout_seconds(loose)
+    router_timeout_seconds = min_job_interval_seconds(defaults)
+    baseline_ceiling = wall_timeout_seconds(
+        defaults, router_timeout_seconds=router_timeout_seconds
+    )
+    loose_ceiling = wall_timeout_seconds(
+        loose, router_timeout_seconds=router_timeout_seconds
+    )
     min_interval = min_job_interval_seconds(defaults)
 
     assert loose_ceiling > baseline_ceiling

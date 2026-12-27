@@ -97,9 +97,10 @@ def _render_message(context):
 
 def _assert_message_types(message):
     assert set(message) == EXPECTED_FIELDS
-    assert all(type(message[name]) is bool for name in BOOLEAN_FIELDS)
-    assert all(type(message[name]) is str for name in TYPE_FIELDS)
-    assert type(message["bao_map_len"]) is int
+    assert all(isinstance(message[name], bool) for name in BOOLEAN_FIELDS)
+    assert all(isinstance(message[name], str) for name in TYPE_FIELDS)
+    assert isinstance(message["bao_map_len"], int)
+    assert not isinstance(message["bao_map_len"], bool)
 
 
 def _assert_source_values_are_absent(message, source_values):
@@ -168,7 +169,7 @@ def test_env_and_grammar_sources_match_raw_values_and_nonempty_master_key():
         llm_router_master_key=env_key,
     )
 
-    _, message = _render_message(context)
+    message = _render_message(context)[1]
 
     _assert_message_types(message)
     assert message["env_set"] is True
@@ -191,7 +192,7 @@ def test_env_and_grammar_sources_match_raw_values_and_nonempty_master_key():
 def test_empty_isolated_router_source_map_renders_empty_key_without_leaking_values():
     context = _context(llm_router_master_key="")
 
-    _, message = _render_message(context)
+    message = _render_message(context)[1]
 
     _assert_message_types(message)
     assert message["env_set"] is False

@@ -69,7 +69,9 @@ def test_schema_probe_positively_detects_a_first_deploy() -> None:
 
     jinja_env = jinja2.Environment()
     template = jinja_env.from_string(expr)
-    render = lambda stdout: template.render(hindsight_docker_schema_probe={"stdout": stdout})  # noqa: E731
+    def render(stdout):
+        return template.render(hindsight_docker_schema_probe={"stdout": stdout})
+
     assert render("t") == "True"  # tracker present -> existing schema
     assert render("f") == "False"  # tracker absent -> first deploy
 
@@ -180,9 +182,9 @@ def test_migration_changed_when_reflects_whether_alembic_actually_upgraded() -> 
 
     jinja_env = jinja2.Environment()
     template = jinja_env.from_string("{{ " + migrate["changed_when"] + " }}")
-    render = lambda stderr: template.render(  # noqa: E731
-        hindsight_docker_migration_result={"stderr": stderr}
-    )
+    def render(stderr):
+        return template.render(hindsight_docker_migration_result={"stderr": stderr})
+
     assert render("Running upgrade a1b2 -> c3d4, add a column.\n") == "True"
     assert render("Database migrations completed successfully for 1 schema(s)") == "False"
 

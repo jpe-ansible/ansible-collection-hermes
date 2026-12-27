@@ -19,15 +19,20 @@ TOOLS = ['read_text_file', 'read_multiple_files', 'list_directory',
 @pytest.mark.parametrize(('identity', 'isolated'), [
     ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False), ('jarvis', False),
 ])
-@pytest.mark.parametrize('url,enabled', [('', False), ('fixture-url', False),
-                                        ('', True), ('fixture-url', True)])
+@pytest.mark.parametrize('url,enabled', [
+    ('', False), ('fixture-url', False), ('', True), ('fixture-url', True),
+])
 def test_vault_rendering(identity, isolated, url, enabled):
     path = '/var/lib/pepper-evidence/vault'
-    _, config = _render('config.yaml.j2', {}, hermes_agent_id=identity,
-                        hermes_agent_isolated=isolated,
-                        hermes_agent_pepper_vault_repo_url=url,
-                        hermes_agent_pepper_vault_enabled=enabled,
-                        hermes_agent_pepper_vault_path=path)
+    config = _render(
+        'config.yaml.j2',
+        {},
+        hermes_agent_id=identity,
+        hermes_agent_isolated=isolated,
+        hermes_agent_pepper_vault_repo_url=url,
+        hermes_agent_pepper_vault_enabled=enabled,
+        hermes_agent_pepper_vault_path=path,
+    )[1]
     servers = config.get('mcp_servers', {})
     if not isolated or not url or not enabled:
         assert 'vault' not in servers
@@ -49,10 +54,15 @@ def test_vault_rendering(identity, isolated, url, enabled):
 
 @pytest.mark.parametrize('identity,isolated', [('hermes', True), ('pepper', False)])
 def test_the_isolated_flag_overrides_the_identity_name(identity, isolated):
-    _, config = _render('config.yaml.j2', {}, hermes_agent_id=identity, hermes_agent_isolated=isolated,
-                        hermes_agent_pepper_vault_repo_url='fixture-url',
-                        hermes_agent_pepper_vault_enabled=True,
-                        hermes_agent_pepper_vault_path='/var/lib/pepper-evidence/vault')
+    config = _render(
+        'config.yaml.j2',
+        {},
+        hermes_agent_id=identity,
+        hermes_agent_isolated=isolated,
+        hermes_agent_pepper_vault_repo_url='fixture-url',
+        hermes_agent_pepper_vault_enabled=True,
+        hermes_agent_pepper_vault_path='/var/lib/pepper-evidence/vault',
+    )[1]
     assert ('vault' in config.get('mcp_servers', {})) is isolated
 
 
@@ -107,12 +117,13 @@ def test_mcp_gate_requires_pepper_repo_url_and_vault_feature_flag():
         ('hermes', False, 'fixture-url', True, False),
     ]
     for identity, isolated, url, enabled, should_render in cases:
-        _, config = _render(
+        config = _render(
             'config.yaml.j2', {}, hermes_agent_id=identity,
             hermes_agent_isolated=isolated,
             hermes_agent_pepper_vault_repo_url=url,
             hermes_agent_pepper_vault_enabled=enabled,
-            hermes_agent_pepper_vault_path=path)
+            hermes_agent_pepper_vault_path=path,
+        )[1]
         assert ('vault' in config.get('mcp_servers', {})) is should_render
 
 

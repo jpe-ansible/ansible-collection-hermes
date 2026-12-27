@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import yaml
 
-from _cron_pool_ceiling_shared import run_budget_seconds
+from _cron_pool_ceiling_shared import min_job_interval_seconds, run_budget_seconds
 from test_profile_contract import _RENDER_CONTEXT, ROLE_ROOT, _defaults, _jinja_env, _regular_profiles
 
 
@@ -24,7 +24,9 @@ def test_profile_config_template_renders_scoped_mcp_only() -> None:
         assert parsed["model"]["provider"] == defaults["hermes_agent_model_shared_provider"]
         assert parsed["plugins"]["enabled"] == ["dryvist-guardrails", "hindsight", "langfuse"]
         assert parsed["kanban"] == {"dispatch_in_gateway": False}
-        assert parsed["agent"]["run_budget_seconds"] == run_budget_seconds()
+        assert parsed["agent"]["run_budget_seconds"] == run_budget_seconds(
+            router_timeout_seconds=min_job_interval_seconds()
+        )
         assert "dashboard" not in parsed
         assert "platforms" not in parsed
         assert ("platform_toolsets" in parsed) == ("toolsets" in profile)

@@ -10,7 +10,11 @@ from ansible.plugins.filter.core import combine
 from jinja2 import Environment, FileSystemLoader
 
 from _role_files import role_default_subset, role_defaults, role_tasks, template_text
-from _cron_pool_ceiling_shared import run_budget_seconds, wall_timeout_seconds
+from _cron_pool_ceiling_shared import (
+    min_job_interval_seconds,
+    run_budget_seconds,
+    wall_timeout_seconds,
+)
 from _collection_files import role_dir
 ROLE_ROOT = role_dir("hermes_agent")
 
@@ -32,8 +36,12 @@ _RENDER_CONTEXT: dict[str, Any] = {
     "hermes_agent_memory_provider": "hindsight",
     "hermes_agent_log_level": "DEBUG",
     "hermes_agent_max_turns": 90,
-    "hermes_agent_cron_wall_timeout_seconds": wall_timeout_seconds(),
-    "hermes_agent_run_budget_seconds": run_budget_seconds(),
+    "hermes_agent_cron_wall_timeout_seconds": wall_timeout_seconds(
+        router_timeout_seconds=min_job_interval_seconds()
+    ),
+    "hermes_agent_run_budget_seconds": run_budget_seconds(
+        router_timeout_seconds=min_job_interval_seconds()
+    ),
     "hermes_agent_context_compression_enabled": True,
     "hermes_agent_context_compression_threshold": 0.75,
     "hermes_agent_compression_model": "hermes-default",
@@ -115,6 +123,7 @@ def _managed_learning_render_context(memory_provider: str) -> dict[str, Any]:
         ),
         "hermes_agent_curator_enabled": defaults["hermes_agent_curator_enabled"],
     }
+
 
 _RENDER_CONTEXT.update(
     _managed_learning_render_context(str(_RENDER_CONTEXT["hermes_agent_memory_provider"]))

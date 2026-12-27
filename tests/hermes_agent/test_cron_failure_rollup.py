@@ -37,6 +37,7 @@ def load_module():
     path.write_text(rendered)
     return types.SimpleNamespace(**runpy.run_path(str(path), run_name="rollup"))
 
+
 MOD = load_module()
 NOW = 1_785_000_000.0
 
@@ -144,7 +145,7 @@ def test_only_paused_jobs_do_not_report_a_failure():
     paused = MOD.paused_jobs(store_jobs)
     assert failing == []
     assert MOD.decide(failing, {}, NOW, paused=paused) == (None, {})
-    _, state = MOD.decide([row("default", "paused", 1, "upstream-5xx")], {}, NOW)
+    state = MOD.decide([row("default", "paused", 1, "upstream-5xx")], {}, NOW)[1]
     text, state = MOD.decide(failing, state, NOW + 3600, paused=paused)
     assert text.startswith(":white_check_mark:")
     assert ":rotating_light:" not in text
@@ -167,7 +168,7 @@ def test_a_job_past_its_cadence_is_stale_not_currently_failing():
         "• stale, last run past cadence (2): hourly (last 5h ago), overdue (last 2d ago)",
     ]
     # A job going stale is news even though no name or cause changed.
-    _, state = MOD.decide([row("default", "a", 1, "auth")], {}, NOW)
+    state = MOD.decide([row("default", "a", 1, "auth")], {}, NOW)[1]
     assert MOD.decide([row("default", "a", 1, "auth", age=50 * 3600, stale=True)], state, NOW + 60)[0]
 
 
@@ -195,7 +196,7 @@ def test_an_unchanged_set_reposts_only_after_the_heartbeat():
 
 def test_a_zero_heartbeat_never_reposts_an_unchanged_set():
     failing = [row("default", "a", 1, "auth")]
-    _, state = MOD.decide(failing, {}, NOW)
+    state = MOD.decide(failing, {}, NOW)[1]
     module_globals = MOD.decide.__globals__
     saved = module_globals["HEARTBEAT_HOURS"]
     module_globals["HEARTBEAT_HOURS"] = 0
@@ -206,7 +207,7 @@ def test_a_zero_heartbeat_never_reposts_an_unchanged_set():
 
 
 def test_the_all_clear_posts_once_when_the_set_empties():
-    _, state = MOD.decide([row("default", "a", 1, "auth")], {}, NOW)
+    state = MOD.decide([row("default", "a", 1, "auth")], {}, NOW)[1]
     text, state = MOD.decide([], state, NOW + 3600)
     assert text.startswith(":white_check_mark:")
     assert MOD.decide([], state, NOW + 7200) == (None, state)

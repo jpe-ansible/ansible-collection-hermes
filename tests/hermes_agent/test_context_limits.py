@@ -36,6 +36,7 @@ def _construct_unique_mapping(loader: UniqueKeyLoader, node: yaml.MappingNode, d
         mapping[key] = loader.construct_object(value_node, deep=deep)
     return mapping
 
+
 UniqueKeyLoader.add_constructor(
     yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
     _construct_unique_mapping,
@@ -153,7 +154,7 @@ def test_bundle_limits_render_once_at_upstream_paths_in_all_configs() -> None:
 def test_every_profile_renders_the_shared_context_file_limit() -> None:
     limits = _sample_limits()
     for profile in role_defaults(ROLE_ROOT)["hermes_agent_profiles"]:
-        _, config = _render("config-profile.yaml.j2", limits, hermes_agent_profile=profile)
+        config = _render("config-profile.yaml.j2", limits, hermes_agent_profile=profile)[1]
         assert config["context_file_max_chars"] == 12000, profile["name"]
 
 

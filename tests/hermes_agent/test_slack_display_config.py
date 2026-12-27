@@ -63,14 +63,14 @@ def test_managed_cron_surface_reaches_every_rendered_hermes_profile():
     assert surface == "in_channel"
     assert overlay["platform_hints"]["slack"]["append"] == "{{ hermes_agent_slack_output_rules }}"
 
-    _, default_config = _render("config.yaml.j2", {})
+    default_config = _render("config.yaml.j2", {})[1]
     effective_default = combine(default_config, overlay, recursive=True)
     configs = [("default", effective_default)]
     for profile in defaults["hermes_agent_profiles"]:
         name = profile["name"]
-        _, profile_config = _render(
+        profile_config = _render(
             "config-profile.yaml.j2", {}, hermes_agent_profile=profile
-        )
+        )[1]
         configs.append((name, combine(profile_config, overlay, recursive=True)))
 
     for name, effective in configs:
@@ -127,6 +127,6 @@ def test_managed_config_directory_and_copy_task_deploy_the_native_config_file():
 
 def test_per_profile_templates_leave_slack_and_cron_policy_to_managed_scope():
     for template in ("config.yaml.j2", "config-profile.yaml.j2"):
-        _, config = _render(template, {})
+        config = _render(template, {})[1]
         assert "slack" not in config["display"].get("platforms", {})
         assert "wrap_response" not in config.get("cron", {})

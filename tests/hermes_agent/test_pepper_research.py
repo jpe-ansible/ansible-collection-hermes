@@ -15,7 +15,7 @@ RESEARCH_LIFTED = {'web', 'search', 'file', 'memory', 'skills'}
 
 def _config(identity, research, *, isolated=False):
     defaults = role_defaults(ROLE)
-    _, config = _render(
+    config = _render(
         'config.yaml.j2', {}, hermes_agent_id=identity, hermes_agent_isolated=isolated,
         hermes_agent_pepper_research_enabled=research,
         hermes_agent_memory_provider='' if identity == 'pepper' else 'hindsight',
@@ -28,7 +28,7 @@ def _config(identity, research, *, isolated=False):
         hermes_agent_kanban_orchestrator_profile=defaults['hermes_agent_kanban_orchestrator_profile'],
         hermes_agent_plugins_enabled=[],
         hermes_agent_kanban_goal_judge_model='fixture-judge',
-    )
+    )[1]
     return defaults, config
 
 
@@ -93,7 +93,9 @@ def test_the_play_refuses_research_with_any_client_wiring():
     clean = dict(hermes_agent_pepper_vault_enabled=False, hermes_agent_youtrack_mcp_enabled=False,
                  hermes_agent_youtrack_mcp_url='', hermes_agent_youtrack_mcp_token='',
                  hermes_agent_pepper_intake_enabled=False, hermes_agent_pepper_digest_deliver='')
-    holds = lambda context: all(env.from_string('{{ ' + c + ' }}').render(context) for c in conditions)
+    def holds(context):
+        return all(env.from_string('{{ ' + condition + ' }}').render(context) for condition in conditions)
+
     assert holds(clean)
     for name, value in [('hermes_agent_pepper_vault_enabled', True), ('hermes_agent_youtrack_mcp_enabled', True),
                         ('hermes_agent_youtrack_mcp_token', 'fixture-token'),
