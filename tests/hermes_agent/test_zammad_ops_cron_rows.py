@@ -1,4 +1,4 @@
-"""zammad-ops scheduled runs: three rows on the zammad-ops profile home.
+"""Scheduled reports and maintenance on the zammad-ops profile home.
 
 The rows sit in 45-tracker-agent-cron-jobs.yml beside the Vikunja rows. They
 share the tracker anchor, but gate on the profile's own feature key so they
@@ -20,6 +20,8 @@ GATE = "llm_router_hermes_zammad_ops_key_enabled"
 SCHEDULES = {
     "zammad-ops-hourly-dedupe": "58 * * * *",
     "zammad-ops-morning-open-summary": "43 8 * * *",
+    "zammad-ops-midday-stale-nudge": "43 12 * * *",
+    "zammad-ops-evening-review": "29 18 * * *",
     "zammad-ops-nightly-cleanup": "53 2 * * *",
 }
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
@@ -41,7 +43,7 @@ def _render(value: object, **overrides) -> str:
     return _JINJA_ENV.from_string(str(value)).render(**context).strip()
 
 
-def test_three_rows_with_the_briefed_schedules() -> None:
+def test_report_and_maintenance_schedules() -> None:
     rows = _rows()
     assert set(rows) == set(SCHEDULES)
     for name, schedule in SCHEDULES.items():
@@ -71,6 +73,8 @@ def test_rows_render_only_with_the_profile_gate_and_a_profile_channel() -> None:
     enabled = {name: row["enabled"] for name, row in _rows().items()}
     assert enabled == {
         "zammad-ops-morning-open-summary": "{{ hermes_agent_zammad_ops_cron_enabled }}",
+        "zammad-ops-midday-stale-nudge": "{{ hermes_agent_zammad_ops_cron_enabled }}",
+        "zammad-ops-evening-review": "{{ hermes_agent_zammad_ops_cron_enabled }}",
         "zammad-ops-hourly-dedupe": False,
         "zammad-ops-nightly-cleanup": False,
     }
