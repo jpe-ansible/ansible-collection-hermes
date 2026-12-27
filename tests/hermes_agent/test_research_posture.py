@@ -11,12 +11,14 @@ def test_proxy_hostnames_follow_the_posture():
     project, research_hosts = yaml.safe_load((ROLE / 'tasks/egress_domains.yml').read_text())[1:3]
     env = NativeEnvironment()
     env.filters['bool'] = bool
+
     def names(research):
         return env.from_string(project['loop']).render(_hermes_agent_egress_research=research)
 
     assert names(False) == ['hermes_agent_isolated_router_host', 'hermes_agent_isolated_youtrack_host',
                             'hermes_agent_isolated_openbao_host']
     assert names(True) == ['hermes_agent_isolated_router_host', 'hermes_agent_isolated_openbao_host']
+
     def extra(research, inventory):
         return env.from_string(research_hosts['loop']).render(
             _hermes_agent_egress_research=research,

@@ -69,6 +69,7 @@ def test_schema_probe_positively_detects_a_first_deploy() -> None:
 
     jinja_env = jinja2.Environment()
     template = jinja_env.from_string(expr)
+
     def render(stdout):
         return template.render(hindsight_docker_schema_probe={"stdout": stdout})
 
@@ -182,6 +183,7 @@ def test_migration_changed_when_reflects_whether_alembic_actually_upgraded() -> 
 
     jinja_env = jinja2.Environment()
     template = jinja_env.from_string("{{ " + migrate["changed_when"] + " }}")
+
     def render(stderr):
         return template.render(hindsight_docker_migration_result={"stderr": stderr})
 

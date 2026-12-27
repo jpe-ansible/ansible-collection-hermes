@@ -93,6 +93,7 @@ def test_the_play_refuses_research_with_any_client_wiring():
     clean = dict(hermes_agent_pepper_vault_enabled=False, hermes_agent_youtrack_mcp_enabled=False,
                  hermes_agent_youtrack_mcp_url='', hermes_agent_youtrack_mcp_token='',
                  hermes_agent_pepper_intake_enabled=False, hermes_agent_pepper_digest_deliver='')
+
     def holds(context):
         return all(env.from_string('{{ ' + condition + ' }}').render(context) for condition in conditions)
 

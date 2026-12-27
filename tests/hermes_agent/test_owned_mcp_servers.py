@@ -55,6 +55,7 @@ def _render_setting(raw: str, **context: object) -> str:
     env.globals["lookup"] = lambda plugin, name: (
         "example.com" if name == "PROXMOX_SUBDOMAIN" else SPLUNK_FALLBACK
     )
+
     def undefined(message: str) -> None:
         raise ValueError(message)
 
