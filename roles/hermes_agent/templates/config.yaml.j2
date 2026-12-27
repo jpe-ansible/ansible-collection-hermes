@@ -59,8 +59,8 @@ logging:
 agent:
   max_turns: {{ hermes_agent_max_turns }}
   run_budget_seconds: {{ hermes_agent_run_budget_seconds }}
-  # Upstream counts total attempts, so 2 means one initial call plus one retry.
-  api_max_retries: 2
+  # Upstream counts total attempts; five wait about 45 seconds for a busy model.
+  api_max_retries: 5
   reasoning_effort: {{ hermes_agent_reasoning_effort }}
   tool_use_enforcement: auto
   # H-17 global deny floor: toolsets NO agent this gateway spawns may load,
