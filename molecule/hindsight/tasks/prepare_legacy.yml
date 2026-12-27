@@ -38,7 +38,7 @@
     hindsight_service_enabled: true
     hindsight_docker_migration_approved_image: "{{ hindsight_docker_image }}"
     hindsight_docker_image: "{{ hindsight_fixture_legacy_image }}"
-    hindsight_docker_storage_driver: fuse-overlayfs
+    hindsight_docker_storage_driver: overlay2
     hindsight_docker_api_port: 8888
     hindsight_docker_cp_port: 9999
     hindsight_docker_db_host: "{{ hindsight_fixture_gateway.stdout | trim }}"

@@ -34,13 +34,11 @@ jobs:
       molecule_timeout_minutes: 15 # slowest good run 667 s
       molecule_pull_request_timeout_minutes: 15
       molecule_docker_timeout_seconds: 180
+      repository_test_requirements: requirements-ci.txt
       repository_test_command: |
-        timeout 10m bash -euo pipefail -c '
-        python3 -m venv "$RUNNER_TEMP/role-tests" &&
-        "$RUNNER_TEMP/role-tests/bin/python" -m pip install \
-          pyyaml==6.0.3 jinja2==3.1.6 pytest==9.2.0 pytest-xdist==3.9.0 ansible-core==2.22.1 ruamel.yaml==0.19.1 &&
-        "$RUNNER_TEMP/role-tests/bin/ansible-galaxy" collection install -r requirements.yml &&
-        "$RUNNER_TEMP/role-tests/bin/python" -m pytest -q -n auto tests'
+        python -m pip install --disable-pip-version-check \
+          pyyaml==6.0.3 jinja2==3.1.6 pytest==9.2.0 pytest-xdist==3.9.0 ruamel.yaml==0.19.1
+        timeout 10m python -m pytest -q -n auto tests
 
   gate:
     needs: [collection-ci]
