@@ -65,6 +65,10 @@
   ansible.builtin.import_tasks: patches_a2a_pingpong_cap.yml
   tags: hermes_patches
 
+- name: Pinned-source patch — drop the git pages from the dashboard
+  ansible.builtin.import_tasks: patches_dashboard_git_pages.yml
+  tags: hermes_patches
+
 # The cron-exit-code patch that used to run here is GONE: upstream's cmd_cron
 # is now generated via `_forward_command(..., forward_return=True)`
 # (hermes_cli/main.py), which already returns cron_command's exit code to the
