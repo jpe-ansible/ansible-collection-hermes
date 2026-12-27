@@ -59,9 +59,11 @@ hermes_agent_installer_sha256: "8d965a522cc93defb2690c3928591fb0a2a8b85e8ed727ef
 hermes_agent_installer_path: "/usr/local/lib/hermes-agent-installer-{{ hermes_agent_version }}.sh"
 # Pins of the tagged pyproject's ``slack`` extra, installed by name in
 # tasks/venv_extras_and_users.yml. Move them only together with hermes_agent_version.
+# renovate: ignore — moves only with hermes_agent_version
 hermes_agent_slack_bolt_version: "1.30.0"
 # renovate: datasource=pypi depName=slack-sdk
 hermes_agent_slack_sdk_version: "3.52.0"
+# renovate: ignore — moves only with hermes_agent_version
 hermes_agent_slack_aiohttp_version: "3.14.5"
 # Pins of the tagged pyproject's ``mcp`` extra, installed by name in
 # tasks/venv_extras_and_users.yml. Move them only together with hermes_agent_version.

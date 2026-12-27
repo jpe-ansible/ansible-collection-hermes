@@ -52,6 +52,7 @@ hermes_agent_plugins_homeassistant:
     archive_subdir: hermes-official-plugins-4d492b1dc5326af3e38bb2cf3e4b9ad6d65f0072/homeassistant
     # The plugin's pyproject declares aiohttp>=3.9,<4; pinned to the aiohttp version the Hermes messaging extras pin.
     requirements:
+      # renovate: ignore — moves only with hermes_agent_slack_aiohttp_version
       - aiohttp==3.14.5
 
 # First-party YouTrack tools ship in the nix-hermes bundle and are installed

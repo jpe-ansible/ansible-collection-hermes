@@ -51,5 +51,6 @@ jobs:
       actions: write
     uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
     with:
+      renovate_annotations: true
       profile: docs
       caller_jobs: ${{ toJSON(needs) }}
