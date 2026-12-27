@@ -7,6 +7,11 @@
 # (defaults/main/20-brain-and-slack.yml) IS this value — mandatory there, no
 # master-key fallback.
 HERMES_AGENT_MODEL_API_KEY={{ hermes_agent_model_api_key }}
+{% if hermes_agent_web_search_via_router | bool %}
+# Web search goes to the router with this store's own key.
+PERPLEXITY_API_KEY={{ hermes_agent_model_api_key }}
+PERPLEXITY_BASE_URL={{ hermes_agent_web_search_url }}
+{% endif %}
 
 {% include 'hermes-env-operational.j2' %}
 
