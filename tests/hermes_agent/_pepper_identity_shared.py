@@ -1,10 +1,9 @@
-"""Shared inventory expression resolver for offline Pepper identity tests."""
+"""Role expression resolver for offline Pepper identity tests."""
 import ast
 import importlib.util
 import re
 from pathlib import Path
 
-import yaml
 from ansible.plugins.filter.core import FilterModule
 from jinja2 import Environment, StrictUndefined
 
@@ -26,10 +25,6 @@ def _secret_path_filter():
 
 def resolve(name, context):
     values = role_defaults(ROLE)
-    for path in sorted((ROOT / 'inventory/group_vars/hermes_agent_group').glob('*.yml')):
-        values.update(yaml.safe_load(path.read_text()))
-    roster = yaml.safe_load((ROOT / 'inventory/group_vars/all/openbao_secrets/11-roster-domains.yml').read_text())
-    values['openbao_secrets_youtrack_url_path'] = roster['openbao_secrets_youtrack_url_path']
     values.update(context)
     env = Environment(undefined=StrictUndefined)
     env.filters['dryvist.homelab.secret_path'] = _secret_path_filter()

@@ -54,7 +54,7 @@ def test_a_job_that_is_not_installed_runs_no_cron_command():
 
 
 def test_check_mode_runs_no_cron_command():
-    message, context = _direct(_job(**DELIVERY), listing=ACTIVE, check_mode=True, reads=[CLEAN])
+    context = _direct(_job(**DELIVERY), listing=ACTIVE, check_mode=True, reads=[CLEAN])[1]
     assert context["hermes_agent_refuse_outcome"] == "unchecked"
     assert _cron_commands(context) == []
     assert "marker_cleared" not in context
@@ -131,13 +131,13 @@ def test_the_failed_path_asks_no_one_to_act_and_names_what_was_last_read_back():
 # Finding 3: only exactly local on both fields is a read-back that clears the job.
 def test_a_read_back_with_a_non_local_delivery_is_not_cleared():
     other = [{"id": JOB_ID, "name": "pulse", "deliver": "slack:C0EXAMPLEALL", "failure_deliver": "local"}]
-    message, context = _direct(_job(**DELIVERY), listing=ACTIVE, reads=[other, other, GONE])
+    context = _direct(_job(**DELIVERY), listing=ACTIVE, reads=[other, other, GONE])[1]
     assert len(_cron_commands(context)) == 3
     assert "marker_cleared" not in context
 
 
 def test_a_read_back_with_a_non_local_failure_target_is_not_cleared():
-    message, context = _direct(_job(**DELIVERY), listing=ACTIVE, reads=[PARTLY, PARTLY, GONE])
+    context = _direct(_job(**DELIVERY), listing=ACTIVE, reads=[PARTLY, PARTLY, GONE])[1]
     assert len(_cron_commands(context)) == 3
     assert "marker_cleared" not in context
 
@@ -164,7 +164,7 @@ def test_an_unparseable_store_fails_closed_and_is_not_read_as_absent():
 
 
 def test_a_footer_job_with_an_unparseable_store_fails_the_play_without_reporting_gone():
-    message, context = _direct(_job(**FOOTER), listing=ACTIVE, reads=['{"jobs": '])
+    message = _direct(_job(**FOOTER), listing=ACTIVE, reads=['{"jobs": '])[0]
     assert "cannot be read or parsed" in message
     assert "not listed in the job store" not in message
 

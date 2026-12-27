@@ -14,11 +14,16 @@ before the split.
 from __future__ import annotations
 
 import re
+from copy import deepcopy
+from functools import cache
 from pathlib import Path
 
 import yaml
 
 from _collection_files import role_dir
+
+# Cache by source text so a changed file is parsed again. Callers mutate their copies.
+_parse_yaml = cache(yaml.safe_load)
 
 # Matches a whole-value Jinja list-concatenation, e.g.
 #   hermes_agent_direct_cron_jobs: "{{ hermes_agent_direct_cron_jobs_assistant
@@ -47,7 +52,7 @@ def role_defaults(role_root: Path) -> dict:
     """
     merged: dict = {}
     for f in sorted((role_root / "defaults" / "main").glob("*.yml")):
-        merged.update(yaml.safe_load(f.read_text()) or {})
+        merged.update(deepcopy(_parse_yaml(f.read_text())) or {})
     if "hermes_agent_catalog_prompt_sources" in merged:
         from _prompt_catalog import prompt_bodies
 
@@ -260,7 +265,7 @@ def role_tasks(role_root: Path, entry: str = "main.yml", _stack: tuple[str, ...]
     if entry in _stack:
         return []
     stack = (*_stack, entry)
-    raw = yaml.safe_load((role_root / "tasks" / entry).read_text()) or []
+    raw = deepcopy(_parse_yaml((role_root / "tasks" / entry).read_text())) or []
     flat: list = []
     for item in raw:
         target = None
@@ -312,7 +317,7 @@ def role_tasks_text(
         return ""
     stack = (*_stack, entry)
     file_text = (role_root / "tasks" / entry).read_text()
-    raw = yaml.safe_load(file_text) or []
+    raw = _parse_yaml(file_text) or []
     chunks = _split_top_level_items(file_text)
     assert len(chunks) == len(raw), (
         f"{entry}: parsed {len(raw)} top-level tasks but split {len(chunks)} "

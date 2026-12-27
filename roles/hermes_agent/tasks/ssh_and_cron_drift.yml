@@ -12,12 +12,6 @@
   notify: Restart sshd
 
 # --- Withdrawal of superseded cron jobs ---------------------------------------
-- name: Read the cron job store of the default home
-  ansible.builtin.slurp:
-    src: "{{ hermes_agent_hermes_home }}/cron/jobs.json"
-  register: hermes_agent_cron_store
-  failed_when: false
-
 # One-time (but idempotent) migration cleanup: a guest converged before the
 # reframe still runs the OLD `<job>-enqueue` `--no-agent --script` crons in
 # `hermes cron`'s own job store. The script they ran no longer exists on disk,

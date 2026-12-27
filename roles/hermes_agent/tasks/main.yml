@@ -238,6 +238,15 @@
     - hermes_profiles_env
     - hermes_config
 
+- name: Read the cron job store of the default home
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_hermes_home }}/cron/jobs.json"
+  register: hermes_agent_cron_store
+  failed_when: false
+  tags:
+    - hermes_content_scripts
+    - hermes_crons
+
 - name: Harden guest SSH and remove drifted or superseded seeded crons
   ansible.builtin.import_tasks: ssh_and_cron_drift.yml
   tags: hermes_crons
