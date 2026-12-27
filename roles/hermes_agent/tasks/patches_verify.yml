@@ -210,6 +210,27 @@
       patches were not installed; update the pinned-source patches before
       converging.
 
+- name: Read back the scheduled post delivery patch
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_install_dir }}/cron/scheduler_delivery.py"
+  register: hermes_agent_cron_delivery_readback
+
+- name: Verify the scheduled post split, reply and unthreaded sends
+  when: not ansible_check_mode
+  vars:
+    hermes_agent_delivery_source: "{{ hermes_agent_cron_delivery_readback.content | b64decode }}"
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - "'_CRON_DETAILS = re.compile(' in hermes_agent_delivery_source"
+      - "'_CRON_DETAILS.split(text_to_send, maxsplit=1)' in hermes_agent_delivery_source"
+      - "'t, details, delivered_message_id, route_metadata,' in hermes_agent_delivery_source"
+      - >-
+        hermes_agent_delivery_source.count('content = _CRON_DETAILS.sub("", content)') == 2
+      - >-
+        '_CRON_DETAILS.sub("", cleaned_delivery_content), diagnostic=for_failure)' in hermes_agent_delivery_source
+    fail_msg: Update the scheduled post patch for the pinned cron/scheduler_delivery.py.
+
 - name: Verify installed aggregate cron wall-clock patch
   ansible.builtin.include_tasks:
     file: patches_verify_cron_wall_clock.yml
