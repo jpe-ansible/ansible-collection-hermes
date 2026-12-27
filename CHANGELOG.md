@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.19.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.19.0...v0.19.1) (2026-12-27)
+
+
+### Performance
+
+* **molecule:** pre-pull Hindsight fixture images in parallel ([76e2cd2](https://github.com/jpe-ansible/ansible-collection-hermes/commit/76e2cd2e5eacd234b9cf8af7b44c63d2b0b937e2))
+* **molecule:** pull Hindsight fixture images concurrently ([#87](https://github.com/jpe-ansible/ansible-collection-hermes/issues/87)) ([76e2cd2](https://github.com/jpe-ansible/ansible-collection-hermes/commit/76e2cd2e5eacd234b9cf8af7b44c63d2b0b937e2))
+* **molecule:** reduce slow CI scenario runtime ([#89](https://github.com/jpe-ansible/ansible-collection-hermes/issues/89)) ([871ae62](https://github.com/jpe-ansible/ansible-collection-hermes/commit/871ae62d47e66669482d3c1ee184c68a111caa6e))
+
 ## [0.19.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.18.0...v0.19.0) (2026-12-27)
 
 
