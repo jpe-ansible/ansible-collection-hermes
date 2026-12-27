@@ -3,20 +3,20 @@
 {% set _mcp_docs = ('docs' in hermes_agent_profile.mcp) and (hermes_agent_docs_mcp_enabled | bool) %}
 {% set _mcp_grep = ('grep' in hermes_agent_profile.mcp) and (hermes_agent_grep_mcp_enabled | bool) %}
 {% set _mcp_vikunja = ('vikunja' in hermes_agent_profile.mcp) and (hermes_agent_vikunja_mcp_available | bool) %}
-{% set _mcp_crawl4ai = ('crawl4ai' in hermes_agent_profile.mcp) and (hermes_agent_crawl4ai_mcp_enabled | default(false) | bool) %}
 {% set _mcp_zammad = ('zammad' in hermes_agent_profile.mcp) and (hermes_agent_router_zammad_mcp_enabled | default(true) | bool) %}
 {% set _mcp_app_agent_servers = [] %}
 {% set _mcp_local_servers = hermes_agent_local_mcp_servers | default({}) %}
 {% set _mcp_local = _mcp_local_servers | select('in', hermes_agent_profile.mcp) | list %}
 {% for _mcp_name in hermes_agent_profile.mcp | default([]) %}
-{% if _mcp_name not in _mcp_local_servers and (_profile_locked or _mcp_name.endswith(('_read', '_write', '_admin', '_clerk', '_triage')))
+{% if _mcp_name not in _mcp_local_servers and (_profile_locked or _mcp_name.endswith(('_read', '_write', '_admin', '_clerk', '_triage'))
+         or (_mcp_name == 'crawl4ai' and hermes_agent_crawl4ai_mcp_enabled | default(false) | bool))
     and (_mcp_name != 'vikunja_write' or hermes_agent_router_vikunja_write_mcp_enabled | default(true) | bool) %}
 {% set _ = _mcp_app_agent_servers.append(_mcp_name) %}
 {% endif %}
 {% endfor %}
 {% set _profile_prompt_manifest_entry = (hermes_agent_profile_prompt_manifest_by_soul | default({})).get(hermes_agent_profile.soul_standalone_file | default(''), {}) %}
 {% set _mcp_nautobot = ('nautobot' in hermes_agent_profile.mcp) and (hermes_agent_nautobot_mcp_enabled | bool) %}
-{% if _mcp_splunk or _mcp_docs or _mcp_grep or _mcp_vikunja or _mcp_crawl4ai or _mcp_nautobot or _mcp_zammad or _mcp_app_agent_servers or _mcp_local or _tracker_bank_tools_on %}
+{% if _mcp_splunk or _mcp_docs or _mcp_grep or _mcp_vikunja or _mcp_nautobot or _mcp_zammad or _mcp_app_agent_servers or _mcp_local or _tracker_bank_tools_on %}
 # MCP servers this profile is scoped to reach. ${VARS} resolve from THIS
 # profile's own .env at connect time — never the default profile's.
 mcp_servers:
@@ -42,15 +42,6 @@ mcp_servers:
 {% endif %}
 {% if _mcp_vikunja %}
 {% include 'config-vikunja-mcp.yaml.j2' %}
-{% endif %}
-{% if _mcp_crawl4ai %}
-  crawl4ai:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_crawl4ai_mcp_url }}"
-{% if 'crawl4ai' in _mcp_owned_slugs %}
-    headers:
-      X-Agent-Key: "${HERMES_AGENT_GATEWAY_KEY}"
-{% endif %}
 {% endif %}
 {% if _mcp_zammad %}
   zammad:

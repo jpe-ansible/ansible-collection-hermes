@@ -107,3 +107,34 @@ def test_the_channel_desk_can_tag_muse_once_her_id_is_known():
     template = _jinja_env().get_template("soul-channel-desk.md.j2")
     assert "<@U0>" in template.render(hermes_agent_slack_muse_user_id="U0")
     assert "Muse" not in template.render(hermes_agent_slack_muse_user_id="")
+
+
+@pytest.mark.parametrize("locked, enabled, entries", [(True, False, 1), (True, True, 1), (False, True, 1),
+                                                      (False, False, 0)])
+def test_a_profile_reaches_the_page_tool_through_the_router(locked, enabled, entries):
+    context = _context()
+    context.update(hermes_agent_crawl4ai_mcp_enabled=enabled, hermes_agent_model_base_url="https://router.invalid/v1",
+                   _profile_locked=locked, _tracker_bank_tools_on=False)
+    profile = {"name": "reader", "description": "Reads one page", "mcp": ["crawl4ai"], "env": [],
+               "soul_standalone_file": "soul-web-reader.md.j2"}
+    source = ("{% import 'config-mcp-common.yaml.j2' as mcp with context %}\n"
+              "{% include 'config-profile-mcp.yaml.j2' %}")
+    rendered = _jinja_env().from_string(source).render(**context, hermes_agent_profile=profile)
+    assert rendered.count("\n  crawl4ai:\n") == entries
+    if entries:
+        server = yaml.safe_load(rendered)["mcp_servers"]["crawl4ai"]
+        assert server["url"] == "https://router.invalid/mcp"
+        assert server["headers"] == {"Authorization": "Bearer ${HERMES_AGENT_MODEL_API_KEY}",
+                                     "x-mcp-servers": "crawl4ai"}
+
+
+def test_the_default_config_page_tool_uses_the_same_router_form():
+    template = (ROLE_ROOT / "templates/config.yaml.j2").read_text()
+    start = template.index("{% if _mcp_crawl4ai %}")
+    source = ("{% import 'config-mcp-common.yaml.j2' as mcp with context %}\nmcp_servers:\n"
+              + template[start:template.index("{% endif %}", start)] + "{% endif %}")
+    context = _context()
+    context.update(_mcp_crawl4ai=True, hermes_agent_crawl4ai_mcp_url="https://router.invalid/mcp")
+    server = yaml.safe_load(_jinja_env().from_string(source).render(**context))["mcp_servers"]["crawl4ai"]
+    assert server["headers"] == {"Authorization": "Bearer ${HERMES_AGENT_MODEL_API_KEY}",
+                                 "x-mcp-servers": "crawl4ai"}
