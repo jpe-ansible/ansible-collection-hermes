@@ -68,5 +68,35 @@
         docker_engine_configure_daemon_json: true
         docker_engine_storage_driver: fuse-overlayfs
 
+    - name: Load the role's default Hindsight image for the fixture pre-pull
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../roles/hindsight_docker/defaults/main.yml"
+        name: _hindsight_fixture_role_defaults
+
+    - name: Pull all Hindsight scenario images in parallel
+      ansible.builtin.command:
+        argv:
+          - docker
+          - pull
+          - "{{ item }}"
+      loop:
+        - "{{ hindsight_fixture_postgres.image }}"
+        - "{{ hindsight_fixture_legacy_image }}"
+        - "{{ _hindsight_fixture_role_defaults.hindsight_docker_image }}"
+      async: 840
+      poll: 0
+      register: _hindsight_fixture_image_pulls
+
+    - name: Wait for all Hindsight scenario image pulls
+      ansible.builtin.async_status:
+        jid: "{{ item.ansible_job_id }}"
+      loop: "{{ _hindsight_fixture_image_pulls.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      register: _hindsight_fixture_image_pull_status
+      until: _hindsight_fixture_image_pull_status.finished
+      retries: 840
+      delay: 1
+
     - name: Populate a legacy database before the target migration
       ansible.builtin.import_tasks: tasks/prepare_legacy.yml
