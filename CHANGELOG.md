@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.19.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.19.1...v0.19.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **hermes_agent:** preserve scripts referenced by cron store ([ed11a80](https://github.com/jpe-ansible/ansible-collection-hermes/commit/ed11a8046a9f6aecc8b6d92a8f16ab915643adf0))
+* **hermes_agent:** preserve scripts referenced by the cron store ([#111](https://github.com/jpe-ansible/ansible-collection-hermes/issues/111)) ([ed11a80](https://github.com/jpe-ansible/ansible-collection-hermes/commit/ed11a8046a9f6aecc8b6d92a8f16ab915643adf0))
+
 ## [0.19.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.19.0...v0.19.1) (2026-12-27)
 
 
