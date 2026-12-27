@@ -110,8 +110,8 @@
         url: "http://127.0.0.1:{{ hindsight_docker_api_port }}/health"
         method: GET
         status_code: 200
-      retries: 12
-      delay: 10
+      retries: 120
+      delay: 1
       register: hindsight_verify_health
       until: hindsight_verify_health.status == 200
 

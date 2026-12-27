@@ -24,6 +24,8 @@
     hermes_ui_docker_workspace_hermes_api_url: "http://127.0.0.1:9"
     hermes_ui_docker_workspace_hermes_dashboard_url: "http://127.0.0.1:9"
     hermes_ui_docker_mission_control_allowed_hosts: "localhost,127.0.0.1"
+    hermes_ui_docker_health_retries: 300
+    hermes_ui_docker_health_delay: 1
 
   tasks:
     - name: Bootstrap Docker (same role the hermes_ui_docker meta dependency uses)

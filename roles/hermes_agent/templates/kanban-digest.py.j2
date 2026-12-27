@@ -62,8 +62,7 @@ TITLE = "{{ hermes_agent_kanban_digest_title }}"
 # schedule and the fallback can never drift apart — they are the same number.
 INTERVAL_MIN = {{ hermes_agent_kanban_digest_interval_minutes }}
 # Heartbeat ceiling for the fully-quiet case (nothing completed, failed, retried
-# or overran since the previous run). Same gate splunk-status-digest carries: a
-# post whose ENTIRE content is "nothing happened" is suppressed until this many
+# or overran since the previous run): a post whose ENTIRE content is "nothing happened" is suppressed until this many
 # hours have passed, so silence stays distinguishable from the cron itself being
 # dead without spending 96 posts a day saying so. Operator decision 2026-07-28:
 # at a 15-minute cadence the quiet branch fired most of those 96 times with
@@ -123,8 +122,7 @@ SETTLED = ("done", "archived")
 REPORT_ALREADY_POSTED = re.compile(r"report\s+(?:was\s+)?(?:delivered|posted)\s+to\s+slack", re.I)
 # Streak length (tasks.consecutive_failures, which already spans every prior
 # window — no new state needed) at which a failing card's line switches from
-# the plain marker to the same ESCALATING treatment splunk-triage.py.j2 gives a
-# worsening error signature: a card still failing on its Nth consecutive tick
+# the plain marker to ESCALATING: a card still failing on its Nth consecutive tick
 # is not new information delivered the same way as its first failure.
 ESCALATE_AT = 2
 

@@ -61,14 +61,14 @@ profile.
 | `homelab-admin` | Incidents + fabric health | Docs MCP, `zammad-incidents` skill | Splunk, Vikunja, GitHub, other MCP/skills |
 | `github-maint` | Read-only repo review + proposals | Docs MCP, `github-issues` skill, read-only token | GitHub writes, `docs-pr`, Splunk, Zammad, other |
 | `orchestrator` | Kanban decomposition and assignment | Vikunja + Docs MCP; follow-up card creation | Operational MCP servers and credentials |
-| `vikunja-pm` | Task filing, updates, labels, relations, comments | Vikunja triage tier; own bank | Shell, browser, jobs, Kanban, env, skills, other MCP |
+| `vikunja-pm` | Filing, updates, labels, relations, comments | Vikunja triage; own bank | Shell, browser, web, images, jobs, Kanban, env, skills, other MCP |
 | `zammad-ops` | Ops incident lifecycle; never deletes | Zammad env, `zammad-incidents`; own bank | MCP, Splunk, GitHub, Home Assistant, Kanban |
 | `ansible-code` | Files Ansible faults in run data as coding tasks | Splunk MCP + router Vikunja triage tier; own bank | Shell in its jobs, GitHub, other MCP |
 | `youtrack-clerk` | Narrow YouTrack requests | Local model; own bank | Other plugins, skills, memory tools, outbound A2A, other MCP |
 | `vikunja-clerk` | Narrow Vikunja task requests | Router clerk tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
 | `zammad-clerk` | Narrow Zammad ticket requests | Router write tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
 | `semaphore-converge` | Previews and confirmed runs | One router write tier; local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
-| `web-reader` | Reads one public page | Router page reader (`md` only); local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
+| `web-reader` | Reads one page or searches once | Router page reader and search; local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
 | `eval` | Synthetic-task evaluation | web, skills, todo, context_engine, session_search; local-only key | Memory, cron, Kanban, Slack, GitHub, MCP |
 
 The `vikunja-pm` profile exists only while `llm_router_hermes_vikunja_pm_key_enabled` is on.

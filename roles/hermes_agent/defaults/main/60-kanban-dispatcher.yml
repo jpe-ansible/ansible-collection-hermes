@@ -44,24 +44,10 @@ hermes_agent_kanban_goal_max_turns: 8
 # recurring work back on the board, the judge drives the cron job's own
 # conversation — no card is created or touched.
 #
-# Deliberately ONE job. Every name added here multiplies that job's serving
-# occupancy by up to hermes_agent_kanban_goal_max_turns, against a tier that
-# admits one request at a time.
-#
-# `splunk-triage` is the deliberate first choice, over the `review` job this
-# started on. Judged execution is only worth its serving cost where the judge
-# has something real to judge: splunk-triage makes MCP tool calls, decides
-# what is worth escalating, and its correct output varies with whatever
-# Splunk actually holds that hour — so a verdict carries signal. `review`
-# produces a judgement as its output anyway, which makes judging it close to
-# self-assessment. It also runs hourly (`7 * * * *`) rather than every 8h, so
-# judge behaviour is observable over a usable sample within a day instead of
-# a week.
-#
-# Empty disables the path entirely and returns every cron job to a single
-# unjudged turn.
-hermes_agent_cron_goal_mode_jobs:
-  - splunk-triage
+# Every name added here multiplies that job's serving occupancy by up to
+# hermes_agent_kanban_goal_max_turns, against a tier that admits one request at
+# a time. Empty disables the path and gives every cron job a single unjudged turn.
+hermes_agent_cron_goal_mode_jobs: []
 # Hermes goal evaluations use the `judge` router role. The `goal-judge`
 # compatibility alias is separate and resolves through the registry's `small`
 # route group.

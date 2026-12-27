@@ -18,7 +18,6 @@ from test_community_reflection import configured_community_reflection_identities
 
 ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 DEFAULTS = role_defaults(ROLE)
-DIGEST = DEFAULTS["hermes_agent_splunk_status_digest_cron_name"]
 
 
 def _render(env: Environment, text: str, ctx: dict):
@@ -46,7 +45,6 @@ def _watched(identity: str, owners: dict | None = None) -> set[str]:
         hermes_agent_direct_cron_jobs=jobs,
     )
     ctx["hermes_agent_direct_cron_jobs_owned"] = _render(env, DEFAULTS["hermes_agent_direct_cron_jobs_owned"], ctx)
-    ctx["hermes_agent_seeded_cron_names"] = [DIGEST]
     names = _render(env, DEFAULTS["hermes_agent_brain_dependent_cron_names"], ctx)
     return {env.from_string(name).render(DEFAULTS) for name in names}
 
@@ -67,7 +65,7 @@ def _owners_of(name: str) -> set[str]:
 
 def test_each_identity_watches_only_its_own_jobs() -> None:
     for identity in ("donna", "hermes-private", "pepper", "hermes"):
-        watched = _watched(identity) - {DIGEST}
+        watched = _watched(identity)
         assert watched, identity
         for name in watched:
             assert identity in _owners_of(name), (identity, name)
@@ -77,11 +75,3 @@ def test_other_identities_jobs_stay_off_the_assistant_list() -> None:
     donna = _watched("donna")
     assert {"private-inbox-groom", "private-evening-wrap", "ai-news-hourly"}.isdisjoint(donna)
     assert "assistant-pulse" in _watched("hermes-private")
-
-
-def test_seeded_digest_follows_its_owner() -> None:
-    assert DIGEST in _watched("hermes")
-    assert DIGEST not in _watched("donna")
-    owners = {"splunk": "splunk-heimdall"}
-    assert DIGEST in _watched("splunk-heimdall", owners)
-    assert DIGEST not in _watched("hermes", owners)

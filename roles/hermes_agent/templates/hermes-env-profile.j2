@@ -20,15 +20,22 @@
 # role generates). No fallback to the default store's key or the shared
 # master key: a profile without its own seeded key fails the converge here
 # rather than silently running with a broader identity than declared.
-HERMES_AGENT_MODEL_API_KEY={{ bao_apps_secrets['hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_llm_router_key']
+{% set _profile_secrets = hermes_agent_profile_secrets | default(bao_apps_secrets | default({})) %}
+HERMES_AGENT_MODEL_API_KEY={{ _profile_secrets['hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_llm_router_key']
    | mandatory('hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_llm_router_key missing from bao_apps_secrets for profile '
                ~ hermes_agent_profile.name ~ ' — seed it in ansible-proxmox-apps. No fallback key is allowed.') }}
+
+# Web search goes to the router with this profile's own key. Blank for a profile that may not search.
+{% set _web_search = ('search' in (hermes_agent_profile.enable_toolsets | default([])) | select('in', hermes_agent_profile_toolsets_open | default([])) | list)
+   or (hermes_agent_web_search_via_router | bool and not hermes_agent_profile.locked | default(false) | bool) %}
+PERPLEXITY_API_KEY={{ _profile_secrets['hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_llm_router_key'] if _web_search else '' }}
+PERPLEXITY_BASE_URL={{ hermes_agent_web_search_url if _web_search else '' }}
 
 # The isolated eval profile uses its own API-submission identity, separate
 # from the gateway key and every other profile's credentials.
 {% if hermes_agent_profile.locked | default(false) | bool %}
 {% set _api_server_key_field = 'hermes_' ~ (hermes_agent_profile.name | replace('-', '_')) ~ '_api_server_key' %}
-API_SERVER_KEY={{ (bao_apps_secrets | default({})).get(_api_server_key_field, '') }}
+API_SERVER_KEY={{ _profile_secrets.get(_api_server_key_field, '') }}
 {% elif hermes_agent_profile.name == 'eval'
       and 'api_server' in (hermes_agent_profile.env | default([]))
       and hermes_agent_eval_api_server_key | length > 0 %}
@@ -128,7 +135,7 @@ DRYVIST_GUARDRAILS_GITHUB_READONLY={{ '1' if hermes_agent_profile.name in hermes
 # Deliberately always blank for every profile today — present so an inherited
 # default-profile value can never leak through by simple omission.
 CONTEXT7_API_KEY=
-VIKUNJA_API_TOKEN={{ hermes_agent_vikunja_api_token if 'vikunja' in (hermes_agent_profile.env | default([])) else '' }}
+VIKUNJA_API_TOKEN={{ hermes_agent_vikunja_api_token if hermes_agent_vikunja_mcp_available | bool and 'vikunja' in (hermes_agent_profile.env | default([])) else '' }}
 {# The Notion MCP server belongs to the default store; prevent named profiles from inheriting its token. #}
 {% if hermes_agent_notion_mcp_enabled | default(false) | bool %}
 NOTION_TOKEN=
@@ -150,6 +157,13 @@ BAMBUDDY_MCP_TOKEN=
 FIRECRAWL_API_URL={{ hermes_agent_firecrawl_api_url }}
 FIRECRAWL_API_KEY={{ hermes_agent_firecrawl_api_key }}
 {% endif %}
+
+# Login of a tool server that runs on this guest, for the profile that lists the server; blank for the others.
+{% for _name, _server in (hermes_agent_local_mcp_servers | default({})).items() %}
+{% for _key, _value in _server.env.items() %}
+{{ _key }}={{ _value if _name in hermes_agent_profile.mcp else '' }}
+{% endfor %}
+{% endfor %}
 
 # Every profile overrides inherited Grafana Cloud values; the env section
 # grants access only to profiles that need the client.

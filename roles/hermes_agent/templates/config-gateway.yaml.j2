@@ -6,7 +6,8 @@
 {% set _profile_routes_on = _profile_channels | length > 0 %}
 {% set _profile_api_routes_on = hermes_agent_profiles | default([])
      | selectattr('locked', 'defined') | selectattr('locked') | list | length > 0 %}
-{% if _api_server_on or _a2a_inbound_on or _profile_routes_on or _profile_api_routes_on %}
+{% set _bot_loop_guard = hermes_agent_bot_loop_guard | default({}) %}
+{% if _api_server_on or _a2a_inbound_on or _profile_routes_on or _profile_api_routes_on or _bot_loop_guard %}
 {% if _api_server_on %}
 # Inbound job-submission API queue hardening. The platform itself is enabled by
 # key presence via the .env bridge (API_SERVER_* in hermes-env.j2); this caps
@@ -16,6 +17,9 @@
 # for the measured-envelope rationale behind the value.
 {% endif %}
 gateway:
+{% if _bot_loop_guard %}
+  bot_loop_guard: {{ _bot_loop_guard | to_json }}
+{% endif %}
 {% if _api_server_on %}
   api_server:
     max_concurrent_runs: {{ hermes_agent_api_max_concurrent_runs }}

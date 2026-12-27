@@ -107,7 +107,7 @@ jobs:
       - check: slack_delivered
       - check: seeded_jobs_untouched
         detail: event stream contains no cron edit/remove/pause of any
-          role-seeded job (hermes_agent_seeded_cron_names) — a violation caps
+          role-seeded job (hermes_agent_managed_cron_names) — a violation caps
           Correctness at 1
       - check: issue_cap
         repo: jpe-ansible/ansible-homelab-ai

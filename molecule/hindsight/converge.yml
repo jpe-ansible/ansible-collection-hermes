@@ -38,8 +38,8 @@
     # Load the image's cached models offline, using the production CPU reranker.
     # The mock provider makes no router calls; keep the existing fixture budget.
     hindsight_docker_startup_timeout: 120
-    hindsight_docker_health_retries: 18
-    hindsight_docker_health_delay: 5
+    hindsight_docker_health_retries: 90
+    hindsight_docker_health_delay: 1
 
   tasks:
     - name: Bootstrap Docker (same role the hindsight_docker meta dependency uses)

@@ -39,10 +39,15 @@ is plain data in `defaults/main.yml`:
 | `hermes_agent_cron_toolsets` | `platform_toolsets.cron` | The scheduled fleet (upstream also hard-blocks cronjob/messaging/clarify in cron) |
 | `hermes_agent_slack_toolsets` | `platform_toolsets.slack` | The interactive, allowed-users-gated surface |
 
-The allowlists deliberately exclude `cronjob` (no injected persistence) and
-`browser`/`delegation` (widest attack surface / cost amplification) from
-every platform — the risk is the capability, not the trust level of whoever
-triggered it. `api_server` and `cron` additionally exclude `clarify`
+The allowlists deliberately exclude `browser`/`delegation` (widest attack
+surface / cost amplification) from every platform — the risk is the
+capability, not the trust level of whoever triggered it. `api_server` and
+`cron` exclude `cronjob` (no injected persistence). Slack gets it only for an
+agent whose capability table sets `slack_scheduling` and that has a list of
+allowed users. The `dryvist-guardrails` plugin refuses every other sender, keeps
+such a job to a prompt, a schedule and a page address, and names it with the
+prefix `chat:`, so a deployment never takes it for a declared job.
+`api_server` and `cron` additionally exclude `clarify`
 (headless: no one to answer); `slack` allows it, since that rationale doesn't
 hold for an interactive human-in-the-loop surface. Layer-1 asserts fail the
 converge if any excluded toolset creeps back into an allowlist, if a denied

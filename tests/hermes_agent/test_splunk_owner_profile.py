@@ -66,12 +66,6 @@ def _profiles(identity: str, owners: dict[str, str]) -> list[dict]:
         }
         for profile in context["hermes_agent_profiles"]
     ]
-    environment.filters["dict2items"] = lambda value: [
-        {"key": key, "value": item} for key, item in value.items()
-    ]
-    environment.filters["items2dict"] = lambda values: {
-        item["key"]: item["value"] for item in values
-    }
     expression = _operating_profile_guard()["ansible.builtin.set_fact"]["hermes_agent_profiles"]
     return ast.literal_eval(environment.from_string(expression).render(**context).strip())
 
@@ -129,12 +123,12 @@ def test_without_system_owners_default_identities_get_every_profile_and_job():
         assert VOICE_LEARN_JOB in _owned_job_names(identity, {})
 
 
-def test_splunk_owner_profile_drops_its_agent_bank_key():
+def test_splunk_owner_profile_keeps_the_agent_bank_so_its_memory_provider_starts():
     owners = {"splunk": OWNER}
     profiles = _profiles(OWNER, owners)
     splunk_profile = next(profile for profile in profiles if profile["name"] == SPLUNK_PROFILE)
 
-    assert "memory_bank_id" not in splunk_profile
+    assert splunk_profile["memory_bank_id"] == OWNER
 
 
 def test_non_owner_default_identity_keeps_its_dedicated_splunk_bank_without_an_owner():
@@ -146,6 +140,5 @@ def test_non_owner_default_identity_keeps_its_dedicated_splunk_bank_without_an_o
 
 def test_the_rule_keys_on_the_owned_system_and_not_on_an_agent_name():
     expression = _operating_profile_guard()["ansible.builtin.set_fact"]["hermes_agent_profiles"]
-    # The only literal is the bank key; system names and identities come from data.
-    literals = set(re.findall(r"'([^']*)'", expression)) - {"", "name", "key", "equalto"}
-    assert literals == {"memory_bank_id"}
+    # No literal names a system or an identity; both come from data.
+    assert set(re.findall(r"'([^']*)'", expression)) - {""} == set()

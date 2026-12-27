@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - hermes_agent - add settings for channel instructions and the Slack bot loop guard, both empty by default.
+  - hermes_agent - add a daily marketplace watch and a computer-use tools watch twice a week.
+  - hermes_agent - Kanban cards of the research identity run with the same tools as its scheduled runs.

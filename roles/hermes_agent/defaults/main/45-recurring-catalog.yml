@@ -12,7 +12,6 @@
 hermes_agent_pricing_diff_enabled: false
 hermes_agent_pricing_diff_cron_name: pricing-diff
 hermes_agent_pricing_diff_cron_schedule: "23 7 * * 3"
-hermes_agent_backlog_sweep_enabled: true
 hermes_agent_backlog_sweep_cron_name: backlog-sweep
 hermes_agent_backlog_sweep_cron_schedule: "41 */4 * * *"
 # --- GitHub Actions cache health: read-only, github-maint profile ----------

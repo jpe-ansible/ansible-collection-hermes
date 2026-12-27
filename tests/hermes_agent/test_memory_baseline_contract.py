@@ -7,8 +7,7 @@ the same in both directions and equally silent:
 
   - recall with no save — the key stays empty forever, so the filter always
     finds nothing to suppress and the job re-reports the same finding on every
-    run. There is already a converge assertion for one instance of this
-    (``splunk-digest-last``, in tasks/main.yml); this generalises it.
+    run.
   - save with no recall — the job faithfully maintains a baseline it never
     reads, which looks like working dedup right up until you check the channel.
 
@@ -75,10 +74,7 @@ def test_every_recalled_memory_key_is_written_by_something() -> None:
 
     A prompt filtering against a key nothing writes is filtering against
     something permanently empty: the suppress branch cannot fire, so the job
-    repeats itself forever while looking correctly written. That is the exact
-    shape of the ``splunk-digest-last`` regression the converge assertion in
-    tasks/main.yml guards, which reached production because the card that owned
-    the key was removed while the recall stayed behind.
+    repeats itself forever while looking correctly written.
 
     Deliberately corpus-wide rather than per-prompt: reading ANOTHER job's
     baseline is legitimate and load-bearing here — the innovation card reads

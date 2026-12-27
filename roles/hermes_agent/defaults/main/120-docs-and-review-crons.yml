@@ -27,7 +27,6 @@ hermes_agent_docs_sync_cron_prompt_file: hermes-docs-sync.md
 # routine's state-file path is exactly what broke, and memory is the store
 # every other Hermes job already uses. Monday 09:19 keeps it clear of
 # docs-sync (Mon 08:13) so the two weekly jobs never start together.
-hermes_agent_repo_scorecard_enabled: true
 hermes_agent_repo_scorecard_cron_name: repo-scorecard
 hermes_agent_repo_scorecard_cron_schedule: "19 9 * * 1"
 hermes_agent_repo_scorecard_cron_prompt_file: hermes-repo-scorecard.md

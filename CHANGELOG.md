@@ -1,5 +1,231 @@
 # Changelog
 
+## [0.19.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.19.0...v0.19.1) (2026-12-27)
+
+
+### Performance
+
+* **molecule:** pre-pull Hindsight fixture images in parallel ([76e2cd2](https://github.com/jpe-ansible/ansible-collection-hermes/commit/76e2cd2e5eacd234b9cf8af7b44c63d2b0b937e2))
+* **molecule:** pull Hindsight fixture images concurrently ([#87](https://github.com/jpe-ansible/ansible-collection-hermes/issues/87)) ([76e2cd2](https://github.com/jpe-ansible/ansible-collection-hermes/commit/76e2cd2e5eacd234b9cf8af7b44c63d2b0b937e2))
+* **molecule:** reduce slow CI scenario runtime ([#89](https://github.com/jpe-ansible/ansible-collection-hermes/issues/89)) ([871ae62](https://github.com/jpe-ansible/ansible-collection-hermes/commit/871ae62d47e66669482d3c1ee184c68a111caa6e))
+
+## [0.19.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.18.0...v0.19.0) (2026-12-27)
+
+
+### Features
+
+* **hermes_agent:** let the Vikunja triage agent think before it files ([#67](https://github.com/jpe-ansible/ansible-collection-hermes/issues/67)) ([a4d7d50](https://github.com/jpe-ansible/ansible-collection-hermes/commit/a4d7d508d3e68813499e4608703e6c77de4ae4f3))
+
+## [0.18.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.17.2...v0.18.0) (2026-12-27)
+
+
+### Features
+
+* **hermes_agent:** let agents search the web through the router ([#104](https://github.com/jpe-ansible/ansible-collection-hermes/issues/104)) ([982c537](https://github.com/jpe-ansible/ansible-collection-hermes/commit/982c537b6829b98bbff37ad94290d0056ffa992c))
+
+
+### Bug Fixes
+
+* **hermes_agent:** reach the page reader through the model router ([#107](https://github.com/jpe-ansible/ansible-collection-hermes/issues/107)) ([1859b81](https://github.com/jpe-ansible/ansible-collection-hermes/commit/1859b81d862aee83b4f39270e5022649d887ef17))
+
+## [0.17.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.17.1...v0.17.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hermes_agent:** take the newer agent skills ([#105](https://github.com/jpe-ansible/ansible-collection-hermes/issues/105)) ([8fa977d](https://github.com/jpe-ansible/ansible-collection-hermes/commit/8fa977d71ff30be7bfcd5d9a6556d0251d23356d))
+
+## [0.17.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.17.0...v0.17.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the memory provider config out of diff output ([#102](https://github.com/jpe-ansible/ansible-collection-hermes/issues/102)) ([ac6c871](https://github.com/jpe-ansible/ansible-collection-hermes/commit/ac6c8710bc373d3a02b6850c81353f52b74d1bd5))
+
+## [0.17.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.16.0...v0.17.0) (2026-12-26)
+
+
+### Features
+
+* **hermes_agent:** move the pinned skills repository to its current main ([#100](https://github.com/jpe-ansible/ansible-collection-hermes/issues/100)) ([02d4c04](https://github.com/jpe-ansible/ansible-collection-hermes/commit/02d4c04c5394e20b1364073571ea38b4cad7360c))
+
+## [0.16.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.15.0...v0.16.0) (2026-12-26)
+
+
+### Features
+
+* **hermes_agent:** move the pinned skills repository to its current main ([#98](https://github.com/jpe-ansible/ansible-collection-hermes/issues/98)) ([2c947c1](https://github.com/jpe-ansible/ansible-collection-hermes/commit/2c947c1c9ddca4a227dace372c25e2c0744d68a8))
+
+## [0.15.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.3...v0.15.0) (2026-12-26)
+
+
+### Features
+
+* **hermes_agent:** give Jarvis the curtain drawing tool ([#94](https://github.com/jpe-ansible/ansible-collection-hermes/issues/94)) ([97dad5e](https://github.com/jpe-ansible/ansible-collection-hermes/commit/97dad5ef607a7e3f202e2381c3c06194426b78fa))
+* **hermes_agent:** reach the trackers through the clerk agents ([#88](https://github.com/jpe-ansible/ansible-collection-hermes/issues/88)) ([508314f](https://github.com/jpe-ansible/ansible-collection-hermes/commit/508314f263554bea45d6a3acdf36eefda76ecd8e))
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the config template under the token limit ([#96](https://github.com/jpe-ansible/ansible-collection-hermes/issues/96)) ([e72495b](https://github.com/jpe-ansible/ansible-collection-hermes/commit/e72495b2ae32b3085e13c0047d3cdfb797fd0399))
+
+## [0.14.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.2...v0.14.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the own bank name for agents that already use it ([#91](https://github.com/jpe-ansible/ansible-collection-hermes/issues/91)) ([d14a6b3](https://github.com/jpe-ansible/ansible-collection-hermes/commit/d14a6b3877a129cd1b00780f5a0b1a882e0151dc))
+
+## [0.14.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.1...v0.14.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hermes_agent:** give jarvis no shell, code or file tools ([#90](https://github.com/jpe-ansible/ansible-collection-hermes/issues/90)) ([12277b4](https://github.com/jpe-ansible/ansible-collection-hermes/commit/12277b4e9d99464fefccf33a64c7fd2b530fb04c))
+
+## [0.14.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.14.0...v0.14.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hermes_agent:** expect the declared jobs in the tool check ([#85](https://github.com/jpe-ansible/ansible-collection-hermes/issues/85)) ([f3c4cff](https://github.com/jpe-ansible/ansible-collection-hermes/commit/f3c4cff615fa1c8e0651e6156d207ff848015083))
+
+## [0.14.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.13.1...v0.14.0) (2026-12-26)
+
+
+### Features
+
+* meet the Ansible collection requirements ([#82](https://github.com/jpe-ansible/ansible-collection-hermes/issues/82)) ([089c367](https://github.com/jpe-ansible/ansible-collection-hermes/commit/089c3675a999d61b869e6594b46da7d450d10942))
+
+
+### Bug Fixes
+
+* **hermes_agent:** print the credential canary's result as plain text ([#84](https://github.com/jpe-ansible/ansible-collection-hermes/issues/84)) ([46ccff8](https://github.com/jpe-ansible/ansible-collection-hermes/commit/46ccff8eba2baef539c4d522eb6bbc16577a480d))
+
+## [0.13.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.13.0...v0.13.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **hermes_agent:** read the installed jobs in the tool check through an include ([#80](https://github.com/jpe-ansible/ansible-collection-hermes/issues/80)) ([19f8784](https://github.com/jpe-ansible/ansible-collection-hermes/commit/19f8784ca0edc105587e72ebbba0fcd3246a49b9))
+
+## [0.13.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.12.1...v0.13.0) (2026-12-25)
+
+
+### Features
+
+* **hermes_agent:** check every job and tool login of an agent on request ([#77](https://github.com/jpe-ansible/ansible-collection-hermes/issues/77)) ([591ae41](https://github.com/jpe-ansible/ansible-collection-hermes/commit/591ae41772891f7ccd10675f601e41f7bfe8c5e0))
+
+
+### Bug Fixes
+
+* **deps:** review Hermes and Hindsight updates by hand ([#76](https://github.com/jpe-ansible/ansible-collection-hermes/issues/76)) ([10b9176](https://github.com/jpe-ansible/ansible-collection-hermes/commit/10b91761d8428276fa8560869e6ce68e6e82f6ab))
+* **hermes_agent:** hand the resolved virtualenv to the plugin install ([#79](https://github.com/jpe-ansible/ansible-collection-hermes/issues/79)) ([ad5983f](https://github.com/jpe-ansible/ansible-collection-hermes/commit/ad5983f6da415e4942c907e7c59ff58ee6617b31))
+
+## [0.12.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.12.0...v0.12.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **hermes_agent:** let the inventory agent close two more gaps alone ([#73](https://github.com/jpe-ansible/ansible-collection-hermes/issues/73)) ([c5024c0](https://github.com/jpe-ansible/ansible-collection-hermes/commit/c5024c0180a8e8ee6b8ca2ba1365ce378b2b650b))
+
+## [0.12.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.11.0...v0.12.0) (2026-12-25)
+
+
+### Features
+
+* **hermes_agent:** let an agent answer in its evaluation channel ([#71](https://github.com/jpe-ansible/ansible-collection-hermes/issues/71)) ([4e1d042](https://github.com/jpe-ansible/ansible-collection-hermes/commit/4e1d042105c441629eb5fba9b20d62d0d98c4efa))
+
+
+### Bug Fixes
+
+* **hermes_agent:** let the inventory agent assume instead of asking again ([#72](https://github.com/jpe-ansible/ansible-collection-hermes/issues/72)) ([3407f2b](https://github.com/jpe-ansible/ansible-collection-hermes/commit/3407f2b461dfd13392d29224e86dfa847054c452))
+* **hermes_agent:** pin nix-hermes v0.41.1 ([#68](https://github.com/jpe-ansible/ansible-collection-hermes/issues/68)) ([5bf823e](https://github.com/jpe-ansible/ansible-collection-hermes/commit/5bf823e5fe50e5562ebedec3c52ccb7c4862f3d5))
+
+## [0.11.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.10.0...v0.11.0) (2026-12-25)
+
+
+### Features
+
+* **hermes_agent:** let chosen agents take reminders and monitors in Slack ([#46](https://github.com/jpe-ansible/ansible-collection-hermes/issues/46)) ([d9a74bb](https://github.com/jpe-ansible/ansible-collection-hermes/commit/d9a74bb499814ecf2dc114faebcb7fb887d552be))
+
+
+### Bug Fixes
+
+* **hermes_agent:** give the Vikunja task expert no web or image tools ([#65](https://github.com/jpe-ansible/ansible-collection-hermes/issues/65)) ([ce9a425](https://github.com/jpe-ansible/ansible-collection-hermes/commit/ce9a425819f767b897ddfe04351c087161683991))
+
+## [0.10.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.9.1...v0.10.0) (2026-12-25)
+
+
+### Features
+
+* **hermes_agent:** run the Splunk reviews as native jobs ([#62](https://github.com/jpe-ansible/ansible-collection-hermes/issues/62)) ([6011563](https://github.com/jpe-ansible/ansible-collection-hermes/commit/6011563c24c9dcd6d8c0d39a6941e01136998e18))
+
+
+### Bug Fixes
+
+* pass credentials to curl through a file descriptor ([649a04c](https://github.com/jpe-ansible/ansible-collection-hermes/commit/649a04ca2e8eaecab04f36b9df543e01ea784a02))
+* pass request headers to curl through a file descriptor ([#64](https://github.com/jpe-ansible/ansible-collection-hermes/issues/64)) ([649a04c](https://github.com/jpe-ansible/ansible-collection-hermes/commit/649a04ca2e8eaecab04f36b9df543e01ea784a02))
+
+## [0.9.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.9.0...v0.9.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **hermes_agent:** let an isolated identity keep its listed locked profiles ([#60](https://github.com/jpe-ansible/ansible-collection-hermes/issues/60)) ([6a6f0ec](https://github.com/jpe-ansible/ansible-collection-hermes/commit/6a6f0ec88855f4f82ecd50a1ed44889566a2c78c))
+
+## [0.9.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.8.1...v0.9.0) (2026-12-24)
+
+
+### Features
+
+* **hermes_agent:** run listed profiles on an isolated identity ([#57](https://github.com/jpe-ansible/ansible-collection-hermes/issues/57)) ([fe0e8ad](https://github.com/jpe-ansible/ansible-collection-hermes/commit/fe0e8ad50c68bd00372c194ade61b69cc6548e99))
+
+## [0.8.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.8.0...v0.8.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **hermes_agent:** deliver the computer-use watch to the news channel ([#55](https://github.com/jpe-ansible/ansible-collection-hermes/issues/55)) ([b0b1696](https://github.com/jpe-ansible/ansible-collection-hermes/commit/b0b169646f1673d0880ffcc995e27ca7a20096d3))
+
+## [0.8.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.7.0...v0.8.0) (2026-12-24)
+
+
+### Features
+
+* **hermes_agent:** add channel instructions, bot loop guard and two watches ([0ec0474](https://github.com/jpe-ansible/ansible-collection-hermes/commit/0ec0474b7b384138ca2fce81bb92f0db3c47d3f0))
+* **hermes_agent:** channel instructions, bot loop guard, working card tools and two watches ([#53](https://github.com/jpe-ansible/ansible-collection-hermes/issues/53)) ([0ec0474](https://github.com/jpe-ansible/ansible-collection-hermes/commit/0ec0474b7b384138ca2fce81bb92f0db3c47d3f0))
+
+
+### Bug Fixes
+
+* **hermes_agent:** let the credential canary post each finding once ([cd8a848](https://github.com/jpe-ansible/ansible-collection-hermes/commit/cd8a848e570ea7423627803fd51ca1d371b19a96))
+* report each credential finding once ([#51](https://github.com/jpe-ansible/ansible-collection-hermes/issues/51)) ([cd8a848](https://github.com/jpe-ansible/ansible-collection-hermes/commit/cd8a848e570ea7423627803fd51ca1d371b19a96))
+
+## [0.7.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.6.0...v0.7.0) (2026-12-24)
+
+
+### Features
+
+* **agent:** qwen-code-local run j-d1e41ff01d6cbc95 ([168c34d](https://github.com/jpe-ansible/ansible-collection-hermes/commit/168c34d8e0567d7bd6e10abf266679df5cd3e8ce))
+* describe the arguments of hindsight_bank_dr ([#49](https://github.com/jpe-ansible/ansible-collection-hermes/issues/49)) ([168c34d](https://github.com/jpe-ansible/ansible-collection-hermes/commit/168c34d8e0567d7bd6e10abf266679df5cd3e8ce))
+
+## [0.6.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.5.0...v0.6.0) (2026-12-24)
+
+
+### Features
+
+* **hermes_agent:** move the pinned skills repository to its current main ([da9ddb8](https://github.com/jpe-ansible/ansible-collection-hermes/commit/da9ddb804eb4c6e11cfc4c8a0dafa557a8b0a71e))
+* **hermes_agent:** move the pinned skills repository to its current main ([#44](https://github.com/jpe-ansible/ansible-collection-hermes/issues/44)) ([a3d6dc3](https://github.com/jpe-ansible/ansible-collection-hermes/commit/a3d6dc37eb46855c24b71e005358cf4d3dcb266c))
+* **hermes_agent:** move the pinned skills repository to its current main ([#47](https://github.com/jpe-ansible/ansible-collection-hermes/issues/47)) ([185a917](https://github.com/jpe-ansible/ansible-collection-hermes/commit/185a91739b3b4c946c0387e52c351036c500da52))
+
+
+### Bug Fixes
+
+* **ci:** set the Molecule limit from measured times ([#43](https://github.com/jpe-ansible/ansible-collection-hermes/issues/43)) ([016e4b3](https://github.com/jpe-ansible/ansible-collection-hermes/commit/016e4b39b232c525b7e0ea76e1591c3d82db8862))
+* **hermes_agent:** give the Vikunja tool server the guest's proxy settings ([#48](https://github.com/jpe-ansible/ansible-collection-hermes/issues/48)) ([5255900](https://github.com/jpe-ansible/ansible-collection-hermes/commit/5255900b600ebb3806d1a29648f7600893509991))
+* **hermes_agent:** keep only the shared entries in the capability table ([#42](https://github.com/jpe-ansible/ansible-collection-hermes/issues/42)) ([6e668ae](https://github.com/jpe-ansible/ansible-collection-hermes/commit/6e668ae92a60ea054290e8670bf9f7488825bf4e))
+
 ## [0.5.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.4.0...v0.5.0) (2026-12-23)
 
 

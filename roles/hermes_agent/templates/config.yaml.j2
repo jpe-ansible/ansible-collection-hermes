@@ -19,14 +19,9 @@ model:
   # Read at agent_init.py as the top-priority override in
   # get_model_context_length.
   context_length: {{ hermes_agent_model_context_length }}
-  # ROOT CAUSE of the "Cannot compress further" death loop: the backend
-  # hard-caps one response to 8192 output tokens, but the `custom` provider
-  # profile defaults max_tokens to 65536. Hermes' error_classifier
-  # misclassifies the resulting 400 as context overflow (it matches the
-  # substring "max_tokens" in ANY error) and compresses an already-minimal
-  # conversation. Capping model.max_tokens at the server's real limit means
-  # the oversized request is never sent, so the misclassification never
-  # triggers.
+  # The backend caps one response at 8192 tokens and the `custom` provider asks
+  # for 65536. Hermes reads that 400 as context overflow (any "max_tokens"
+  # error) and compresses until "Cannot compress further". Cap it here.
   max_tokens: {{ hermes_agent_model_max_tokens }}
   # Resolved from .env at runtime (the LiteLLM router master key).
   api_key: '${HERMES_AGENT_MODEL_API_KEY}'
@@ -39,7 +34,7 @@ model_catalog:
 
 {% set _pepper = (hermes_agent_is_isolated | bool) %}
 {% set _pepper_research = _pepper and (hermes_agent_pepper_research_enabled | default(false) | bool) %}
-{% set _disabled_web_toolsets = [] if hermes_agent_web_backend | default('') | length > 0 else ['web', 'search'] %}
+{% set _disabled_web_toolsets = [] if hermes_agent_web_backend | default('') | length > 0 or hermes_agent_web_search_via_router | bool else ['web', 'search'] %}
 memory:
   nudge_interval: {{ hermes_agent_memory_nudge_interval | int }}
 {% if hermes_agent_memory_provider | length > 0 %}
@@ -73,7 +68,7 @@ agent:
   # on top — see defaults/main.yml for the policy rationale).
   # v0.23.0 toolsets.py CLIENT_SURFACE_TOOLSETS: project, desktop_ui, catalog.
 {% set _pepper_denied = ['terminal', 'code_execution', 'web', 'search', 'browser', 'file', 'memory', 'skills', 'delegation', 'project', 'desktop_ui', 'catalog'] %}
-  disabled_toolsets: {{ (hermes_agent_disabled_toolsets + _disabled_web_toolsets + ((_pepper_denied | reject('in', ['web', 'search', 'file', 'memory', 'skills'] if _pepper_research else []) | list) if _pepper else [])) | unique | list | to_json }}
+  disabled_toolsets: {{ (hermes_agent_disabled_toolsets + _disabled_web_toolsets + ((hermes_agent_capabilities | default({})).denied_toolsets | default([])) + ((_pepper_denied| reject('in', ['web', 'search', 'file', 'memory', 'skills'] if _pepper_research else []) | list) if _pepper else [])) | unique | list | to_json }}
 {{ context_limits.tool_output_tools_delegation(hermes_agent_context_limits) }}
 
 # Local execution backend (the LXC is the blast-radius boundary).
@@ -81,13 +76,7 @@ terminal:
   backend: local
   timeout: 180
 
-# Web research backend, pinned when configured. With no backend, agent.disabled_toolsets
-# denies web and search for every run. web_extract reads pages when Firecrawl is enabled.
-web:
-  backend: {{ hermes_agent_web_backend }}
-{% if hermes_agent_web_extract_backend %}
-  extract_backend: {{ hermes_agent_web_extract_backend }}
-{% endif %}
+{% include 'config-web.yaml.j2' %}
 {{ context_limits.web(hermes_agent_context_limits) }}
 
 {% include 'config-browser.yaml.j2' %}
@@ -145,21 +134,16 @@ curator:
 
 {% include 'config-gateway.yaml.j2' %}
 
-# H-17 per-platform tool policy, enforced by the runner's toolset resolution
-# (never the prompt). Each list is the NATIVE-toolset envelope for that
-# platform; enabled MCP servers layer on via upstream's platform-tools
-# semantics. Rationale and per-platform exclusions live in defaults/main.yml.
+# H-17 per-platform tool policy, enforced by the runner (never the prompt).
+# Enabled MCP servers layer on top. Rationale lives in defaults/main.yml.
 platform_toolsets:
-{% if _pepper_research %}
-  cli: [kanban]
-  cron: {{ hermes_agent_pepper_research_toolsets | to_json }}
+{% if _pepper %}
+{% set _tools = hermes_agent_pepper_research_toolsets if _pepper_research else ['kanban'] %}
+  cli: {{ _tools | to_json }}
+{% set _a2a = ['a2a'] if hermes_agent_a2a_peers else [] %}
+  cron: {{ (_tools + _a2a) | to_json }}
   api_server: [kanban]
-  slack: {{ (hermes_agent_pepper_research_toolsets + ['messaging']) | to_json }}
-{% elif _pepper %}
-  cli: [kanban]
-  cron: [kanban]
-  api_server: [kanban]
-  slack: [kanban, messaging]
+  slack: {{ (_tools + ['messaging'] + _a2a + hermes_agent_slack_scheduling_toolsets) | to_json }}
 {% else %}
   cron: {{ hermes_agent_cron_toolsets | to_json }}
 {% if hermes_agent_api_server_key | length > 0 %}
@@ -309,15 +293,12 @@ mcp_servers:
 {% endif %}
 {% if _mcp_crawl4ai %}
   # Crawl4AI page reader — read a web page as markdown (the single `md` tool)
-  # via the shared agentgateway /crawl4ai route; the agent sends its gateway
-  # key, the gateway holds the upstream bearer token (agentgateway defaults).
   crawl4ai:
     {{ mcp.settings() }}
     url: "{{ hermes_agent_crawl4ai_mcp_url }}"
-{% if 'crawl4ai' in (hermes_agent_owned_mcp_slugs | default([])) %}
     headers:
-      X-Agent-Key: "${HERMES_AGENT_GATEWAY_KEY}"
-{% endif %}
+      Authorization: "Bearer ${HERMES_AGENT_MODEL_API_KEY}"
+      x-mcp-servers: "crawl4ai"
 {% endif %}
 {% if _mcp_nautobot %}
   # Nautobot SoT — read-only, via the gateway /nautobot route. Disabled by

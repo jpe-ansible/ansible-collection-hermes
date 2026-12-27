@@ -1,0 +1,18 @@
+---
+# Named profiles of an isolated identity (hermes_agent_isolated). It runs no shared operating profile; its
+# inventory lists its own here, as rows with the fields of hermes_agent_profiles. Such a row may own a Slack
+# channel (152-profile-slack-routes.yml), have no MCP server, and set `vision_model`: the profile's model then
+# sees every photo itself, and its vision_analyze tool asks `vision_model`.
+hermes_agent_isolated_profiles: []
+# Where their hermes_<name>_llm_router_key and hermes_<name>_api_server_key come from: the identity's own OpenBao
+# domain, never the shared apps domain.
+hermes_agent_isolated_profile_secrets: "{{ hermes_agent_bao | default({}) }}"
+
+# Tool servers that run as a child process on the guest, for a server that must read the guest's files.
+# Each key is the name a profile lists in `mcp`:
+#   package  the pinned requirement for `uv tool install`
+#   command  the program that the package installs
+#   env      the server's settings; they go into the .env of a profile that lists the server and no other
+#   tools    the tools Hermes offers to the model; every other tool stays hidden
+hermes_agent_local_mcp_servers: {}
+hermes_agent_local_mcp_dir: /usr/local/lib/hermes-local-mcp

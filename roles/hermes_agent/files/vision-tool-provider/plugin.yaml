@@ -1,0 +1,5 @@
+---
+name: custom
+kind: model-provider
+version: 1.0.0
+description: The bundled custom provider, with vision_analyze answered by auxiliary.vision

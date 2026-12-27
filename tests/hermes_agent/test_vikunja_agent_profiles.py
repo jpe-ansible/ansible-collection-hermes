@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import re
 
-from _shell_harness_shared import defaults_of
+
+from _shell_harness_shared import defaults_of, render
 
 
 GATE = "llm_router_hermes_vikunja_clerk_variants_enabled"
@@ -46,6 +47,16 @@ def _defaults() -> dict:
     return defaults_of("hermes_agent")
 
 
+def test_vikunja_token_does_not_grant_direct_access():
+    defaults = _defaults()
+    assert defaults["hermes_agent_vikunja_mcp_enabled"] is False
+    defaults["hermes_agent_vikunja_api_token"] = "set"
+    assert render(defaults["hermes_agent_vikunja_mcp_available"], defaults) == "False"
+    orchestrator = next(p for p in defaults["hermes_agent_profiles"] if p["name"] == "orchestrator")
+    assert "vikunja" not in orchestrator.get("mcp", [])
+    assert "vikunja" not in orchestrator.get("env", [])
+
+
 def _profiles_by_name() -> dict[str, dict]:
     return {
         profile["name"]: profile
@@ -69,11 +80,13 @@ def test_new_profiles_are_locked_minimal_single_server_rows() -> None:
         profile = profiles[name]
         bank = name in BANKED
         guarded = name.startswith(("vikunja-clerk", "vikunja-windows"))
+        thinks = guarded or name.startswith("vikunja-triage")
         assert set(profile) == (
             LOCKED_KEYS
             | ({"memory_bank_id"} if bank else set())
             | ({"memory_enabled"} if bank and name.startswith("vikunja-clerk") else set())
-            | ({"plugins"} if guarded else {"thinking"})
+            | ({"plugins"} if guarded else set())
+            | (set() if thinks else {"thinking"})
         )
         if bank:
             assert profile["memory_bank_id"] == "{{ hermes_agent_vikunja_memory_bank_id }}"

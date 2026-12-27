@@ -290,13 +290,6 @@ See also [patches-tool-schema.md](patches-tool-schema.md).
 - Reason: deterministic no-LLM board digest; upstream ships no board digest
 - Evidence: [kanban_watchers.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/gateway/kanban_watchers.py)
 
-## `templates/splunk-digest.py.j2`, `templates/splunk-triage.py.j2`, `templates/splunk-wired-trajectory.py.j2`
-
-- Upstream file: —
-- Decision: KEEP
-- Reason: Splunk integrations; upstream has no Splunk surface
-- Evidence: [v0.23.4](https://github.com/NousResearch/hermes-agent/releases/tag/v0.23.4)
-
 Patches retired earlier (cron exit-code propagation, compressor-scan clamp,
 completion-gate arity, goal-loop quiet flag, protocol-violation handling,
 runner-reported failure routing, inactivity-comparison guard) are documented

@@ -1,0 +1,202 @@
+---
+argument_specs:
+  main:
+    short_description: >-
+      Export every Hindsight bank to object storage on a nightly timer and
+      prove the restore path with a scheduled drill.
+    description: >-
+      The role deploys no container of its own: it shells into the
+      already-running Hindsight container to export every bank as a portable
+      archive (no embeddings, re-embedded on import), stores the archives in a
+      dedicated object-storage bucket under a script-side retention prune, and
+      periodically imports the newest archive into a throwaway scratch bank to
+      prove the restore path works.
+    options:
+      hindsight_bank_dr_enabled:
+        type: bool
+        description:
+          - >-
+            Whether the export and restore-drill jobs are configured,
+            following the shared Hindsight service switch and defaulting to
+            false; when false, the role stops and disables any units already
+            on the host.
+      hindsight_bank_dr_jobs:
+        type: list
+        elements: str
+        default:
+          - hindsight-bank-export
+          - hindsight-bank-dr-drill
+        description:
+          - >-
+            The DR jobs whose systemd timer and service units the role
+            manages; the disabled path stops and disables every listed job's
+            units.
+      hindsight_bank_dr_container_name:
+        type: str
+        description:
+          - >-
+            Name of the already-running Hindsight container the export and
+            drill jobs shell into, taken from the hindsight_docker role's
+            container-name variable and falling back to 'hindsight'.
+      hindsight_bank_dr_api_port:
+        type: int
+        description:
+          - >-
+            Port the Hindsight API listens on inside the container, taken
+            from the hindsight_docker role's API-port variable and otherwise
+            from the inventory-owned memory-port constants; the role fails
+            when neither source is available.
+      hindsight_bank_dr_api_key:
+        type: str
+        no_log: true
+        description:
+          - >-
+            Bearer token the export and drill scripts present to the
+            Hindsight API, taken from the application secrets the play
+            supplies; the role fails when it was not supplied.
+      hindsight_bank_dr_staging_dir:
+        type: path
+        default: /var/lib/hindsight-bank-dr
+        description:
+          - >-
+            Directory on the target host where the export and drill scripts
+            stage their local zip files during a run.
+      hindsight_bank_dr_s3_bucket:
+        type: str
+        default: hindsight-bank-exports
+        description:
+          - >-
+            Dedicated object-storage bucket holding the nightly bank-export
+            archives.
+      hindsight_bank_dr_s3_prefix:
+        type: str
+        default: banks
+        description:
+          - >-
+            Key prefix inside the bucket under which the date-prefixed export
+            archives are stored.
+      hindsight_bank_dr_bao_addr:
+        type: str
+        description:
+          - >-
+            Address of the secret store the role logs into to read the
+            bucket's read-write credential, taken from the BAO_ADDR
+            environment variable and empty when unset.
+      hindsight_bank_dr_bao_role_id:
+        type: str
+        no_log: true
+        description:
+          - >-
+            AppRole id the secret-store login uses, taken from the
+            CONVERGE_ROLE_ID environment variable and falling back to
+            OPENBAO_APPROLE_ANSIBLE_ROLE_ID.
+      hindsight_bank_dr_bao_secret_id:
+        type: str
+        no_log: true
+        description:
+          - >-
+            AppRole secret id paired with the role id, taken from the
+            CONVERGE_SECRET_ID environment variable and falling back to
+            OPENBAO_APPROLE_ANSIBLE_SECRET_ID.
+      hindsight_bank_dr_bao_validate_certs:
+        type: bool
+        default: true
+        description:
+          - >-
+            Whether the secret-store client verifies the store's TLS
+            certificate.
+      hindsight_bank_dr_bao_kv_mount:
+        type: str
+        default: secret
+        description:
+          - >-
+            Key-value mount the bucket credential is read from.
+      hindsight_bank_dr_bao_kv_path:
+        type: str
+        default: rustfs/hindsight-bank-exports/rw
+        description:
+          - >-
+            Path within the mount holding the bucket's access key, secret
+            key, region and endpoint fields.
+      hindsight_bank_dr_retention_days:
+        type: int
+        default: 14
+        description:
+          - >-
+            Age in days beyond which the export script prunes date-prefixed
+            export objects from the bucket.
+      hindsight_bank_dr_export_on_calendar:
+        type: str
+        default: "*-*-* 06:40:00 UTC"
+        description:
+          - >-
+            systemd OnCalendar schedule of the nightly export timer.
+      hindsight_bank_dr_export_randomized_delay_sec:
+        type: int
+        default: 300
+        description:
+          - >-
+            Randomized delay, in seconds, that the export timer adds to its
+            scheduled start.
+      hindsight_bank_dr_drill_on_calendar:
+        type: str
+        default: "Sun *-*-* 06:55:00 UTC"
+        description:
+          - >-
+            systemd OnCalendar schedule of the weekly restore-drill timer.
+      hindsight_bank_dr_drill_randomized_delay_sec:
+        type: int
+        default: 300
+        description:
+          - >-
+            Randomized delay, in seconds, that the drill timer adds to its
+            scheduled start.
+      hindsight_bank_dr_service_timeout:
+        type: str
+        default: 6h
+        description:
+          - >-
+            systemd TimeoutStartSec bound applied to both oneshot export and
+            drill services.
+      hindsight_bank_dr_drill_bank:
+        type: str
+        default: ""
+        description:
+          - >-
+            Bank the restore drill imports; empty makes the drill pick the
+            most recently written bank automatically.
+      hindsight_bank_dr_drill_scratch_bank_prefix:
+        type: str
+        default: dr-drill-scratch
+        description:
+          - >-
+            Prefix of the throwaway bank the drill imports into; the run
+            timestamp is appended to keep it unique.
+      hindsight_bank_dr_drill_recall_query:
+        type: str
+        default: ""
+        description:
+          - >-
+            Optional query the drill runs against the restored scratch bank
+            as an advisory recall check; empty skips the check.
+      hindsight_bank_dr_export_healthcheck_url:
+        type: str
+        default: ""
+        description:
+          - >-
+            Deadman-switch ping URL the export job reports success and
+            failure to; empty disables the ping.
+      hindsight_bank_dr_drill_healthcheck_url:
+        type: str
+        default: ""
+        description:
+          - >-
+            Deadman-switch ping URL the drill job reports success and
+            failure to; empty disables the ping.
+      hindsight_bank_dr_syslog_identifier:
+        type: str
+        default: hindsight
+        description:
+          - >-
+            journald SyslogIdentifier both units log under, riding the log
+            route the Hindsight container already uses.

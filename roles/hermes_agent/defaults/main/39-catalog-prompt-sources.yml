@@ -21,6 +21,13 @@ hermes_agent_catalog_prompt_sources:
     prompt_file: hermes-pepper-follow-up.md
   hermes_agent_pepper_daily_summary_cron_prompt:
     prompt_file: hermes-pepper-daily-summary.md
+  hermes_agent_pepper_computer_use_watch_cron_prompt:
+    prompt_file: hermes-pepper-computer-use-watch.md
+  hermes_agent_pepper_marketplace_watch_cron_prompt:
+    prompt_file: hermes-pepper-marketplace-watch.md
+    template_vars:
+      hermes_agent_hermes_home: "{{ hermes_agent_hermes_home }}"
+      hermes_agent_slack_muse_user_id: "{{ hermes_agent_slack_muse_user_id }}"
   hermes_agent_anomaly_hunt_cron_prompt:
     prompt_file: hermes-anomaly-hunt.md
   hermes_agent_app_seeding_cron_prompt:

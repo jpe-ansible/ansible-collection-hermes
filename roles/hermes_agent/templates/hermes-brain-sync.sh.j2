@@ -63,7 +63,7 @@ if [[ -z "${TOKEN}" ]]; then
   exit 0
 fi
 
-CANDIDATE="$(curl -fsS --max-time 10 -H "X-Vault-Token: ${TOKEN}" \
+CANDIDATE="$(curl -fsS --max-time 10 -H @<(printf 'X-Vault-Token: %s\n' "${TOKEN}") \
   "${BAO_ADDR}/v1/secret/data/${BAO_PATH}" \
   | jq -r ".data.data.${BAO_FIELD} // empty")"
 if [[ -z "${CANDIDATE}" ]]; then
@@ -85,7 +85,7 @@ if [[ -z "${ROUTER_KEY}" ]]; then
   exit 0
 fi
 
-SAFE="$(curl -fsS --max-time 10 -H "Authorization: Bearer ${ROUTER_KEY}" \
+SAFE="$(curl -fsS --max-time 10 -H @<(printf 'Authorization: Bearer %s\n' "${ROUTER_KEY}") \
   "${ROUTER_BASE_URL}/model/info" \
   | jq -r --arg m "${CANDIDATE}" \
     '[.data[]? | select(.model_name==$m) | select(.model_info.max_input_tokens != null)] | length > 0')"

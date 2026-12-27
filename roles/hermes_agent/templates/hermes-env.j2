@@ -7,6 +7,11 @@
 # (defaults/main/20-brain-and-slack.yml) IS this value — mandatory there, no
 # master-key fallback.
 HERMES_AGENT_MODEL_API_KEY={{ hermes_agent_model_api_key }}
+{% if hermes_agent_web_search_via_router | bool %}
+# Web search goes to the router with this store's own key.
+PERPLEXITY_API_KEY={{ hermes_agent_model_api_key }}
+PERPLEXITY_BASE_URL={{ hermes_agent_web_search_url }}
+{% endif %}
 
 {% include 'hermes-env-operational.j2' %}
 
@@ -89,7 +94,7 @@ HOMEASSISTANT_MCP_TOKEN={{ hermes_agent_homeassistant_mcp_token }}
 BAMBUDDY_MCP_URL={{ hermes_agent_bambuddy_mcp_url }}
 BAMBUDDY_MCP_TOKEN={{ hermes_agent_bambuddy_mcp_token }}
 {% endif %}
-VIKUNJA_API_TOKEN={{ hermes_agent_vikunja_api_token }}
+VIKUNJA_API_TOKEN={{ hermes_agent_vikunja_api_token if hermes_agent_vikunja_mcp_enabled | bool else '' }}
 
 # Official Browser Use CLI, connected only to the local managed Chromium CDP
 # service. No Browser Use Cloud backend or credential is configured here.

@@ -1,8 +1,9 @@
 ---
 collections:
   # community.docker: docker_compose_v2 for the web UI containers.
-  - name: community.docker
-    version: ">=5.4.1"
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: ade613b433b4511d918141ad926b88b5c623a207 # 5.4.2
   - name: https://github.com/jpe-ansible/ansible-collection-platform.git
     type: git
     version: v0
@@ -22,3 +23,25 @@ collections:
   - name: https://github.com/jpe-ansible/ansible-collection-ci.git
     type: git
     version: v0
+  # Dependencies of the collections above and of Molecule, from their source repositories at the release commit.
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c # 2.2.2
+  - name: https://github.com/ansible-collections/ansible.windows.git
+    type: git
+    version: 98db4820cc64ffaecaa2098c367e0419b9e2143d # 3.10.0
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: cc761228a823927e5e9e85a6d8b0683aa0269ddd # 14.1.0
+  - name: https://github.com/ansible-collections/community.hashi_vault.git
+    type: git
+    version: 1b1698a6e065d88663c8cd460bdb1998aca00aeb # 7.1.0
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 5f70dd8678885157cb186e8b64382a30cab3e12f # 1.1.5
+  - name: https://github.com/ansible-collections/community.postgresql.git
+    type: git
+    version: b71ac53bb95a8d04686c103b02be80b358e6fd9b # 5.1.5
+  - name: https://github.com/ansible-collections/kubernetes.core.git
+    type: git
+    version: a58580960110c95154d925dda47f7bfa1ac4aea5 # 7.0.0

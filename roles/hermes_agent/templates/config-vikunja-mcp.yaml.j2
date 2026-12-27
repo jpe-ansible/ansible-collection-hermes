@@ -7,6 +7,9 @@
       PATH: "{{ hermes_agent_node_prefix }}/bin:/usr/local/bin:/usr/bin:/bin"
       VIKUNJA_URL: "{{ hermes_agent_vikunja_mcp_api_url }}"
       VIKUNJA_API_TOKEN: "${VIKUNJA_API_TOKEN}"
+{% for key, value in (hermes_agent_proxy_environment if hermes_agent_proxy_only | bool else {}) | dictsort %}
+      {{ key }}: {{ value | to_json }}
+{% endfor %}
 {% else %}
     url: "{{ hermes_agent_vikunja_mcp_url }}"
 {% endif %}
