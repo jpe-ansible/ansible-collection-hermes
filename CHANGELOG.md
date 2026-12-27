@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.19.2...v0.19.3) (2026-12-27)
+
+
+### Performance
+
+* **hermes_ui_docker:** pull the prebuilt Mission Control image ([#116](https://github.com/jpe-ansible/ansible-collection-hermes/issues/116)) ([15153c2](https://github.com/jpe-ansible/ansible-collection-hermes/commit/15153c2f3b6e36f7f8e970e7cba8be4bd0f70b30))
+
 ## [0.19.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.19.1...v0.19.2) (2026-12-27)
 
 
