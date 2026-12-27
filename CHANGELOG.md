@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.22.1...v0.22.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **hermes_agent:** wait longer for a busy model ([#126](https://github.com/jpe-ansible/ansible-collection-hermes/issues/126)) ([c36a87f](https://github.com/jpe-ansible/ansible-collection-hermes/commit/c36a87f1759aee57914f24486a11b7e6c889cc94))
+
 ## [0.22.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.22.0...v0.22.1) (2026-12-27)
 
 
