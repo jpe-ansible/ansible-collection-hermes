@@ -57,7 +57,6 @@
     group: root
     mode: "0600"
   no_log: true
-  notify: Restart hindsight
 
 - name: Deploy hindsight via docker compose
   community.docker.docker_compose_v2:
@@ -68,9 +67,6 @@
 - name: Stage the requested Hindsight image without starting it
   ansible.builtin.import_tasks: stage_stopped.yml
   when: not (hindsight_service_enabled | default(false) | bool)
-
-- name: Apply pending Hindsight handlers before checking the requested state
-  ansible.builtin.meta: flush_handlers
 
 # =============================================================================
 # Health check — /health is the same endpoint Traefik's pool check uses.

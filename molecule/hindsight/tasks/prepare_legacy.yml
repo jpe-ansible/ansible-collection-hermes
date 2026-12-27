@@ -22,8 +22,8 @@
   ansible.builtin.command: docker exec hindsight-postgres pg_isready -U hindsight
   register: hindsight_fixture_pg
   until: hindsight_fixture_pg.rc == 0
-  retries: 30
-  delay: 2
+  retries: 60
+  delay: 1
   changed_when: false
 
 - name: Discover the Docker bridge gateway
@@ -53,8 +53,8 @@
     hindsight_docker_worker_id: hindsight-test
     ai_orchestration_otel_endpoint: "http://127.0.0.1:9/molecule-fixture"
     hindsight_docker_startup_timeout: 300
-    hindsight_docker_health_retries: 18
-    hindsight_docker_health_delay: 5
+    hindsight_docker_health_retries: 90
+    hindsight_docker_health_delay: 1
   block:
     - name: Initialize the fresh fixture using the legacy image
       ansible.builtin.include_role:
