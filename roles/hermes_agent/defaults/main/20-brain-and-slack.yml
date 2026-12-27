@@ -185,6 +185,8 @@ hermes_agent_slack_bot_token: >-
      if hermes_agent_id not in hermes_agent_secondary_identities else '' }}
 hermes_agent_slack_app_token: >-
   {{ lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_APP_TOKEN') | default('', true) }}
+# renovate: datasource=npm depName=slack-mcp-server
+hermes_agent_slack_mcp_version: "1.3.0"
 # Every identity allows the shared SLACK_MEMBER_ID list, plus the members in its
 # own SLACK_<PREFIX>_MEMBER_ID. Both are comma-separated; the result is deduplicated.
 hermes_agent_slack_allowed_users: >-

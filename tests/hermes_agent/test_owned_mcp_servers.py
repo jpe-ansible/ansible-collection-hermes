@@ -102,6 +102,26 @@ def _mcp_servers(rendered: str) -> dict:
     return servers
 
 
+def test_slack_bot_gets_only_member_channels_history_and_replies() -> None:
+    template = _jinja_env().get_template("config.yaml.j2")
+    context = _config_context("example-agent")
+    context.update(hermes_agent_slack_bot_token="", hermes_agent_proxy_only=False)
+    assert "slack" not in _mcp_servers(template.render(**context))
+
+    context["hermes_agent_slack_bot_token"] = "fixture-bot-token"
+    rendered = template.render(**context)
+    assert "fixture-bot-token" not in rendered
+    server = _mcp_servers(rendered)["slack"]
+    tools = ["channels_me", "conversations_history", "conversations_replies"]
+    assert server["command"] == "/usr/local/bin/slack-mcp-server"
+    assert server["args"] == ["--transport", "stdio", "--no-cache"]
+    assert server["env"] == {
+        "SLACK_MCP_XOXB_TOKEN": "${SLACK_BOT_TOKEN}",
+        "SLACK_MCP_ENABLED_TOOLS": ",".join(tools),
+    }
+    assert server["tools"] == {"include": tools, "resources": False, "prompts": False}
+
+
 def test_notion_mcp_is_presence_gated_and_read_only() -> None:
     env = _jinja_env()
     context = _config_context("example-agent")
