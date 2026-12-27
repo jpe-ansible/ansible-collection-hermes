@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.18.0...v0.19.0) (2026-12-27)
+
+
+### Features
+
+* **hermes_agent:** let the Vikunja triage agent think before it files ([#67](https://github.com/jpe-ansible/ansible-collection-hermes/issues/67)) ([a4d7d50](https://github.com/jpe-ansible/ansible-collection-hermes/commit/a4d7d508d3e68813499e4608703e6c77de4ae4f3))
+
 ## [0.18.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.17.2...v0.18.0) (2026-12-27)
 
 
