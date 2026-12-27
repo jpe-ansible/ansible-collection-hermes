@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.22.0...v0.22.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **renovate:** track every version pin ([#124](https://github.com/jpe-ansible/ansible-collection-hermes/issues/124)) ([b39406e](https://github.com/jpe-ansible/ansible-collection-hermes/commit/b39406e0b28ac2f4d3c7d2a57ae98e75725517fb))
+
 ## [0.22.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.21.0...v0.22.0) (2026-12-27)
 
 
