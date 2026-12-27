@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.19.3...v0.20.0) (2026-12-27)
+
+
+### Features
+
+* **hermes_agent:** let Slack bots read joined channels and threads ([#119](https://github.com/jpe-ansible/ansible-collection-hermes/issues/119)) ([12f2e72](https://github.com/jpe-ansible/ansible-collection-hermes/commit/12f2e726d71f37737642541dc6fb35a0e15294ba))
+
 ## [0.19.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.19.2...v0.19.3) (2026-12-27)
 
 
