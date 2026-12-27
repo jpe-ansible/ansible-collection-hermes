@@ -29,7 +29,7 @@ def test_youtrack_rendering_uses_isolated_posture_and_environment_substitution()
     env.filters.update(bool=bool, to_json=json.dumps)
     context = {f'hermes_agent_{name}_mcp_enabled': False for name in [
         'splunk', 'context7', 'docs', 'grep', 'vikunja', 'nautobot']}
-    context.update(hermes_agent_splunk_access=False, hermes_agent_youtrack_mcp_enabled=True,
+    context.update(_slack_on=False, hermes_agent_splunk_access=False, hermes_agent_youtrack_mcp_enabled=True,
                    hermes_agent_youtrack_mcp_url='fixture-url', hermes_agent_youtrack_mcp_token='fixture-token',
                    hermes_agent_youtrack_mcp_tools=['get_issue', 'add_issue_comment'],
                    hermes_agent_mcp_tool_timeout_seconds=180)

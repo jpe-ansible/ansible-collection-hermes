@@ -90,15 +90,23 @@
     group: "{{ hermes_agent_user }}"
     mode: "0750"
 
-# Node.js and npm run markdownlint-cli2, which the repo-crawl skill's detect.py
-# needs on PATH (check D6), and the globally installed Notion MCP server. Gated
-# on those features, unlike the scripts above: a Node.js + npm install is real
-# guest footprint not worth paying for on every hermes_agent guest.
-- name: Install Node.js and npm (markdownlint-cli2 and Notion MCP runtime)
+- name: Install Node.js and npm for repo-crawl and local MCP servers
   ansible.builtin.apt:
     name: [nodejs, npm]
     state: present
-  when: hermes_agent_repo_crawl_enabled | bool or hermes_agent_notion_mcp_enabled | bool
+  when: >-
+    hermes_agent_repo_crawl_enabled | bool or hermes_agent_notion_mcp_enabled | bool
+    or hermes_agent_slack_bot_token | length > 0
+  tags: [hermes_config, hermes_profiles_env]
+
+- name: Install the Slack MCP server, pinned
+  community.general.npm:
+    name: slack-mcp-server
+    version: "{{ hermes_agent_slack_mcp_version }}"
+    global: true
+  environment: "{{ hermes_agent_guest_environment }}"
+  when: hermes_agent_slack_bot_token | length > 0
+  tags: [hermes_config, hermes_profiles_env]
 
 - name: Install markdownlint-cli2, pinned (repo-crawl detect.py check D6)
   community.general.npm:
