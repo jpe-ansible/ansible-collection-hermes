@@ -126,3 +126,24 @@
   when:
     - hermes_agent_webapp_enabled | bool
     - not ansible_check_mode
+
+- name: Gate — the Hermes Webapp renderer index exists
+  ansible.builtin.stat:
+    path: "{{ hermes_agent_install_dir }}/apps/desktop/dist-webapp/index.html"
+  register: hermes_agent_webapp_renderer
+  changed_when: false
+  when:
+    - hermes_agent_webapp_enabled | bool
+    - not ansible_check_mode
+
+- name: Gate — fail when the Hermes Webapp renderer is missing
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - hermes_agent_webapp_renderer.stat.exists
+    fail_msg: >-
+      {{ hermes_agent_install_dir }}/apps/desktop/dist-webapp/index.html is absent.
+      The Hermes Webapp cannot serve its renderer without this bundle.
+  when:
+    - hermes_agent_webapp_enabled | bool
+    - not ansible_check_mode

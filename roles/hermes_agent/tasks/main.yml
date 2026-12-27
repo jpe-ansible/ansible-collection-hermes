@@ -212,9 +212,14 @@
   environment: "{{ hermes_agent_guest_environment }}"
   tags: hermes_runtime_install
 
-# Before config_and_content.yml: Hermes 0.23 browser_exec needs the local
-# Chromium settings, and the terminal Browser Use CLI uses the same system
-# browser through its loopback-only CDP service.
+- name: Build the Hermes Webapp bundle when enabled
+  ansible.builtin.import_tasks: webapp_build.yml
+  when:
+    - hermes_agent_webapp_enabled | bool
+    - not ansible_check_mode
+  tags: hermes_runtime_install
+
+# Browser Use and Hermes browser_exec need Chromium's loopback CDP service before config.
 - name: Chromium and Browser Use CLI (browser tool surfaces)
   ansible.builtin.import_tasks: browser.yml
   environment: "{{ hermes_agent_guest_environment }}"
