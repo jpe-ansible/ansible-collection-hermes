@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.20.0...v0.21.0) (2026-12-27)
+
+
+### Features
+
+* **hermes_agent:** ask tracker questions in Slack and report to profile channels ([#118](https://github.com/jpe-ansible/ansible-collection-hermes/issues/118)) ([d431d52](https://github.com/jpe-ansible/ansible-collection-hermes/commit/d431d52fe59f3c3daeae73af3480b168a084fe8e))
+
 ## [0.20.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.19.3...v0.20.0) (2026-12-27)
 
 
