@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.17.2...v0.18.0) (2026-12-27)
+
+
+### Features
+
+* **hermes_agent:** let agents search the web through the router ([#104](https://github.com/jpe-ansible/ansible-collection-hermes/issues/104)) ([982c537](https://github.com/jpe-ansible/ansible-collection-hermes/commit/982c537b6829b98bbff37ad94290d0056ffa992c))
+
+
+### Bug Fixes
+
+* **hermes_agent:** reach the page reader through the model router ([#107](https://github.com/jpe-ansible/ansible-collection-hermes/issues/107)) ([1859b81](https://github.com/jpe-ansible/ansible-collection-hermes/commit/1859b81d862aee83b4f39270e5022649d887ef17))
+
 ## [0.17.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.17.1...v0.17.2) (2026-12-26)
 
 
