@@ -32,7 +32,7 @@ EXPECTED_RUNS = {
         "nightly": ("pepper-intake-memory-tidy", "19 7 * * *"),
     },
     "vikunja": {
-        "twice a day": ("vikunja-triage-sweep", "12 5,17 * * *"),
+        "hourly": ("vikunja-triage-sweep", "12 * * * *"),
         "morning": ("vikunja-windows-sweep", "50 6 * * *"),
         "nightly": ("vikunja-nightly-maintenance", "31 7 * * *"),
     },

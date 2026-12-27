@@ -100,6 +100,25 @@
       or hermes_agent_slack_app_token | length == 0
       or hermes_agent_slack_home_channel | length == 0
 
+- name: Warn when a tracker profile lacks a Slack channel
+  ansible.builtin.debug:
+    msg: >-
+      {{ item.name }} has no {{ 'question' if has_report else 'report' }} channel in
+      hermes_agent_slack_profile_channels. Skipping {{ 'questions' if has_report else 'all scheduled jobs' }}.
+  vars:
+    has_report: "{{ item.name in hermes_agent_slack_profile_deliver_targets }}"
+  loop: "{{ _hermes_agent_tracker_profiles }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - hermes_agent_id in hermes_agent_job_identities_default
+    - hermes_agent_tracker_cron_enabled | bool
+    - lookup('ansible.builtin.vars', item.feature_gate, default=false) | bool
+    - >-
+      not has_report or
+      hermes_agent_slack_profile_channel_lists.get(item.name, [])[1] | default('') | trim | length == 0
+  tags: hermes_crons
+
 - name: Note that main-channel cron targets are not checked for this identity
   ansible.builtin.debug:
     msg: >-
