@@ -92,11 +92,13 @@ hermes_agent_router_vikunja_write_mcp_enabled: true
 
 # FQDN-first Traefik vhost, no port: the address belongs to DNS.
 hermes_agent_vikunja_url: >-
-  https://vikunja.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
-  or undef('PROXMOX_SUBDOMAIN required (Doppler)') }}
+  {{ hermes_agent_vikunja_bridge_url if hermes_agent_vikunja_bridge_url is defined
+     else 'https://vikunja.' ~ (lookup('env', 'PROXMOX_SUBDOMAIN')
+       or undef('PROXMOX_SUBDOMAIN required (Doppler)')) }}
 # Vikunja API token of this identity's own Vikunja client. Inventory resolves it from the secret store.
 hermes_agent_vikunja_api_token: >-
-  {{ lookup('env', 'HERMES_VIKUNJA_API_TOKEN') | default('', true) }}
+  {{ hermes_agent_vikunja_bridge_token
+     | default(lookup('env', 'HERMES_VIKUNJA_API_TOKEN') | default('', true)) }}
 
 # Identity credentials are injected by inventory, never resolved in role defaults.
 hermes_agent_youtrack_mcp_enabled: false

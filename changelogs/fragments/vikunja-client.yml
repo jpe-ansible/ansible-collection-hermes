@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - hermes_agent - remove the Vikunja board bridge and clean up its unit and files.
+  - hermes_agent - rename ``hermes_agent_vikunja_bridge_token`` to ``hermes_agent_vikunja_api_token``
+    and ``hermes_agent_vikunja_bridge_url`` to ``hermes_agent_vikunja_url``. The role still accepts both old names.

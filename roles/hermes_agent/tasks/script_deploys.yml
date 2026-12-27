@@ -34,7 +34,7 @@
     - splunk-security-digest.py
     - splunk-wired-trajectory.py
 
-# The environment file holds a tracker token with write access.
+# Cleanup removes the retired unit's environment file, script and state.
 - name: Remove the retired Vikunja board bridge files
   ansible.builtin.file:
     path: "{{ hermes_agent_hermes_home }}/{{ item }}"

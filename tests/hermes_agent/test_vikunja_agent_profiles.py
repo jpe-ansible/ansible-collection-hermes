@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import re
 
+import pytest
+from ansible.parsing.dataloader import DataLoader
+from ansible.template import Templar, trust_as_template
 
 from _shell_harness_shared import defaults_of, render
 
@@ -45,6 +48,19 @@ LOCKED_KEYS = {
 
 def _defaults() -> dict:
     return defaults_of("hermes_agent")
+
+
+@pytest.mark.parametrize(("setting", "legacy", "value"), [
+    ("hermes_agent_vikunja_url", "hermes_agent_vikunja_bridge_url", "https://tracker.example.com"),
+    ("hermes_agent_vikunja_api_token", "hermes_agent_vikunja_bridge_token", "test-token"),
+])
+def test_vikunja_inventory_names(setting, legacy, value):
+    defaults = _defaults()
+    variables = {setting: trust_as_template(defaults[setting]), legacy: value}
+    expression = trust_as_template("{{ " + setting + " }}")
+    assert Templar(loader=DataLoader(), variables=variables).template(expression) == value
+    variables[setting] = "override"
+    assert Templar(loader=DataLoader(), variables=variables).template(expression) == "override"
 
 
 def test_vikunja_token_does_not_grant_direct_access():
