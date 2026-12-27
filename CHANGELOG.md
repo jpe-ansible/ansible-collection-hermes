@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.23.1...v0.23.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **hermes_agent:** import the interrupt call in the cron time limit patch ([#132](https://github.com/jpe-ansible/ansible-collection-hermes/issues/132)) ([9221815](https://github.com/jpe-ansible/ansible-collection-hermes/commit/9221815420f08cd50c7bd73a55eeca95b336a40a))
+
 ## [0.23.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.23.0...v0.23.1) (2026-12-27)
 
 
