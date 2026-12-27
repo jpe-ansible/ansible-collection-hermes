@@ -41,21 +41,12 @@ hermes_ui_docker_workspace_hermes_api_token: >-
      | default(lookup('env', 'HERMES_UI_HERMES_API_TOKEN'), true) }}
 
 # --- mission-control ----------------------------------------------------------
-# Upstream publishes ghcr.io/builderz-labs/mission-control, but its
-# NEXT_PUBLIC_GATEWAY_* values are baked into the client bundle at image BUILD
-# time and the published image is built with NEXT_PUBLIC_GATEWAY_OPTIONAL
-# unset (gateway required). This deployment runs mission-control WITHOUT an
-# OpenClaw gateway, so the image is rebuilt locally from a pinned source tag
-# with NEXT_PUBLIC_GATEWAY_OPTIONAL=true baked in — same build-from-source
-# pattern as roles/langgraph_docker's agent-chat-ui build.
-hermes_ui_docker_mission_control_repo: "https://github.com/builderz-labs/mission-control.git"
-hermes_ui_docker_mission_control_ref: "v2.3.0"
+# Built by .github/workflows/mission-control-image.yml: upstream's own image needs an OpenClaw gateway.
+hermes_ui_docker_mission_control_image: >-
+  ghcr.io/jpe-ansible/mission-control:v2.3.0@sha256:6acbfa36f7902079b66370472c3435fe9f45e89160d531d82fa03bec10402f47
 hermes_ui_docker_mission_control_service: mission-control
 hermes_ui_docker_mission_control_container_name: mission-control
 hermes_ui_docker_mission_control_internal_port: 3000
-
-# mission-control has no reachable OpenClaw gateway on this deployment.
-hermes_ui_docker_mission_control_gateway_optional: "true"
 
 # Auth: seeded from env at container start (see .env.example AUTH_USER/
 # AUTH_PASS), NOT baked at build time. bao-first (apps/hermes-ui), env
