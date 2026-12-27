@@ -1,0 +1,30 @@
+---
+# Drops the git pages from the dashboard. The gateway loads the same web
+# application for its Webapp surface, so both services restart.
+- name: Drop the git pages from the dashboard
+  ansible.builtin.replace:
+    path: "{{ hermes_agent_install_dir }}/hermes_cli/web_server.py"
+    regexp: '^app\.include_router\(_git_routes\.router\)\n'
+    replace: ''
+  notify:
+    - Restart hermes-dashboard
+    - Restart hermes-gateway
+
+- name: Read back the dashboard's routers
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_install_dir }}/hermes_cli/web_server.py"
+  register: hermes_agent_dashboard_routers_readback
+  changed_when: false
+
+# `replace` reports ok when nothing matches. The import must still carry the
+# known name, or an upstream rename would pass with the pages still mounted.
+- name: Assert the git pages are gone from the dashboard
+  when: not ansible_check_mode
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - "'git as _git_routes' in (hermes_agent_dashboard_routers_readback.content | b64decode)"
+      - "'_git_routes.router' not in (hermes_agent_dashboard_routers_readback.content | b64decode)"
+    fail_msg: >-
+      hermes_cli/web_server.py still mounts the git pages, or upstream renamed
+      their router. Update patches_dashboard_git_pages.yml to the pinned source.

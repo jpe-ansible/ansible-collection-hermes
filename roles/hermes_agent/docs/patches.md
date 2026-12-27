@@ -197,6 +197,13 @@ other JSON to issues. See [guard details](patches_cron_output_validity.md).
 - Reason: upstream still offers pause as the first remedy in the repeated-failure nudge at both releases
 - Evidence: [scheduler.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/cron/scheduler.py)
 
+## `patches_dashboard_git_pages.yml` — git pages dropped from the dashboard
+
+- Upstream file: `hermes_cli/web_server.py`
+- Decision: KEEP
+- Reason: this deployment serves the dashboard without the git pages; upstream mounts them unconditionally at v0.23.6
+- Evidence: [web_server.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.6/hermes_cli/web_server.py)
+
 See also [patches-tool-schema.md](patches-tool-schema.md).
 
 ## `files/github-route-same-repo.py`
