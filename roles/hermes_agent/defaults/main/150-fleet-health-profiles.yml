@@ -244,7 +244,6 @@ _hermes_agent_profiles_core:
     soul_standalone_file: vikunja-triage.soul.md
   - name: vikunja-nightly
     description: Handles Vikunja tasks during nightly checks.
-    thinking: false
     mcp: [vikunja_nightly]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
@@ -273,7 +272,6 @@ _hermes_agent_profiles_core:
     soul_standalone_file: vikunja-triage.soul.md
   - name: vikunja-nightly-acceptance
     description: Handles Vikunja tasks during nightly acceptance checks.
-    thinking: false
     mcp: [vikunja_acceptance]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
