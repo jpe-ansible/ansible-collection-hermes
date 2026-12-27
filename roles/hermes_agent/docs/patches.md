@@ -88,6 +88,13 @@ release at the time of the audit (v0.23.4, 2026-11):
 Delivers a non-empty successful `outcome`, stays silent without one, and routes
 other JSON to issues. See [guard details](patches_cron_output_validity.md).
 
+## `patches_cron_post_details.yml` — scheduled Slack posts
+
+After validation, `cron/scheduler_delivery.py` splits a new live Slack post at
+the first `[DETAILS]` line. The headline starts the thread. Other destinations
+keep the full post with a blank line in place of the marker. If Slack accepts
+the headline without returning its ID, the details follow in the channel.
+
 ## `patches_goal_mode.yml` — idempotent create reconciles goal-mode fields
 
 - Upstream file: `hermes_cli/kanban_db.py`
