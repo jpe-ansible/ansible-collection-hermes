@@ -1,0 +1,50 @@
+---
+# Builds Mission Control with the agent gateway optional. Upstream fixes that setting at build time and publishes only
+# the variant that needs a gateway. A pull request only builds; main also publishes. The role hermes_ui_docker pins the
+# digest, which Renovate raises.
+name: Mission Control Image
+
+on:
+  pull_request:
+    paths: [.github/workflows/mission-control-image.yml]
+  push:
+    branches: [main]
+    paths: [.github/workflows/mission-control-image.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mission-control-image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Choose the upstream release
+        id: source
+        run: |
+          # renovate: datasource=github-tags depName=builderz-labs/mission-control
+          VERSION="v2.3.0"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: https://github.com/builderz-labs/mission-control.git#${{ steps.source.outputs.version }}
+          build-args: |
+            MC_VERSION=${{ steps.source.outputs.version }}
+            NEXT_PUBLIC_GATEWAY_OPTIONAL=true
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ghcr.io/jpe-ansible/mission-control:${{ steps.source.outputs.version }}
