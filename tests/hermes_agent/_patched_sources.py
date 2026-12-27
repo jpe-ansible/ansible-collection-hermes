@@ -169,6 +169,7 @@ for _cron_timeout_task_name in (
 
     "Enforce the aggregate cron wall clock in the native poll loop",
     "Raise the aggregate cron timeout before the inactivity handler",
+    "Import the interrupt call beside the aggregate cron timeout",
 ):
     PATCHED_CRON_TIMEOUT_SOURCE = _apply_rendered_runtime_patch(
         _cron_timeout_task_name, PATCHED_CRON_TIMEOUT_SOURCE

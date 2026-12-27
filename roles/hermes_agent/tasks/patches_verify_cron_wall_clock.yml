@@ -61,8 +61,8 @@
         '_cron_wait_timeout = _hermes_cron_poll_timeout('
         in hermes_agent_cron_scheduler_source
       - >-
-        'request_hard_interrupt(agent, "Cron job exceeded hard wall clock")'
-        in hermes_agent_cron_scheduler_source
+        hermes_agent_cron_scheduler_source is search(
+        'import request_hard_interrupt\n +request_hard_interrupt\(agent, "Cron job exceeded hard wall clock"\)')
       # `replace` reports ok when its pattern does not match, so the classifier
       # branch needs its own read-back — and position is the guarantee, not
       # presence: these are `if ...: return` guard clauses, so a branch below

@@ -193,15 +193,6 @@
           break
   notify: Restart hermes-gateway
 
-# The inactivity-comparison guard patch that used to sit here is GONE:
-# upstream restructured the inactivity poll onto its own daemon thread
-# (`_inactivity_watchdog_loop`) and now guarantees the None case structurally
-# rather than needing a guarded comparison — `_watch_inactivity` returns
-# immediately when `_cron_inactivity_limit is None`, and the watchdog thread
-# is only started when it is not None. The old regexp does not match this
-# shape, so the patch was a no-op; the assertion is retargeted at upstream's
-# own guard clause so a regression still fails the converge loudly.
-
 - name: Raise the aggregate cron timeout before the inactivity handler
   # Re-anchored: same 8 -> 4 space re-indent as the earlier tasks in this
   # file; the trailing `if _inactivity_timeout is True:` line the block ends
@@ -248,6 +239,15 @@
           )
 
       if _inactivity_timeout is True:
+  notify: Restart hermes-gateway
+
+# The scheduler module does not import this function. A separate task, because the
+# task above skips an install that already holds its block.
+- name: Import the interrupt call beside the aggregate cron timeout
+  ansible.builtin.replace:
+    path: "{{ hermes_agent_install_dir }}/cron/scheduler.py"
+    regexp: '(?<!import request_hard_interrupt\n)^( +)(request_hard_interrupt\(agent, "Cron job exceeded hard wall)'
+    replace: '\1from agent.interrupt_compat import request_hard_interrupt\n\1\2'
   notify: Restart hermes-gateway
 
 # The block above invents an error type upstream has never seen, so upstream's

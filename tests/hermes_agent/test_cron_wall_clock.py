@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import sys
 import time
 from types import SimpleNamespace
 
@@ -181,7 +182,7 @@ def _compiled_monitor(clock: _Clock, future: _Future, interrupts: list[str]):
                 pass
         _last_desc = _activity.get("last_activity_desc", "unknown")
         _secs_ago = _activity.get("seconds_since_activity", 0)
-        namespace["request_hard_interrupt"](agent, "Cron job timed out (inactivity)")
+        interrupts.append("Cron job timed out (inactivity)")
         raise TimeoutError(
             f"Cron job '{job_name}' idle for "
             f"{int(_secs_ago)}s (limit {int(limit_s)}s) "
@@ -203,7 +204,6 @@ def _compiled_monitor(clock: _Clock, future: _Future, interrupts: list[str]):
             "threading": SimpleNamespace(Event=_FakeWatchStop, Thread=_FakeWatchThread),
             "heartbeat_run_claim": lambda *_args, **_kwargs: None,
             "_hermes_cron_goal_run": lambda *_args, **_kwargs: None,
-            "request_hard_interrupt": lambda _agent, reason: interrupts.append(reason),
             "_RUN_CLAIM_HEARTBEAT_SECONDS": 30.0,
             "_cron_inactivity_seconds": _cron_inactivity_seconds,
             "_inactivity_watchdog_loop": _inactivity_watchdog_loop,
@@ -322,6 +322,12 @@ def test_active_run_executes_the_integrated_hard_wall(monkeypatch) -> None:
     future = _Future(clock, done_at=30.0)
     interrupts: list[str] = []
     monitor = _compiled_monitor(clock, future, interrupts)
+    # Only an import inside the patched block reaches this function.
+    compat = SimpleNamespace(
+        request_hard_interrupt=lambda _agent, reason: interrupts.append(reason)
+    )
+    monkeypatch.setitem(sys.modules, "agent", SimpleNamespace(interrupt_compat=compat))
+    monkeypatch.setitem(sys.modules, "agent.interrupt_compat", compat)
 
     with pytest.raises(TimeoutError, match="aggregate wall clock 3s") as raised:
         monitor(_Agent(clock, active=True), "prompt", {}, "job-id", "job")
@@ -332,6 +338,11 @@ def test_active_run_executes_the_integrated_hard_wall(monkeypatch) -> None:
     assert "after 1 API call(s)" in message
     assert "last activity 0s before the kill: synthetic activity" in message
     assert "session cron_test_session" in message
+
+
+def test_interrupt_import_is_added_once() -> None:
+    task = _replace_task("Import the interrupt call beside the aggregate cron timeout")
+    assert re.search(task["regexp"], PATCHED_CRON_TIMEOUT_SOURCE, flags=re.MULTILINE) is None
 
 
 def test_inactivity_executes_before_the_integrated_hard_wall(monkeypatch) -> None:
