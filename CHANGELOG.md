@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.23.0...v0.23.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **hermes_agent:** ask the tracker model for the highest level it knows ([#130](https://github.com/jpe-ansible/ansible-collection-hermes/issues/130)) ([594c3b1](https://github.com/jpe-ansible/ansible-collection-hermes/commit/594c3b13237e046fb3b98159bd64c8e695364fc6))
+
 ## [0.23.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.22.2...v0.23.0) (2026-12-27)
 
 
