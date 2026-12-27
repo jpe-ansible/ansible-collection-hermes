@@ -26,6 +26,7 @@
     owner: "{{ hermes_agent_user }}"
     group: "{{ hermes_agent_user }}"
     mode: "0640"
+  diff: false
   notify: Restart hermes-gateway-public
   when: hermes_agent_github_route_public_enabled | bool
 

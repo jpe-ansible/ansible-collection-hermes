@@ -135,6 +135,24 @@ def test_tasks_are_gated_on_the_public_route():
     assert DEFAULTS["hermes_agent_github_public_gateway_skill"] == "pr-review"
 
 
+def test_credential_bearing_config_tasks_suppress_task_diffs():
+    credential_configs = (
+        (
+            "config_and_content.yml",
+            "Deploy the Hermes config.yaml (brain -> LiteLLM router, memory -> Hindsight, budget)",
+        ),
+        ("config_and_content.yml", "Deploy the hindsight provider config (mode + embedded-daemon LLM)"),
+        ("managed_config.yml", "Deploy the Hermes managed config overlay"),
+        ("profiles.yml", "Deploy profile config.yaml for {{ item.name }}"),
+        ("profiles.yml", "Deploy the hindsight provider config for profile {{ item.name }}"),
+        ("public_gateway.yml", "Deploy the public-review gateway config.yaml"),
+    )
+
+    for filename, name in credential_configs:
+        tasks = yaml.safe_load((ROLE / "tasks" / filename).read_text())
+        assert _by_name(tasks, name).get("diff") is False, name
+
+
 def test_converge_wiring_and_model_assert():
     flat = role_tasks(ROLE)
     assert any(t.get("name") == "Deploy the public-review gateway systemd unit" for t in flat)

@@ -105,6 +105,7 @@
     owner: "{{ hermes_agent_user }}"
     group: "{{ hermes_agent_user }}"
     mode: "0640"
+  diff: false
   # finalize.yml restarts on config digest changes; Hermes rewrites this at runtime.
 
 - name: Deploy the Hermes managed config shared by every profile
