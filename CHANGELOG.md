@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.21.0...v0.22.0) (2026-12-27)
+
+
+### Features
+
+* **hermes_agent:** drop the git pages from the dashboard ([#121](https://github.com/jpe-ansible/ansible-collection-hermes/issues/121)) ([d4d1aa0](https://github.com/jpe-ansible/ansible-collection-hermes/commit/d4d1aa001cc5eb068b3eaa9e315bae3742f6cd7a))
+
 ## [0.21.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.20.0...v0.21.0) (2026-12-27)
 
 
