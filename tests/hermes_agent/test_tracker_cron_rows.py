@@ -102,8 +102,8 @@ def test_vikunja_reports_require_the_profile_and_first_channel() -> None:
     assert _render(DEFAULTS["hermes_agent_tracker_cron_deliver"], **context) == "slack:reports"
     assert _render(gate, **context) == "True"
     assert _render(gate, **context, **{SWITCH: False}) == "False"
-    assert _render(gate, **dict(context, llm_router_hermes_vikunja_pm_key_enabled=False)) == "False"
-    assert _render(gate, **dict(context, hermes_agent_slack_profile_deliver_targets={})) == "False"
+    assert _render(gate, **{**context, "llm_router_hermes_vikunja_pm_key_enabled": False}) == "False"
+    assert _render(gate, **{**context, "hermes_agent_slack_profile_deliver_targets": {}}) == "False"
 
 
 def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
