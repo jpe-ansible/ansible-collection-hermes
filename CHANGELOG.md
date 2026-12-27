@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.17.1...v0.17.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hermes_agent:** take the newer agent skills ([#105](https://github.com/jpe-ansible/ansible-collection-hermes/issues/105)) ([8fa977d](https://github.com/jpe-ansible/ansible-collection-hermes/commit/8fa977d71ff30be7bfcd5d9a6556d0251d23356d))
+
 ## [0.17.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.17.0...v0.17.1) (2026-12-26)
 
 
