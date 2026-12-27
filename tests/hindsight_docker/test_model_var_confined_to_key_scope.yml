@@ -1,0 +1,61 @@
+---
+- name: Verify every Hindsight model env var is single-sourced and key-scoped
+  hosts: localhost
+  gather_facts: false
+  vars:
+    ansible_become: false
+    _template: "{{ playbook_dir }}/../../roles/hindsight_docker/templates/docker-compose.yml.j2"
+    hindsight_retain_model: fixture-model
+    _key_scoped_models:
+      - "{{ hindsight_retain_model }}"
+  tasks:
+    - name: Load the role defaults as they ship
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../roles/hindsight_docker/defaults/main.yml"
+
+    # Fixture values for everything the template needs besides the model
+    # vars under test — never real credentials or infrastructure.
+    - name: Override the tofu/secret-derived values with fixtures
+      ansible.builtin.set_fact:
+        hindsight_docker_db_password: fixture-db-password
+        hindsight_docker_llm_api_key: fixture-llm-api-key
+        hindsight_docker_cp_access_key: fixture-cp-access-key
+        hindsight_docker_api_key: fixture-hindsight-api-key
+        ai_orchestration_otel_endpoint: fixture-telemetry
+        ai_telemetry_labels: {host.name: fixture, deployment.environment.name: test}
+        tofu_data:
+          domain: example.invalid
+          constants:
+            memory_ports:
+              hindsight_api: 38888
+              hindsight_cp: 39999
+            service_ports:
+              postgres_default: 35432
+
+    - name: Render the compose template with the role defaults as shipped
+      ansible.builtin.set_fact:
+        _rendered: "{{ lookup('template', _template) | from_yaml }}"
+
+    - name: The base and retain model env vars are the SAME single source
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - hindsight_docker_llm_model == hindsight_docker_retain_llm_model
+          - _rendered.services.hindsight.environment.HINDSIGHT_API_LLM_MODEL
+            == _rendered.services.hindsight.environment.HINDSIGHT_API_RETAIN_LLM_MODEL
+        fail_msg: The base and retain models must match.
+
+    - name: The image label is the name without tag and digest
+      ansible.builtin.assert:
+        quiet: true
+        that: >-
+          'container.image.name=ghcr.io/vectorize-io/hindsight,'
+          in _rendered.services.hindsight.environment.OTEL_RESOURCE_ATTRIBUTES
+
+    - name: Neither rendered model env var escapes the hindsight key's scope
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _rendered.services.hindsight.environment.HINDSIGHT_API_LLM_MODEL in _key_scoped_models
+          - _rendered.services.hindsight.environment.HINDSIGHT_API_RETAIN_LLM_MODEL in _key_scoped_models
+        fail_msg: Both rendered models must be permitted by the tenant key.
