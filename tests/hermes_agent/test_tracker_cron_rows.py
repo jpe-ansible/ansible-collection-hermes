@@ -171,12 +171,12 @@ def test_each_prompt_comes_from_the_prompt_catalog() -> None:
 
 
 @pytest.mark.parametrize(("profile", "minute", "tool"), [
-    ("vikunja-pm", 23, "mcp-vikunja_triage"), ("zammad-ops", 37, "terminal"),
+    ("vikunja-pm", 45, "mcp-vikunja_triage"), ("zammad-ops", 5, "terminal"),
 ])
 def test_questions_use_only_the_second_routed_channel(profile, minute, tool):
     name = profile.split("-")[0] + "-questions"
     row, = [job for job in DEFAULTS["hermes_agent_direct_cron_jobs"] if job["name"] == name]
-    assert row["schedule"] == f"{minute} 1,13,17,21 * * *"
+    assert _render(row["schedule"]) == f"{minute} 0,13-23 * * *"
     assert row["hermes_home"].endswith("/profiles/" + profile)
     assert row["model"] == "{{ hermes_agent_cron_model }}"
     assert {tool, "memory"} <= set(row["enabled_toolsets"])

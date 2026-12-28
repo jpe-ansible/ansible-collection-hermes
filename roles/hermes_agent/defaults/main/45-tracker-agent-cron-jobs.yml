@@ -8,6 +8,8 @@ hermes_agent_tracker_windows_cron_schedule: "50 6 * * *"
 hermes_agent_zammad_ops_hourly_cron_schedule: "58 * * * *"
 hermes_agent_zammad_ops_morning_cron_schedule: "43 8 * * *"
 hermes_agent_zammad_ops_nightly_cron_schedule: "53 2 * * *"
+# Both question rounds run every hour from 8:00 to 20:00 US Eastern standard time (UTC here).
+hermes_agent_tracker_question_hours: "0,13-23"
 hermes_agent_tracker_cron_deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('vikunja-pm', '') }}"
 hermes_agent_vikunja_pm_cron_enabled: >-
   {{ hermes_agent_tracker_cron_enabled | bool
@@ -47,7 +49,7 @@ hermes_agent_tracker_cron_jobs:
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
   - <<: *tracker_cron_common
     name: vikunja-questions
-    schedule: "23 1,13,17,21 * * *"
+    schedule: "45 {{ hermes_agent_tracker_question_hours }} * * *"
     prompt_var: hermes_agent_vikunja_questions_cron_prompt
     append_generic_footer: false
     model: "{{ hermes_agent_cron_model }}"
@@ -78,7 +80,7 @@ hermes_agent_tracker_cron_jobs:
     prompt_var: hermes_agent_zammad_ops_evening_cron_prompt
   - <<: *zammad_ops_cron
     name: zammad-questions
-    schedule: "37 1,13,17,21 * * *"
+    schedule: "5 {{ hermes_agent_tracker_question_hours }} * * *"
     prompt_var: hermes_agent_zammad_questions_cron_prompt
     append_generic_footer: false
     deliver: "slack:{{ hermes_agent_slack_profile_channel_lists.get('zammad-ops', [])[1] | default('') }}"
