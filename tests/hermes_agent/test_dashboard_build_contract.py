@@ -58,7 +58,7 @@ def test_webapp_build_uses_the_native_cli_and_service_owned_bundle() -> None:
     )
 
     assert build["ansible.builtin.command"]["argv"] == "{{ [hermes_agent_bin] + hermes_agent_cli_profile_args + ['webapp', '--build-only'] }}"
-    assert build["environment"] == "{{ hermes_agent_guest_environment | combine({'HERMES_HOME': hermes_agent_hermes_home}) }}"
+    assert build["environment"] == {"HERMES_HOME": "{{ hermes_agent_hermes_home }}"}
     assert build["become"] is True
     assert build["changed_when"] == "'renderer built' in hermes_agent_webapp_build.stdout"
     assert build["async"] == 900
@@ -77,9 +77,10 @@ def test_webapp_build_uses_the_native_cli_and_service_owned_bundle() -> None:
     )
     build_index = next(
         index for index, task in enumerate(main_tasks)
-        if task.get("name") == "Build the Hermes Webapp bundle when enabled"
+        if task.get("name") == "Build the Webapp bundle"
     )
     build_import = main_tasks[build_index]
     assert setup_index < build_index
     assert build_import["ansible.builtin.import_tasks"] == "webapp_build.yml"
-    assert build_import["when"] == ["hermes_agent_webapp_enabled | bool", "not ansible_check_mode"]
+    assert build_import["environment"] == "{{ hermes_agent_guest_environment }}"
+    assert build_import["when"] == "hermes_agent_webapp_enabled | bool and not ansible_check_mode"

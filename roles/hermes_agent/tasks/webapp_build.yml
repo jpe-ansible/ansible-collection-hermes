@@ -2,7 +2,8 @@
 - name: Build the Hermes Webapp renderer
   ansible.builtin.command:
     argv: "{{ [hermes_agent_bin] + hermes_agent_cli_profile_args + ['webapp', '--build-only'] }}"
-  environment: "{{ hermes_agent_guest_environment | combine({'HERMES_HOME': hermes_agent_hermes_home}) }}"
+  environment:
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
   become: true
   register: hermes_agent_webapp_build
   changed_when: "'renderer built' in hermes_agent_webapp_build.stdout"
