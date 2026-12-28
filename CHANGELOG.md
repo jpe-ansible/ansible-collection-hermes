@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.0...v0.25.1) (2026-12-28)
+
+
+### Performance
+
+* **hermes_agent:** work out the router key tiers once per run ([#145](https://github.com/jpe-ansible/ansible-collection-hermes/issues/145)) ([81b8801](https://github.com/jpe-ansible/ansible-collection-hermes/commit/81b8801ace0539e89a918441f35fcbccd4010229))
+
 ## [0.25.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.24.1...v0.25.0) (2026-12-28)
 
 
