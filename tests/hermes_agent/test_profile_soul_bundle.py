@@ -146,7 +146,7 @@ def test_orchestrator_soul_includes_local_addendum_and_bundle_lifecycle(tmp_path
         f"{orchestrator_addendum}\n\n"
         "Kanban lifecycle bundle addendum."
     )
-    assert "Only pull Vikunja tasks labelled `hermes-eligible`" in rendered
+    assert "Card tasks labelled `hermes-eligible`" in rendered
     assert "Kanban lifecycle bundle addendum." in rendered
 
 

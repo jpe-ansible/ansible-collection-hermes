@@ -19,7 +19,7 @@ def test_orchestrator_uses_the_tracker_clerk_and_has_a_bounded_soul() -> None:
     orchestrator = next(profile for profile in profiles if profile["name"] == "orchestrator")
 
     assert orchestrator["description"] == (
-        "Kanban decomposition and assignment owner; reads the Vikunja backlog through the tracker clerk"
+        "Kanban decomposition and assignment owner; asks the tracker clerk to file or change Vikunja tasks"
     )
     assert orchestrator["mcp"] == ["docs"]
     assert orchestrator.get("env", []) == []
@@ -34,7 +34,7 @@ def test_orchestrator_uses_the_tracker_clerk_and_has_a_bounded_soul() -> None:
         hermes_agent_kanban_eligible_label=defaults["hermes_agent_kanban_eligible_label"]
     )
     assert len(rendered.encode("ascii")) <= 150
-    assert "Only pull Vikunja tasks labelled `hermes-eligible`" in rendered
+    assert "Card tasks labelled `hermes-eligible`" in rendered
     assert "best-fit profile by description" in rendered
     assert "Never work cards" in rendered
 
@@ -72,7 +72,8 @@ def test_profile_toolsets_are_scoped_and_orchestrator_has_kanban() -> None:
             "hermes_agent_cron_toolsets": defaults["hermes_agent_api_server_toolsets"],
         }
     ))
-    assert "kanban" in orchestrator_config["platform_toolsets"]["cli"]
+    # The profile has no scheduled job, so it needs the clerk tool on the command line.
+    assert orchestrator_config["platform_toolsets"]["cli"] == ["kanban", "a2a"]
     assert "kanban" in orchestrator_config["platform_toolsets"]["cron"]
     assert set(orchestrator_config["mcp_servers"]) == {"docs"}
 

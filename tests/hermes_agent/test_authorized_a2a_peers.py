@@ -80,7 +80,7 @@ def test_profile_config_and_credentials_are_scoped(profile, enabled, expected):
 
 def test_profiles_told_to_use_the_tracker_clerk_can_reach_it():
     rows = role_defaults(ROLE_ROOT)["_hermes_agent_profiles_core"]
-    told = [row["name"] for row in rows if "through the tracker clerk" in row["description"]]
+    told = [row["name"] for row in rows if "the tracker clerk" in row["description"]]
     assert told == DEFAULTS["hermes_agent_a2a_clerk_profiles"] == ["orchestrator"]
     clerk = {"name": "vikunja-clerk", "url": "https://127.0.0.1/vikunja-clerk/", "token": "fixture-clerk-token"}
     for profile, expected in (("orchestrator", True), ("github-maint", False)):
