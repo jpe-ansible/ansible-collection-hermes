@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.23.4...v0.24.0) (2026-12-28)
+
+
+### Features
+
+* **hermes_agent:** run both question rounds every hour in daylight ([#140](https://github.com/jpe-ansible/ansible-collection-hermes/issues/140)) ([a9729d7](https://github.com/jpe-ansible/ansible-collection-hermes/commit/a9729d782e636495bd865b55621827afd0785af0))
+
 ## [0.23.4](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.23.3...v0.23.4) (2026-12-28)
 
 
