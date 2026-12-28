@@ -158,6 +158,21 @@ def test_every_profile_renders_the_shared_context_file_limit() -> None:
         assert config["context_file_max_chars"] == 12000, profile["name"]
 
 
+def test_clarify_timeout_and_slack_toolset_render_for_tracker_profiles() -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    timeout = defaults["hermes_agent_clarify_timeout_seconds"]
+    _, gateway = _render("config.yaml.j2", {}, hermes_agent_slack_bot_token="test-token")
+    assert gateway["agent"]["clarify_timeout"] == timeout
+    assert "clarify" in gateway["platform_toolsets"]["slack"]
+
+    for name in ("vikunja-pm", "zammad-ops"):
+        profile = next(item for item in defaults["hermes_agent_profiles"] if item["name"] == name)
+        _, config = _render("config-profile.yaml.j2", {}, hermes_agent_profile=profile)
+        assert config["agent"]["clarify_timeout"] == timeout, name
+        assert "clarify" not in config["agent"]["disabled_toolsets"], name
+        assert "slack" not in config.get("platform_toolsets", {}), name
+
+
 def test_empty_bundle_limits_render_no_optional_caps() -> None:
     optional_keys = {
         "context_file_max_chars", "file_read_max_chars", "max_bytes", "max_lines",
