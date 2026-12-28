@@ -16,9 +16,9 @@ PINS = re.findall(r'^  "(roles/[^|]+)\|([^|]+)\|([^|]+)\|', SCRIPT.read_text(), 
 
 @pytest.mark.parametrize(("path", "version", "checksum"), PINS)
 def test_stale_checksum_fails_and_fix_repairs_it(tmp_path, path, version, checksum):
-    for file, _, _ in PINS:
-        (tmp_path / file).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(ROOT / file, tmp_path / file)
+    for pin in PINS:
+        (tmp_path / pin[0]).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / pin[0], tmp_path / pin[0])
     # The stand-in serves the requested address as the file, so each version has its own digest.
     curl = tmp_path / "bin/curl"
     curl.parent.mkdir()
@@ -30,7 +30,7 @@ def test_stale_checksum_fails_and_fix_repairs_it(tmp_path, path, version, checks
 
     def run(*args):
         env = {**os.environ, "PATH": f"{curl.parent}:{os.environ['PATH']}"}
-        return subprocess.run([SCRIPT, *args], cwd=tmp_path, env=env, capture_output=True, text=True)
+        return subprocess.run([SCRIPT, *args], cwd=tmp_path, env=env, capture_output=True, text=True, check=False)
 
     assert run("--fix").returncode == 0
     target = tmp_path / path
