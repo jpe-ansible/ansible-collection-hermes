@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.24.0...v0.24.1) (2026-12-28)
+
+
+### Performance
+
+* **hermes_agent:** plan only the jobs an agent wants ([#142](https://github.com/jpe-ansible/ansible-collection-hermes/issues/142)) ([1a5e5f5](https://github.com/jpe-ansible/ansible-collection-hermes/commit/1a5e5f5822dfbf0c6976d48d4eb892373d8d6f80))
+
 ## [0.24.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.23.4...v0.24.0) (2026-12-28)
 
 
