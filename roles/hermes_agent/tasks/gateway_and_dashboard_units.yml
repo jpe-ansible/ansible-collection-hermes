@@ -1,4 +1,17 @@
 ---
+- name: Read installed services before disabling the dashboard for the Webapp
+  ansible.builtin.service_facts:
+  when: hermes_agent_webapp_enabled | bool
+
+- name: Stop and disable the separate dashboard for the Webapp
+  ansible.builtin.systemd_service:
+    name: hermes-dashboard
+    state: stopped
+    enabled: false
+  when:
+    - hermes_agent_webapp_enabled | bool
+    - "'hermes-dashboard.service' in ansible_facts.get('services', {})"
+
 - name: Ensure the Hermes dashboard unit drop-in directory exists
   ansible.builtin.file:
     path: /etc/systemd/system/hermes-dashboard.service.d
@@ -6,6 +19,7 @@
     owner: root
     group: root
     mode: "0755"
+  when: not hermes_agent_webapp_enabled | bool
 
 - name: Configure the Hermes dashboard journal identifier for rsyslog forwarding
   ansible.builtin.template:
@@ -15,6 +29,7 @@
     group: root
     mode: "0644"
   notify: Restart hermes-dashboard
+  when: not hermes_agent_webapp_enabled | bool
 
 # Restart=always now lives in the shared unit; remove the
 # stale drop-in a prior mechanism left behind (Restart=on-failure, dated Jul 6)

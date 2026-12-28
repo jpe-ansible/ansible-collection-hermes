@@ -9,6 +9,17 @@
 # unit state and its last journal lines makes the two cases distinguishable
 # without a shell on the guest. The journal carries Hermes' own startup
 # messages only; credentials never reach it.
+- name: Gate — the separate dashboard service is stopped for the Webapp
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        ansible_facts.get('services', {}).get('hermes-dashboard.service', {}).get('state', 'stopped')
+        != 'running'
+    fail_msg: The separate dashboard service is still running while the Webapp is enabled.
+    success_msg: No separate dashboard service is running.
+  when: hermes_agent_webapp_enabled | bool
+
 - name: Gate — the dashboard unit is active
   ansible.builtin.systemd:
     name: hermes-dashboard
@@ -17,6 +28,7 @@
   retries: "{{ hermes_agent_verify_probe_retries }}"
   delay: "{{ hermes_agent_verify_probe_delay }}"
   failed_when: false
+  when: not hermes_agent_webapp_enabled | bool
 
 - name: Read the dashboard journal when the unit is not active
   ansible.builtin.command:
@@ -30,7 +42,9 @@
   changed_when: false
   # Read-only; a check run needs the live value to preview the dashboard journal.
   check_mode: false
-  when: hermes_agent_dashboard_unit.status.ActiveState | default('') != 'active'
+  when:
+    - not hermes_agent_webapp_enabled | bool
+    - hermes_agent_dashboard_unit.status.ActiveState | default('') != 'active'
 
 - name: Gate — fail with the dashboard journal when the unit never came up
   ansible.builtin.assert:
@@ -44,6 +58,7 @@
       {{ hermes_agent_verify_dashboard_journal_lines }} journal lines:
       {{ hermes_agent_dashboard_journal.stdout | default('<journal unreadable>') }}
     success_msg: "hermes-dashboard is active."
+  when: not hermes_agent_webapp_enabled | bool
 
 # A dashboard unit that starts but serves an error body (e.g. the frontend
 # bundle missing) would pass every other check in this file — the bundle
@@ -65,6 +80,7 @@
   delay: "{{ hermes_agent_verify_probe_delay }}"
   until: hermes_agent_dashboard_probe.status | default(0) == 302
   failed_when: false
+  when: not hermes_agent_webapp_enabled | bool
 
 - name: Read the dashboard journal when the authentication redirect is missing
   ansible.builtin.command:
@@ -78,7 +94,9 @@
   changed_when: false
   # Read-only; a check run needs the live value to preview the dashboard journal.
   check_mode: false
-  when: hermes_agent_dashboard_probe.status | default(0) != 302
+  when:
+    - not hermes_agent_webapp_enabled | bool
+    - hermes_agent_dashboard_probe.status | default(0) != 302
 
 - name: Gate — the dashboard redirect targets the self-hosted auth login
   ansible.builtin.assert:
@@ -105,7 +123,9 @@
       Last {{ hermes_agent_verify_dashboard_journal_lines }} journal lines:
       {{ hermes_agent_dashboard_auth_journal.stdout | default('<journal unreadable>') }}
     success_msg: "Dashboard redirects unauthenticated requests to auth login."
-  when: not ansible_check_mode
+  when:
+    - not hermes_agent_webapp_enabled | bool
+    - not ansible_check_mode
 
 - name: Gate — the gateway Webapp advertises native authentication
   ansible.builtin.uri:

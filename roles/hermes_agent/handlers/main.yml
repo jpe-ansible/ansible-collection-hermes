@@ -67,7 +67,9 @@
     name: hermes-dashboard
     state: restarted
     daemon_reload: true
-  when: hermes_agent_gateway_input_stats is defined
+  when:
+    - not hermes_agent_webapp_enabled | bool
+    - hermes_agent_gateway_input_stats is defined
 
 - name: Restart hermes-browser-use-chromium
   tags: always

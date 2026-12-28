@@ -201,6 +201,7 @@
 
 - name: Build and verify the Hermes dashboard bundle
   ansible.builtin.import_tasks: dashboard_build.yml
+  when: not hermes_agent_webapp_enabled | bool
   tags: hermes_runtime_install
 
 - name: Apply and verify the pinned-source patches
@@ -321,7 +322,9 @@
     hermes_runtime_restart_sec: 5s
     hermes_runtime_systemd_unit_dir: /etc/systemd/system
     hermes_runtime_gateway_unit_path: /etc/systemd/system/hermes-gateway.service
-    hermes_runtime_dashboard_unit_path: /etc/systemd/system/hermes-dashboard.service
+    hermes_runtime_dashboard_unit_path: >-
+      {{ '/etc/systemd/system/hermes-dashboard.service'
+         if not hermes_agent_webapp_enabled | bool else '' }}
     hermes_runtime_gateway_restart_handler: Restart hermes-gateway
     hermes_runtime_dashboard_restart_handler: Restart hermes-dashboard
     hermes_runtime_unit_on_failure: hermes-unit-alert@%n.service
