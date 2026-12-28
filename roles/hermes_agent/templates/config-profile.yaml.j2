@@ -68,7 +68,7 @@ agent:
   max_turns: {{ hermes_agent_profile.max_turns | default(hermes_agent_clerk_max_turns if '-clerk' in hermes_agent_profile.name else hermes_agent_max_turns) }}
   run_budget_seconds: {{ hermes_agent_run_budget_seconds }}
   api_max_retries: 5
-  reasoning_effort: {{ 'xhigh' if hermes_agent_profile.name.startswith(('vikunja-', 'zammad-')) else hermes_agent_reasoning_effort if hermes_agent_profile.thinking | default(true) else 'none' }}
+  reasoning_effort: {{ hermes_agent_reasoning_effort if hermes_agent_profile.thinking | default(true) else 'none' }}
   tool_use_enforcement: auto
 {% if hermes_agent_profile.vision_model is defined %}
   # The model sees each photo itself; vision_analyze asks auxiliary.vision (files/vision-tool-provider).
