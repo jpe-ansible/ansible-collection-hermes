@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.4](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.3...v0.25.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the profile env comment on its own line ([#151](https://github.com/jpe-ansible/ansible-collection-hermes/issues/151)) ([6cf068d](https://github.com/jpe-ansible/ansible-collection-hermes/commit/6cf068dd9b4167993fd272aa6985c255c3c9329d))
+
 ## [0.25.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.2...v0.25.3) (2026-12-28)
 
 
