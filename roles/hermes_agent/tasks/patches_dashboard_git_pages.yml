@@ -1,6 +1,6 @@
 ---
-# Drops the git pages from the dashboard. The gateway loads the same web
-# application for its Webapp surface, so both services restart.
+# Drops the git pages from the dashboard. The gateway always restarts, while
+# the separate dashboard handler is skipped when the Webapp is enabled.
 - name: Drop the git pages from the dashboard
   ansible.builtin.replace:
     path: "{{ hermes_agent_install_dir }}/hermes_cli/web_server.py"
