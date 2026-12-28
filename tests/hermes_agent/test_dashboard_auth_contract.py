@@ -118,6 +118,22 @@ def test_dashboard_unit_state_is_checked_before_the_auth_redirect() -> None:
     assert "hermes_agent_dashboard_auth_journal.stdout" in redirect
 
 
+def test_enabled_webapp_verification_checks_its_renderer_bundle() -> None:
+    gates = role_tasks(ROLE_ROOT, "verify_dashboard.yml")
+    names = [gate["name"] for gate in gates]
+    status = _task(gates, "Gate — the gateway Webapp advertises native authentication")
+    renderer = _task(gates, "Gate — the Hermes Webapp renderer index exists")
+    missing = _task(gates, "Gate — fail when the Hermes Webapp renderer is missing")
+
+    assert names.index(status["name"]) < names.index(renderer["name"]) < names.index(missing["name"])
+    assert renderer["ansible.builtin.stat"]["path"] == "{{ hermes_agent_install_dir }}/apps/desktop/dist-webapp/index.html"
+    assert renderer["when"] == ["hermes_agent_webapp_enabled | bool", "not ansible_check_mode"]
+    assert missing["ansible.builtin.assert"]["that"] == [
+        "hermes_agent_webapp_renderer.stat.exists"
+    ]
+    assert missing["when"] == renderer["when"]
+
+
 def test_verify_includes_the_dashboard_gates_inside_its_shared_rescue_block() -> None:
     text = (ROLE_ROOT / "tasks" / "verify.yml").read_text()
     verify = yaml.safe_load(text)
