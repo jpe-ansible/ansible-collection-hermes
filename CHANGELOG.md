@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.1...v0.25.2) (2026-12-28)
+
+
+### Performance
+
+* **hermes_agent:** shorten two steps every profile run repeats ([#147](https://github.com/jpe-ansible/ansible-collection-hermes/issues/147)) ([60b4cd8](https://github.com/jpe-ansible/ansible-collection-hermes/commit/60b4cd857d8d9543c4f8e3092a716bf165989044))
+
 ## [0.25.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.0...v0.25.1) (2026-12-28)
 
 
