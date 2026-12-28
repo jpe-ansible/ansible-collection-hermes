@@ -1,15 +1,9 @@
 ---
-# NousResearch Hermes Agent — native install + headless gateway daemon. Idempotent.
-# Hermes runs as a dedicated non-root user. Ansible owns platform setup; Hermes
-# owns app updates. Install only a pinned version behind a `creates` guard.
-#
-# Task order is a safety contract: assert before install, patch before verify,
-# deploy config before consumers, and verify the completed gateway last. Keep
-# the phase order instead of grouping work by tool.
-#
-# Use static component tags: Ansible resolves tags before role defaults exist,
-# so rendered tags could run unrelated work. `always` is only for documented
-# cross-component guards; tests enforce component-tag scope.
+# Hermes is an idempotent pinned non-root install; Ansible owns platform setup
+# and Hermes app updates.
+# Keep phases ordered: assert, install, patch, config, consumers, then verify the gateway.
+# Static tags resolve before role defaults. `always` is for cross-component guards;
+# tests enforce component-tag scope.
 
 - name: Assert direct-cron telemetry identifiers are safe and unique
   ansible.builtin.assert:
@@ -120,9 +114,7 @@
   ansible.builtin.import_tasks: wave_gate.yml
   tags: hermes_runtime_install
 
-# Installed before any task below can notify "Restart hermes-gateway". A
-# notification queued before a failure in this block still flushes at play end
-# when that failure is rescued, so the wrapper must already be on the guest.
+# Install before notifications flush; rescued failures can flush queued handlers at play end.
 - name: Deploy the drain-before-restart wrapper for the gateway unit
   ansible.builtin.template:
     src: hermes-cron-drain-restart.py.j2
@@ -153,9 +145,7 @@
 - name: Install the shared OpenBao AppRole CLI
   ansible.builtin.import_role:
     name: dryvist.homelab.bao_approle_cli
-  # github_identity starts hermes-gh-token.service and pepper_vault deploys
-  # its refresh script (profiles), brain_sync deploys a fetch script that
-  # calls the CLI (units) — their scoped runs need it installed too.
+  # Scoped profile and unit runs need this CLI installed too.
   tags:
     - hermes_runtime_install
     - hermes_profiles_env
