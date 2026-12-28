@@ -96,7 +96,8 @@ data, not a script.
 
 Every Hermes agent (except Donna, whose `assistant-daily-brief` and
 `assistant-evening-wrap` serve as her digests) runs `daily-digest-morning` and
-`daily-digest-evening` at `hermes_agent_digest_hours` (`[7, 17]`) and a
+`daily-digest-evening` at `hermes_agent_digest_hours` (`[11, 22]` UTC, covering
+6–8 AM and 5–7 PM US Eastern across standard and daylight time) and a
 host-staggered odd minute from `hermes_agent_digest_minutes`. Each uses
 `hermes-daily-digest.md` (`append_generic_footer: false`), appends `Window:
 morning` or `Window: evening` plus `hermes_agent_digest_sections_group`,
