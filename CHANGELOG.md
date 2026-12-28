@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.24.1...v0.25.0) (2026-12-28)
+
+
+### Features
+
+* run no separate dashboard when the Webapp is on ([#137](https://github.com/jpe-ansible/ansible-collection-hermes/issues/137)) ([354d843](https://github.com/jpe-ansible/ansible-collection-hermes/commit/354d8437d638f5166ea1fd9328fec685d03f4384))
+
 ## [0.24.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.24.0...v0.24.1) (2026-12-28)
 
 
