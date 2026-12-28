@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.5](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.4...v0.25.5) (2026-12-28)
+
+
+### Bug Fixes
+
+* **hermes_agent:** sort every row in the code findings and use nix-hermes 0.43.0 ([#153](https://github.com/jpe-ansible/ansible-collection-hermes/issues/153)) ([fa85dc5](https://github.com/jpe-ansible/ansible-collection-hermes/commit/fa85dc585e7673a1eb562796cf9091ba31798d23))
+
 ## [0.25.4](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.3...v0.25.4) (2026-12-28)
 
 
