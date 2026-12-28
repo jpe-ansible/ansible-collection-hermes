@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.23.2...v0.23.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* build the Webapp renderer when the Webapp is enabled ([#135](https://github.com/jpe-ansible/ansible-collection-hermes/issues/135)) ([b4ca5e8](https://github.com/jpe-ansible/ansible-collection-hermes/commit/b4ca5e816494d5421e9ecf1fcfc507d31f46329a))
+
 ## [0.23.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.23.1...v0.23.2) (2026-12-27)
 
 
