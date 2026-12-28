@@ -7,6 +7,8 @@ _hermes_agent_tracker_profiles:
     description: Vikunja task expert (finds, files, updates, labels, relates and comments on tasks; never deletes)
     # vikunja_triage: the router's Vikunja triage tier, called with this profile's own router key.
     mcp: [vikunja_triage]
+    # Every tool stands in the request itself, not behind Hermes' tool search.
+    tools_listed_directly: true
     env: []
     skills: []
     # All its work goes through the MCP server, so it holds no tool that runs code or loads a page or an image.
@@ -22,6 +24,7 @@ _hermes_agent_tracker_profiles:
     description: Ops incident responder for Zammad (dedupe, evidence-before-resolve; never deletes)
     # No MCP server: the Zammad API is reached through this profile's env and skill.
     mcp: []
+    tools_listed_directly: true
     env: [zammad]
     skills: [dryvist/zammad-incidents]
     memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-zammad-ops' }}"

@@ -184,3 +184,10 @@ def test_context_limits_are_loaded_from_optional_controller_bundle_file() -> Non
     assert "from_json" in expression
     assert "combine(hermes_agent_context_limits_override, recursive=true)" in expression
     assert role_defaults(ROLE_ROOT)["hermes_agent_context_limits_override"] == {"context_file_max_chars": 24000}
+
+
+def test_the_tracker_agents_see_every_tool_in_the_request() -> None:
+    profiles = {item["name"]: item for item in role_defaults(ROLE_ROOT)["hermes_agent_profiles"]}
+    for name in ("vikunja-pm", "zammad-ops"):
+        config = _render("config-profile.yaml.j2", _sample_limits(), hermes_agent_profile=profiles[name])[1]
+        assert config["tools"] == {"tool_search": {"enabled": "off"}}, name

@@ -11,7 +11,7 @@ hermes_agent_pepper_research_enabled: false
 # Native toolsets on the cron and chat surfaces in the research posture. The
 # deny floor keeps terminal, code execution, browser and delegation off.
 hermes_agent_pepper_research_toolsets:
-  - web
+  - search
   - file
   - skills
   - memory
