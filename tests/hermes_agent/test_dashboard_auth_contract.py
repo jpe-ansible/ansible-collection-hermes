@@ -92,7 +92,8 @@ def test_dashboard_unit_state_is_checked_before_the_auth_redirect() -> None:
     gates = role_tasks(ROLE_ROOT, "verify_dashboard.yml")
     names = [gate["name"] for gate in gates]
     stopped = _task(gates, "Gate — the separate dashboard service is stopped for the Webapp")
-    assert stopped["when"] == "hermes_agent_webapp_enabled | bool"
+    assert stopped["when"] == ["hermes_agent_webapp_enabled | bool", "not ansible_check_mode"]
+    assert "ansible.builtin.service_facts" in gates[gates.index(stopped) - 1], "facts from before the stop are stale"
     assert "hermes-dashboard.service" in stopped["ansible.builtin.assert"]["that"][0]
     ordered = [
         "Gate — the dashboard unit is active",
@@ -182,8 +183,8 @@ def test_webapp_switch_controls_dashboard_service_lifecycle(
     handlers = yaml.safe_load((ROLE_ROOT / "handlers" / "main.yml").read_text())
     handler = _task(handlers, "Restart hermes-dashboard")
     assert handler["when"] == [
-        "not hermes_agent_webapp_enabled | bool",
         "hermes_agent_gateway_input_stats is defined",
+        "not hermes_agent_webapp_enabled | bool",
     ]
 
 

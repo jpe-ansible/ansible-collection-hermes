@@ -68,8 +68,8 @@
     state: restarted
     daemon_reload: true
   when:
-    - not hermes_agent_webapp_enabled | bool
     - hermes_agent_gateway_input_stats is defined
+    - not hermes_agent_webapp_enabled | bool
 
 - name: Restart hermes-browser-use-chromium
   tags: always

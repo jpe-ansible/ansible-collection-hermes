@@ -1,14 +1,10 @@
 ---
 # Split out of verify.yml to stay under the repo's per-file token budget. Included
 # from within verify.yml's block, so its shared rescue still covers a failure here.
-#
-# The unit's own state is checked BEFORE the HTTP probe: a dashboard that refuses
-# to start (Hermes exits 1 when the auth gate engages and no auth provider
-# registered) leaves nothing listening, and a bare connection error from the
-# probe reads like a network fault, not a unit that never came up. Naming the
-# unit state and its last journal lines makes the two cases distinguishable
-# without a shell on the guest. The journal carries Hermes' own startup
-# messages only; credentials never reach it.
+- name: Read the services after the dashboard stop
+  ansible.builtin.service_facts:
+  when: hermes_agent_webapp_enabled | bool
+
 - name: Gate — the separate dashboard service is stopped for the Webapp
   ansible.builtin.assert:
     quiet: true
@@ -18,8 +14,17 @@
         != 'running'
     fail_msg: The separate dashboard service is still running while the Webapp is enabled.
     success_msg: No separate dashboard service is running.
-  when: hermes_agent_webapp_enabled | bool
+  when:
+    - hermes_agent_webapp_enabled | bool
+    - not ansible_check_mode
 
+# The unit's own state is checked BEFORE the HTTP probe: a dashboard that refuses
+# to start (Hermes exits 1 when the auth gate engages and no auth provider
+# registered) leaves nothing listening, and a bare connection error from the
+# probe reads like a network fault, not a unit that never came up. Naming the
+# unit state and its last journal lines makes the two cases distinguishable
+# without a shell on the guest. The journal carries Hermes' own startup
+# messages only; credentials never reach it.
 - name: Gate — the dashboard unit is active
   ansible.builtin.systemd:
     name: hermes-dashboard
