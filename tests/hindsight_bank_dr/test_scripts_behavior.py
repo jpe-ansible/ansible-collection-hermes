@@ -292,6 +292,9 @@ exit 0
         pytest.param('{"banks":[],"total":0}', None, False, False, id="no-banks"),
         pytest.param("{}", None, False, False, id="unreadable-answer"),
         pytest.param(
+            '{"banks":[{"bank_id":"bank-a"}],"total":2}', None, False, False, id="listing-ends-early"
+        ),
+        pytest.param(
             '{"banks":[{"bank_id":"bank-a"},{"bank_id":"bank-b"}],"total":2}',
             "bank-b",
             False,
@@ -314,7 +317,17 @@ def test_export_prunes_only_after_every_bank_passes(
     stub.mkdir()
     (stub / "banks.json").write_text(response)
     _write_stub(stub, "date", _DATE_STUB.replace('echo "1970-01-01"', 'echo "2099-01-01"'))
-    _write_stub(stub, "curl", 'cat "$STUBDIR/banks.json"')
+    _write_stub(
+        stub,
+        "curl",
+        """\
+if [[ "$*" == *"offset=0"* ]]; then
+  cat "$STUBDIR/banks.json"
+else
+  echo '{"banks":[],"total":2}'
+fi
+""",
+    )
     docker_failure = ""
     if failed_bank:
         docker_failure = f'''\
