@@ -10,8 +10,8 @@
   gather_facts: true
 
   vars:
-    # Use the installed FUSE driver inside the privileged test container.
-    hermes_ui_docker_storage_driver: fuse-overlayfs
+    # The nested Docker data is on a volume, where the kernel driver works.
+    hermes_ui_docker_storage_driver: overlay2
     # Values normally injected from tofu_data.constants / OpenBao
     hermes_ui_docker_workspace_port: 3000
     hermes_ui_docker_mission_control_port: 3001
@@ -24,6 +24,8 @@
     hermes_ui_docker_workspace_hermes_api_url: "http://127.0.0.1:9"
     hermes_ui_docker_workspace_hermes_dashboard_url: "http://127.0.0.1:9"
     hermes_ui_docker_mission_control_allowed_hosts: "localhost,127.0.0.1"
+    hermes_ui_docker_health_retries: 300
+    hermes_ui_docker_health_delay: 1
 
   tasks:
     - name: Bootstrap Docker (same role the hermes_ui_docker meta dependency uses)
@@ -31,7 +33,7 @@
         name: jacobpevans.platform.docker_engine
       vars:
         docker_engine_configure_daemon_json: true
-        docker_engine_storage_driver: fuse-overlayfs
+        docker_engine_storage_driver: overlay2
 
     - name: Converge hermes-ui with container-log capture on failure
       block:

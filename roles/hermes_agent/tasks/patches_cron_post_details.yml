@@ -1,0 +1,94 @@
+---
+# blockinfile appends at EOF when an anchor disappears. Check before writing Python.
+- name: Read the cron delivery anchors
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_install_dir }}/cron/scheduler_delivery.py"
+  register: hermes_agent_cron_delivery
+
+- name: Check the scheduled post anchors before patching
+  vars:
+    hermes_agent_delivery_lines: "{{ (hermes_agent_cron_delivery.content | b64decode).splitlines() }}"
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - "'def _deliver_via_live_adapter(' in hermes_agent_delivery_lines"
+      - "'        text_to_send = cleaned_text.strip()' in hermes_agent_delivery_lines"
+      - "'                t, text_to_send, route_thread_id, route_metadata,' in hermes_agent_delivery_lines"
+      - "'            _seed_live_delivery_sessions(t, delivered_message_id)' in hermes_agent_delivery_lines"
+      - "'    result, err = _standalone_send(t, content, media_files)' in hermes_agent_delivery_lines"
+      - "'    _, mirror_text = BasePlatformAdapter.extract_media(content)' in hermes_agent_delivery_lines"
+    fail_msg: Update the scheduled post anchors for the pinned cron/scheduler_delivery.py.
+
+- name: Match only a whole details marker line
+  ansible.builtin.blockinfile:
+    path: "{{ hermes_agent_install_dir }}/cron/scheduler_delivery.py"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK cron details marker"
+    insertbefore: '^def _deliver_via_live_adapter\($'
+    block: |
+      import re
+      _CRON_DETAILS = re.compile(r"(?m)^[ \t]*\[DETAILS\][ \t]*\r?$")
+  notify: Restart hermes-gateway
+
+- name: Split the validated and redacted text only for a new Slack thread
+  ansible.builtin.blockinfile:
+    path: "{{ hermes_agent_install_dir }}/cron/scheduler_delivery.py"
+    marker: "        # {mark} ANSIBLE MANAGED BLOCK cron details split"
+    insertafter: '^        text_to_send = cleaned_text\.strip\(\)$'
+    block: |2
+              details = ""
+              headline, *tail = _CRON_DETAILS.split(text_to_send, maxsplit=1)
+              if tail:
+                  body = _CRON_DETAILS.sub("", tail[0])
+                  if headline.strip() and t.platform_name == "slack" and not (t.thread_id or route_thread_id):
+                      text_to_send, details = headline.rstrip(), body.strip()
+                  else:
+                      text_to_send = (headline + body).strip()
+  notify: Restart hermes-gateway
+
+- name: Reply with the details once the headline counts as delivered
+  ansible.builtin.blockinfile:
+    path: "{{ hermes_agent_install_dir }}/cron/scheduler_delivery.py"
+    marker: "            # {mark} ANSIBLE MANAGED BLOCK cron details reply"
+    insertbefore: '^            _seed_live_delivery_sessions\(t, delivered_message_id\)$'
+    block: |2
+                  if details:
+                      # Without a receipt, send only the remaining text in the channel.
+                      previous_errors = len(delivery_errors)
+                      try:
+                          ok, timeout, _ = _live_send_text(
+                              t, details, delivered_message_id, route_metadata,
+                              target_errors=delivery_errors, delivery_errors=delivery_errors,
+                              unverified_targets=unverified_targets,
+                          )
+                          if (not ok or timeout) and len(delivery_errors) == previous_errors:
+                              delivery_errors.append(f"Details delivery to {t.where} failed")
+                      except Exception as exc:
+                          delivery_errors.append(f"Details delivery to {t.where} failed: {exc}")
+  notify: Restart hermes-gateway
+
+- name: Keep the full post together for standalone delivery and reconnects
+  ansible.builtin.blockinfile:
+    path: "{{ hermes_agent_install_dir }}/cron/scheduler_delivery.py"
+    marker: "    # {mark} ANSIBLE MANAGED BLOCK cron standalone details"
+    insertbefore: '^    result, err = _standalone_send\(t, content, media_files\)$'
+    block: |2
+          content = _CRON_DETAILS.sub("", content)
+  notify: Restart hermes-gateway
+
+- name: Keep the marker out of failure notices, local stores and session mirrors
+  ansible.builtin.blockinfile:
+    path: "{{ hermes_agent_install_dir }}/cron/scheduler_delivery.py"
+    marker: "    # {mark} ANSIBLE MANAGED BLOCK cron unthreaded details"
+    insertbefore: '^    _, mirror_text = BasePlatformAdapter\.extract_media\(content\)$'
+    block: |2
+          if for_failure or _CRON_DETAILS.match(content.lstrip()):
+              cleaned_delivery_content = _CRON_DETAILS.sub("", cleaned_delivery_content)
+          content = _CRON_DETAILS.sub("", content)
+  notify: Restart hermes-gateway
+
+- name: Keep the full post together in local chat
+  ansible.builtin.replace:
+    path: "{{ hermes_agent_install_dir }}/cron/scheduler_delivery.py"
+    regexp: '^([ ]+)cleaned_delivery_content, diagnostic=for_failure\)$'
+    replace: '\g<1>_CRON_DETAILS.sub("", cleaned_delivery_content), diagnostic=for_failure)'
+  notify: Restart hermes-gateway

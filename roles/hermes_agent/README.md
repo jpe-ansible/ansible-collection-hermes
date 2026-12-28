@@ -41,8 +41,7 @@ not yet live-validated:
   the self-directed 24/7 SIEM monitor.
 - [Recurring work](docs/recurring-work.md) — the plain-cron reframe (Kanban
   is ad-hoc/follow-up only now) and the script-fed Splunk triage digests.
-- [Vikunja bridge and API](docs/vikunja-and-api.md) — the operator-board-drives-Hermes
-  bridge and the inbound job-submission API.
+- [Job submission API](docs/job-submission-api.md) — the inbound job-submission API.
 - [Curriculum and watchdog](docs/curriculum-and-watchdog.md) — the graded
   five-job eval, the per-platform runner-enforced tool policy, and the
   brain-health watchdog.
@@ -107,8 +106,9 @@ unchanged runs leave the record unchanged.
 
 Two tagged task files run only when their tag is named. A plain converge skips both.
 
-- `--tags hermes_cron_doctor` runs `hermes cron doctor` and lists the tracker cron rows. It writes nothing and
-  fails when the doctor finds an issue.
+- `--tags hermes_cron_doctor` runs `hermes doctor`, `hermes cron doctor` in every profile that holds a job and
+  `hermes mcp test` for every tool server a profile enables, and looks for declared jobs that are not installed.
+  It writes nothing and fails with the list of all findings.
 - `--tags hermes_soul_drill` appends one marked line to the live `SOUL.md` of
   `hermes_agent_soul_drill_profile`. It stands in for a dashboard edit.
 

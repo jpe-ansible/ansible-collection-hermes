@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import re
 
-from _shell_harness_shared import defaults_of
+import pytest
+from ansible.parsing.dataloader import DataLoader
+from ansible.template import Templar, trust_as_template
+
+from _shell_harness_shared import defaults_of, render
 
 
 GATE = "llm_router_hermes_vikunja_clerk_variants_enabled"
@@ -46,6 +50,29 @@ def _defaults() -> dict:
     return defaults_of("hermes_agent")
 
 
+@pytest.mark.parametrize(("setting", "legacy", "value"), [
+    ("hermes_agent_vikunja_url", "hermes_agent_vikunja_bridge_url", "https://tracker.example.com"),
+    ("hermes_agent_vikunja_api_token", "hermes_agent_vikunja_bridge_token", "test-token"),
+])
+def test_vikunja_inventory_names(setting, legacy, value):
+    defaults = _defaults()
+    variables = {setting: trust_as_template(defaults[setting]), legacy: value}
+    expression = trust_as_template("{{ " + setting + " }}")
+    assert Templar(loader=DataLoader(), variables=variables).template(expression) == value
+    variables[setting] = "override"
+    assert Templar(loader=DataLoader(), variables=variables).template(expression) == "override"
+
+
+def test_vikunja_token_does_not_grant_direct_access():
+    defaults = _defaults()
+    assert defaults["hermes_agent_vikunja_mcp_enabled"] is False
+    defaults["hermes_agent_vikunja_api_token"] = "set"
+    assert render(defaults["hermes_agent_vikunja_mcp_available"], defaults) == "False"
+    orchestrator = next(p for p in defaults["hermes_agent_profiles"] if p["name"] == "orchestrator")
+    assert "vikunja" not in orchestrator.get("mcp", [])
+    assert "vikunja" not in orchestrator.get("env", [])
+
+
 def _profiles_by_name() -> dict[str, dict]:
     return {
         profile["name"]: profile
@@ -73,7 +100,7 @@ def test_new_profiles_are_locked_minimal_single_server_rows() -> None:
             LOCKED_KEYS
             | ({"memory_bank_id"} if bank else set())
             | ({"memory_enabled"} if bank and name.startswith("vikunja-clerk") else set())
-            | ({"plugins"} if guarded else {"thinking"})
+            | ({"plugins"} if guarded else set())
         )
         if bank:
             assert profile["memory_bank_id"] == "{{ hermes_agent_vikunja_memory_bank_id }}"

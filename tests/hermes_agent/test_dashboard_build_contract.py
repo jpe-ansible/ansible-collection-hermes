@@ -47,3 +47,40 @@ def test_dashboard_build_uses_hermes_managed_node_and_pnpm() -> None:
     }
     assert "omit if hermes_agent_install is changed" in command["creates"]
     assert build["notify"] == "Restart hermes-dashboard"
+
+
+def test_webapp_build_uses_the_native_cli_and_service_owned_bundle() -> None:
+    webapp_tasks = yaml.safe_load((TASKS_FILE.parent / "webapp_build.yml").read_text())
+    build = next(task for task in webapp_tasks if task["name"] == "Build the Hermes Webapp renderer")
+    ownership = next(
+        task for task in webapp_tasks
+        if task["name"] == "Set Webapp renderer ownership for the Hermes service user"
+    )
+
+    assert build["ansible.builtin.command"]["argv"] == "{{ [hermes_agent_bin] + hermes_agent_cli_profile_args + ['webapp', '--build-only'] }}"
+    assert build["environment"] == {"HERMES_HOME": "{{ hermes_agent_hermes_home }}"}
+    assert build["become"] is True
+    assert build["changed_when"] == "'renderer built' in hermes_agent_webapp_build.stdout"
+    assert build["async"] == 900
+    assert build["poll"] == 15
+
+    file_task = ownership["ansible.builtin.file"]
+    assert file_task["path"] == "{{ hermes_agent_install_dir }}/apps/desktop/dist-webapp"
+    assert file_task["owner"] == "{{ hermes_agent_user }}"
+    assert file_task["group"] == "{{ hermes_agent_user }}"
+    assert file_task["recurse"] is True
+
+    main_tasks = yaml.safe_load((TASKS_FILE.parent / "main.yml").read_text())
+    setup_index = next(
+        index for index, task in enumerate(main_tasks)
+        if task.get("name") == "Venv extras (OTEL patch, Slack platform, web-search backend) and the runtime user"
+    )
+    build_index = next(
+        index for index, task in enumerate(main_tasks)
+        if task.get("name") == "Build the Webapp bundle"
+    )
+    build_import = main_tasks[build_index]
+    assert setup_index < build_index
+    assert build_import["ansible.builtin.import_tasks"] == "webapp_build.yml"
+    assert build_import["environment"] == "{{ hermes_agent_guest_environment }}"
+    assert build_import["when"] == "hermes_agent_webapp_enabled | bool and not ansible_check_mode"

@@ -68,7 +68,7 @@ profile.
 | `vikunja-clerk` | Narrow Vikunja task requests | Router clerk tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
 | `zammad-clerk` | Narrow Zammad ticket requests | Router write tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
 | `semaphore-converge` | Previews and confirmed runs | One router write tier; local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
-| `web-reader` | Reads one public page | Router page reader (`md` only); local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
+| `web-reader` | Reads one page or searches once | Router page reader and search; local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
 | `eval` | Synthetic-task evaluation | web, skills, todo, context_engine, session_search; local-only key | Memory, cron, Kanban, Slack, GitHub, MCP |
 
 The `vikunja-pm` profile exists only while `llm_router_hermes_vikunja_pm_key_enabled` is on.

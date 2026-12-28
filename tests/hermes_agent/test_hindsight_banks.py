@@ -30,16 +30,26 @@ def test_agents_share_hindsight_service_but_not_memory_banks() -> None:
     assert len({hermes["bank_id"], donna["bank_id"], jarvis["bank_id"]}) == 3
 
 
-def test_gateway_config_uses_the_identity_key_and_tier_bank() -> None:
+def test_gateway_config_uses_the_identity_key_and_keeps_its_bank() -> None:
     config = _render_hindsight_config(
         "hermes-private",
         gateway_key="fixture-hermes-private-gateway-key",
-        profile_bank_id="hermes-private-splunk",
     )
 
     assert config["api_url"] == "https://mcp.example.test/hindsight"
     assert config["api_key"] == "fixture-hermes-private-gateway-key"
-    assert config["bank_id"] == "hermes-private-trusted"
+    assert config["bank_id"] == "hermes-private"
+
+
+def test_an_agent_without_its_own_gateway_bank_uses_the_tier_bank() -> None:
+    assert _render_hindsight_config("tracker-x", gateway_key="k")["bank_id"] == "tracker-x-trusted"
+
+
+def test_the_main_agent_stays_on_direct_memory_with_a_gateway_key() -> None:
+    config = _render_hindsight_config("hermes", gateway_key="k", profile_bank_id="hermes-splunk")
+
+    assert config["api_url"] == "https://hindsight.example.test"
+    assert config["bank_id"] == "hermes-splunk"
 
 
 def test_a_profile_bank_overrides_the_agent_bank_only_when_set() -> None:

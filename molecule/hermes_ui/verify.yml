@@ -25,7 +25,7 @@
     - name: Verify the nested daemon uses copy-on-write storage
       ansible.builtin.assert:
         that:
-          - molecule_storage_driver.stdout | trim == 'fuse-overlayfs'
+          - molecule_storage_driver.stdout | trim == 'overlay2'
         success_msg: "Nested Docker storage driver: {{ molecule_storage_driver.stdout | trim }}"
 
     - name: Stat the rendered docker-compose file
@@ -54,9 +54,10 @@
     # attributable. Written inline first, it failed inside a no_log assert and
     # reported only "censored" — the play's vars are literals and do not
     # include the service name, so the lookup raised before any condition ran.
-    - name: Parse the workspace service environment out of the compose file
+    - name: Parse both services from the compose file
       ansible.builtin.set_fact:
         hermes_ui_workspace_env: "{{ _compose.services[hermes_ui_docker_workspace_service].environment }}"
+        hermes_ui_mission_control: "{{ _compose.services['mission-control'] }}"
       vars:
         _compose: "{{ hermes_ui_compose_content.content | b64decode | from_yaml }}"
       no_log: true
@@ -65,8 +66,9 @@
       ansible.builtin.assert:
         that:
           - "'ghcr.io/outsourc-e/hermes-workspace' in hermes_ui_compose_rendered"
-          - "'./mission-control' in hermes_ui_compose_rendered"
-          - "'NEXT_PUBLIC_GATEWAY_OPTIONAL: \"true\"' in hermes_ui_compose_rendered"
+          - hermes_ui_mission_control.build is not defined
+          - hermes_ui_mission_control.image is match('^ghcr[.]io/jpe-ansible/mission-control:v.+@sha256:[0-9a-f]{64}$')
+          - hermes_ui_mission_control.volumes == ['/var/lib/hermes-ui/mission-control:/app/.data']
           - "'3000:3000' in hermes_ui_compose_rendered"
           - "'3001:3000' in hermes_ui_compose_rendered"
       vars:
@@ -106,7 +108,7 @@
         url: "http://127.0.0.1:{{ hermes_ui_docker_mission_control_port }}/api/status?action=health"
         method: GET
         status_code: 200
-      retries: 12
-      delay: 10
+      retries: 120
+      delay: 1
       register: hermes_ui_verify_mc_health
       until: hermes_ui_verify_mc_health.status == 200

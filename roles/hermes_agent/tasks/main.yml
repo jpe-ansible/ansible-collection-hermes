@@ -212,9 +212,13 @@
   environment: "{{ hermes_agent_guest_environment }}"
   tags: hermes_runtime_install
 
-# Before config_and_content.yml: Hermes 0.23 browser_exec needs the local
-# Chromium settings, and the terminal Browser Use CLI uses the same system
-# browser through its loopback-only CDP service.
+- name: Build the Webapp bundle
+  ansible.builtin.import_tasks: webapp_build.yml
+  environment: "{{ hermes_agent_guest_environment }}"
+  when: hermes_agent_webapp_enabled | bool and not ansible_check_mode
+  tags: hermes_runtime_install
+
+# Before config: the browser tools need Chromium's CDP service.
 - name: Chromium and Browser Use CLI (browser tool surfaces)
   ansible.builtin.import_tasks: browser.yml
   environment: "{{ hermes_agent_guest_environment }}"
@@ -238,6 +242,15 @@
     - hermes_profiles_env
     - hermes_config
 
+- name: Read the cron job store of the default home
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_hermes_home }}/cron/jobs.json"
+  register: hermes_agent_cron_store
+  failed_when: false
+  tags:
+    - hermes_content_scripts
+    - hermes_crons
+
 - name: Harden guest SSH and remove drifted or superseded seeded crons
   ansible.builtin.import_tasks: ssh_and_cron_drift.yml
   tags: hermes_crons
@@ -258,6 +271,9 @@
 # Plugin installs run after skills_and_profiles.yml so every profile home exists.
 - name: Install and assert the pinned Hermes plugins
   ansible.builtin.import_tasks: install_plugins.yml
+  # The shared role reads this name. The fact that its own install publishes wins over it.
+  vars:
+    hermes_runtime_venv: "{{ hermes_agent_resolved_venv_path | default(hermes_agent_install_dir ~ '/venv') }}"
   tags: hermes_profiles_env
 
 - name: GitHub identity — OpenBao-minted tokens behind a gh wrapper

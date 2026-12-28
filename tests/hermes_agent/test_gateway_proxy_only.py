@@ -52,7 +52,7 @@ def test_vikunja_tool_server_gets_the_proxy_only_on_a_proxy_only_guest():
     for proxy_only, expected in ((True, proxy), (False, {})):
         rendered = templates.from_string(source).render(
             hermes_agent_mcp_tool_timeout_seconds=180,
-            hermes_agent_vikunja_bridge_token='set',
+            hermes_agent_vikunja_api_token='set',
             hermes_agent_proxy_environment=proxy,
             hermes_agent_proxy_only=proxy_only,
         )

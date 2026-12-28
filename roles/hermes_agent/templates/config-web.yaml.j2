@@ -1,0 +1,11 @@
+# Web research backend, pinned when configured. With no backend, agent.disabled_toolsets
+# denies web and search for every run. web_extract reads pages when Firecrawl is enabled.
+web:
+  backend: {{ hermes_agent_web_backend }}
+{% if hermes_agent_web_search_via_router | bool %}
+  # The router answers this backend's format from the search service it fronts.
+  search_backend: perplexity
+{% endif %}
+{% if hermes_agent_web_extract_backend %}
+  extract_backend: {{ hermes_agent_web_extract_backend }}
+{% endif %}

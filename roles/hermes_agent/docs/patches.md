@@ -88,6 +88,13 @@ release at the time of the audit (v0.23.4, 2026-11):
 Delivers a non-empty successful `outcome`, stays silent without one, and routes
 other JSON to issues. See [guard details](patches_cron_output_validity.md).
 
+## `patches_cron_post_details.yml` — scheduled Slack posts
+
+After validation, `cron/scheduler_delivery.py` splits a new live Slack post at
+the first `[DETAILS]` line. The headline starts the thread. Other destinations
+keep the full post with a blank line in place of the marker. If Slack accepts
+the headline without returning its ID, the details follow in the channel.
+
 ## `patches_goal_mode.yml` — idempotent create reconciles goal-mode fields
 
 - Upstream file: `hermes_cli/kanban_db.py`
@@ -197,6 +204,13 @@ other JSON to issues. See [guard details](patches_cron_output_validity.md).
 - Reason: upstream still offers pause as the first remedy in the repeated-failure nudge at both releases
 - Evidence: [scheduler.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/cron/scheduler.py)
 
+## `patches_dashboard_git_pages.yml` — git pages dropped from the dashboard
+
+- Upstream file: `hermes_cli/web_server.py`
+- Decision: KEEP
+- Reason: this deployment serves the dashboard without the git pages; upstream mounts them unconditionally at v0.23.6
+- Evidence: [web_server.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.6/hermes_cli/web_server.py)
+
 See also [patches-tool-schema.md](patches-tool-schema.md).
 
 ## `files/github-route-same-repo.py`
@@ -289,13 +303,6 @@ See also [patches-tool-schema.md](patches-tool-schema.md).
 - Decision: KEEP
 - Reason: deterministic no-LLM board digest; upstream ships no board digest
 - Evidence: [kanban_watchers.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/gateway/kanban_watchers.py)
-
-## `templates/vikunja-bridge.py.j2`
-
-- Upstream file: —
-- Decision: KEEP
-- Reason: Vikunja-to-board bridge daemon; upstream has no Vikunja integration
-- Evidence: [v0.23.4](https://github.com/NousResearch/hermes-agent/releases/tag/v0.23.4)
 
 Patches retired earlier (cron exit-code propagation, compressor-scan clamp,
 completion-gate arity, goal-loop quiet flag, protocol-violation handling,

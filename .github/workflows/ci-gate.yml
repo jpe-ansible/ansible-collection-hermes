@@ -5,9 +5,9 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
-  # Runs the checks again on every merge to main.
-  push:
-    branches: [main]
+  # The nightly run is the full suite and saves the caches that pull requests read.
+  schedule:
+    - cron: '47 5 * * *'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -24,6 +24,7 @@ jobs:
       pull-requests: read
     uses: jpe-ansible/.github/.github/workflows/_collection-ci.yml@v0
     with:
+      ansible_core_versions: '["stable-2.21", "stable-2.22"]'
       molecule_enabled: true
       molecule_scenarios: '["hermes_ui", "hindsight"]'
       molecule_roles_path: roles
@@ -33,13 +34,11 @@ jobs:
       molecule_timeout_minutes: 15 # slowest good run 667 s
       molecule_pull_request_timeout_minutes: 15
       molecule_docker_timeout_seconds: 180
+      repository_test_requirements: requirements-ci.txt
       repository_test_command: |
-        timeout 10m bash -euo pipefail -c '
-        python3 -m venv "$RUNNER_TEMP/role-tests" &&
-        "$RUNNER_TEMP/role-tests/bin/python" -m pip install \
-          pyyaml==6.0.3 jinja2==3.1.6 pytest==9.2.0 pytest-xdist==3.9.0 ansible-core==2.22.1 ruamel.yaml==0.19.1 &&
-        "$RUNNER_TEMP/role-tests/bin/ansible-galaxy" collection install -r requirements.yml &&
-        "$RUNNER_TEMP/role-tests/bin/python" -m pytest -q -n auto tests'
+        python -m pip install --disable-pip-version-check \
+          pyyaml==6.0.3 jinja2==3.1.6 pytest==9.2.0 pytest-xdist==3.9.0 ruamel.yaml==0.19.1
+        timeout 10m python -m pytest -q -n auto tests
 
   gate:
     needs: [collection-ci]
@@ -52,5 +51,6 @@ jobs:
       actions: write
     uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
     with:
+      renovate_annotations: true
       profile: docs
       caller_jobs: ${{ toJSON(needs) }}

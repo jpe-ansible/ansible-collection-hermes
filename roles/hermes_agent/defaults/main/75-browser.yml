@@ -79,5 +79,10 @@ hermes_agent_web_backend: >-
        | select('in', ['duckduckgo.com', 'html.duckduckgo.com', 'lite.duckduckgo.com'])
        | list | length > 0
      ) else '' }}
+# Web search through the router for the default config and every open profile. The router must serve its
+# search tool to the key of each of them (llm_router_web_search_key_aliases).
+hermes_agent_web_search_via_router: false
+# Hermes adds /search to this address.
+hermes_agent_web_search_url: "{{ hermes_agent_model_base_url | regex_replace('/v1/?$', '') }}/search"
 # Extraction backend, set only while Firecrawl is enabled.
 hermes_agent_web_extract_backend: "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else '' }}"

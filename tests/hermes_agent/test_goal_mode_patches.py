@@ -84,7 +84,7 @@ def test_auxiliary_retry_budgets_are_bounded() -> None:
     """
     config_template = (ROLE_ROOT / "templates" / "config.yaml.j2").read_text()
     assert "Upstream counts total attempts" in config_template
-    assert "api_max_retries: 2" in config_template
+    assert "api_max_retries: 5" in config_template
     assert "transient_retries: 1" in config_template
 
     tasks = role_tasks_text(ROLE_ROOT)

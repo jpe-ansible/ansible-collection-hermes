@@ -1,0 +1,20 @@
+---
+- name: Build the Hermes Webapp renderer
+  ansible.builtin.command:
+    argv: "{{ [hermes_agent_bin] + hermes_agent_cli_profile_args + ['webapp', '--build-only'] }}"
+  environment:
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+  become: true
+  register: hermes_agent_webapp_build
+  changed_when: "'renderer built' in hermes_agent_webapp_build.stdout"
+  async: 900
+  poll: 15
+
+- name: Set Webapp renderer ownership for the Hermes service user
+  ansible.builtin.file:
+    path: "{{ hermes_agent_install_dir }}/apps/desktop/dist-webapp"
+    state: directory
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    recurse: true
+  become: true

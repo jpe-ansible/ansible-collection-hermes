@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - hermes_agent - keep the Hindsight provider config out of diff output.

@@ -29,14 +29,7 @@ services:
       HERMES_DASHBOARD_URL: "{{ hermes_ui_docker_workspace_hermes_dashboard_url }}"
 
   {{ hermes_ui_docker_mission_control_service }}:
-    build:
-      context: ./mission-control
-      args:
-        MC_VERSION: "{{ hermes_ui_docker_mission_control_ref }}"
-        # NEXT_PUBLIC_* are inlined at build time (Next.js contract) — this is
-        # what lets mission-control run with no OpenClaw gateway reachable.
-        NEXT_PUBLIC_GATEWAY_OPTIONAL: "{{ hermes_ui_docker_mission_control_gateway_optional }}"
-    image: homelab/mission-control:local
+    image: {{ hermes_ui_docker_mission_control_image }}
     container_name: {{ hermes_ui_docker_mission_control_container_name }}
     restart: {{ hermes_ui_docker_restart_policy }}
     ports:

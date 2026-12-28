@@ -5,7 +5,7 @@
 # Donna's assistant-daily-brief and assistant-evening-wrap are her digests.
 hermes_agent_digest_enabled: "{{ hermes_agent_id != 'donna' }}"
 hermes_agent_digest_hours: [7, 17]
-hermes_agent_digest_minutes: [37, 39, 41, 43, 47, 49, 51, 53, 57, 59]
+hermes_agent_digest_minutes: [35, 39, 41, 43, 47, 49, 51, 53, 57, 59]
 hermes_agent_digest_minute: >-
   {%- set _hosts = (groups | default({})).get('hermes_agent_group', []) | sort -%}
   {{ hermes_agent_digest_minutes[(_hosts.index(inventory_hostname) if inventory_hostname in _hosts else 0)
