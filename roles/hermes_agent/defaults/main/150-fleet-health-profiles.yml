@@ -144,13 +144,13 @@ _hermes_agent_profiles_core:
     feature_gate: llm_router_hermes_web_reader_key_enabled
     soul_standalone_file: soul-web-reader.md.j2
   - name: orchestrator
-    description: Kanban decomposition and assignment owner; reads the Vikunja backlog through the tracker clerk
+    description: Kanban decomposition and assignment owner; asks the tracker clerk to file or change Vikunja tasks
     mcp: [docs]
     skills: [hermes_agent/github-issues-api]
     # Own bank, not the agent bank that the default profile shares.
     memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-orchestrator' }}"
     toolsets:
-      cli: [kanban]
+      cli: [kanban, a2a]
       cron: [kanban]
     soul_addendum_file: soul-orchestrator.md.j2
     soul_addendum_bundle_extra_file: kanban-lifecycle.md
