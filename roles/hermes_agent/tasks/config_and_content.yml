@@ -83,6 +83,11 @@
 - name: Assert the router keys
   ansible.builtin.import_tasks: assert_router_keys.yml
 
+# Every .env below reads its client timeouts from this map, and each read walks all router key declarations.
+- name: Work out the priority tier of every router key once
+  ansible.builtin.set_fact:
+    hermes_agent_router_key_tiers: "{{ hermes_agent_router_key_tiers }}"
+
 - name: Deploy the Hermes secrets file (.env)
   ansible.builtin.template:
     src: hermes-env.j2
