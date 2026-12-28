@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.4](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.23.3...v0.23.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **hermes_agent:** use one thinking level, xhigh, for every agent ([#138](https://github.com/jpe-ansible/ansible-collection-hermes/issues/138)) ([b8f28b5](https://github.com/jpe-ansible/ansible-collection-hermes/commit/b8f28b5cae24d2981b257ec279905c0d8c4f0c3a))
+
 ## [0.23.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.23.2...v0.23.3) (2026-12-28)
 
 
