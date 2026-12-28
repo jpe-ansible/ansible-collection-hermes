@@ -284,6 +284,21 @@
     loop_var: hermes_agent_profile_skill
     label: "{{ hermes_agent_profile_skill }}"
 
+- name: "Deploy the question-round skill for profile {{ item.name }}"
+  ansible.builtin.copy:
+    content: |-
+      ---
+      name: question-round
+      description: Question round prompts.
+      ---
+      {{ lookup('vars', item.question_round_prompt_var) }}
+    dest: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/skills/tracker/question-round/SKILL.md"
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    mode: "0640"
+    directory_mode: "0750"
+  when: item.question_round_prompt_var is defined
+
 - name: "Deploy the Hermes GitHub issue API skill for profile {{ item.name }}"
   ansible.builtin.copy:
     src: github-issues-api/
