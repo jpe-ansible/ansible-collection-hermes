@@ -1,4 +1,4 @@
-"""Tracker sweeps, summaries and operator questions.
+"""Tracker sweeps, summaries, questions and hourly activity reports.
 
 The rows live in 45-tracker-agent-cron-jobs.yml and reach the gateway through
 the ``hermes_agent_direct_cron_jobs`` join in 43-direct-cron-jobs-core.yml.
@@ -49,6 +49,12 @@ ROWS = {
         "prompt_var": "hermes_agent_tracker_windows_cron_prompt",
         "model": "agent-vikunja-windows",
     },
+    "vikunja-activity": {
+        "schedule_var": "hermes_agent_vikunja_activity_cron_schedule",
+        "prompt_var": "hermes_agent_tracker_activity_body",
+        "model": "{{ hermes_agent_cron_model }}",
+        "toolsets": ["mcp-vikunja_triage", "memory"],
+    },
 }
 
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
@@ -86,7 +92,7 @@ def test_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
         assert row["prompt_var"] == expected["prompt_var"]
         assert row["model"] == expected["model"]
         assert row["skill"] == ""
-        assert row["enabled_toolsets"] == []
+        assert row["enabled_toolsets"] == expected.get("toolsets", [])
         assert row["deliver"] == "{{ hermes_agent_tracker_cron_deliver }}"
         assert row["enabled"] == "{{ hermes_agent_vikunja_pm_cron_enabled }}"
         if name.endswith("-sweep"):
@@ -111,9 +117,14 @@ def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
     source = (ROLE / "defaults" / "main" / "45-tracker-agent-cron-jobs.yml").read_text()
     # The Vikunja rows, its question round and the Zammad anchor.
     assert source.count("<<: *tracker_cron_common") == len(ROWS) + 2
-    for row in _rows().values():
+    for name, row in _rows().items():
         for key, value in common.items():
-            assert row[key] == value, key
+            expected_value = (
+                ROWS[name].get("toolsets", value)
+                if key == "enabled_toolsets"
+                else value
+            )
+            assert row[key] == expected_value, key
 
 
 def test_moved_rows_run_on_vikunja_pm_and_their_root_copies_are_withdrawn() -> None:
@@ -167,7 +178,25 @@ def test_the_joined_fleet_list_carries_each_row_exactly_once() -> None:
 def test_each_prompt_comes_from_the_prompt_catalog() -> None:
     sources = DEFAULTS["hermes_agent_catalog_prompt_sources"]
     for expected in ROWS.values():
+        if expected["prompt_var"] == "hermes_agent_tracker_activity_body":
+            assert expected["prompt_var"] in DEFAULTS
+            continue
         assert sources[expected["prompt_var"]]["prompt_file"].startswith("hermes-vikunja-")
+
+
+@pytest.mark.parametrize(("name", "profile"), [
+    ("vikunja-activity", "vikunja-pm"),
+    ("zammad-activity", "zammad-ops"),
+])
+def test_activity_reports_go_to_the_first_channel_of_their_agent(name, profile):
+    row, = [job for job in DEFAULTS["hermes_agent_direct_cron_jobs"] if job["name"] == name]
+    assert row["hermes_home"].endswith(f"/profiles/{profile}")
+    assert row["prompt_var"] == "hermes_agent_tracker_activity_body"
+    target = _render(
+        DEFAULTS[row["deliver"].strip("{} ")],
+        hermes_agent_slack_profile_deliver_targets={profile: "slack:first"},
+    )
+    assert target == "slack:first"
 
 
 @pytest.mark.parametrize(("profile", "minute", "tool"), [
