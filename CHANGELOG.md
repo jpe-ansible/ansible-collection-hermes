@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.2...v0.25.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **hermes_agent:** let the orchestrator profile reach the tracker clerks ([#149](https://github.com/jpe-ansible/ansible-collection-hermes/issues/149)) ([8d13cd0](https://github.com/jpe-ansible/ansible-collection-hermes/commit/8d13cd0460ad70f772cc0157a269a39e3ecbe0d2))
+
 ## [0.25.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.1...v0.25.2) (2026-12-28)
 
 
