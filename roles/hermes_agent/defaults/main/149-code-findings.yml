@@ -28,7 +28,7 @@ hermes_agent_direct_cron_jobs_code_findings:
       PERIOD: last 7 days
       SEARCH: {{ _hermes_agent_code_findings_ansible_search }}
       | stats count as runs count(eval(changed>0)) as runs_with_change by fix_repo role task
-      | where runs>=5 AND runs_with_change/runs>0.9 | sort 20 - runs_with_change
+      | where runs>=5 AND runs_with_change/runs>0.9 | sort 0 - runs_with_change | head 20
     # Limits the native tools to this one, so the job has no shell; the profile's MCP servers stay.
     enabled_toolsets: [todo]
     deliver: local
@@ -44,7 +44,7 @@ hermes_agent_direct_cron_jobs_code_findings:
       SEARCH: {{ _hermes_agent_code_findings_ansible_search }}
       | stats count as runs avg(duration_seconds) as average_seconds by fix_repo role task
       | eval average_seconds=round(average_seconds), cost=runs*average_seconds
-      | where runs>=3 AND average_seconds>=60 | sort 20 - cost
+      | where runs>=3 AND average_seconds>=60 | sort 0 - cost | head 20
   - <<: *code_findings_job
     name: splunk-admin-own-errors
     schedule: "49 3 * * *"
@@ -56,6 +56,6 @@ hermes_agent_direct_cron_jobs_code_findings:
       | rex field=event_message "(?<script>[\w.-]+\.py)"
       | eval name=coalesce(script,data_source,"-"), fix_repo="jpe-ansible/ansible-splunk"
       | stats count dc(eval(strftime(_time,"%F"))) as days latest(event_message) as example by fix_repo component name
-      | where days>=3 | eval example=substr(example,1,300) | sort 20 - count
+      | where days>=3 | eval example=substr(example,1,300) | sort 0 - count | head 20
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/splunk-admin"
     enabled: "{{ hermes_agent_splunk_monitor_enabled | bool and hermes_agent_splunk_mcp_url | length > 0 }}"
