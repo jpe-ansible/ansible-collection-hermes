@@ -89,3 +89,13 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
     )
     assert values["GRAFANA_CLOUD_URL"] == ""
     assert values["GRAFANA_CLOUD_TOKEN"] == ""
+
+
+def test_no_comment_sticks_to_a_value() -> None:
+    env = _jinja_env()
+    env.trim_blocks = True  # Ansible's setting: it eats the line break after a block tag.
+    template = env.get_template("hermes-env-profile.j2")
+    for profile in _profiles():
+        rendered = template.render(**{**_RENDER_CONTEXT, "hermes_agent_profile": profile})
+        stuck = [line.split("=", 1)[0] for line in rendered.splitlines() if "# " in line and not line.startswith("#")]
+        assert stuck == [], profile["name"]
