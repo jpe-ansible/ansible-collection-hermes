@@ -284,6 +284,10 @@
     loop_var: hermes_agent_profile_skill
     label: "{{ hermes_agent_profile_skill }}"
 
+- name: "Deploy the question-round skill for profile {{ item.name }}"
+  ansible.builtin.include_tasks: profile_question_round.yml
+  when: item.question_round_prompt_var is defined
+
 - name: "Deploy the Hermes GitHub issue API skill for profile {{ item.name }}"
   ansible.builtin.copy:
     src: github-issues-api/
