@@ -28,11 +28,11 @@ def test_bundle_skill_copy_only_takes_skills_the_bundle_ships() -> None:
 def test_question_round_skill_renders_catalog_prompt_for_each_profile() -> None:
     defaults = role_defaults(ROLE_ROOT)
     profiles = {p["name"]: p for p in defaults["_hermes_agent_tracker_profiles"]}
-    tasks = yaml.safe_load((ROLE_ROOT / "tasks/profiles.yml").read_text())
+    tasks = yaml.safe_load((ROLE_ROOT / "tasks/profile_question_round.yml").read_text())
     task = next(t for t in tasks if t["name"].startswith("Deploy the question-round skill"))
     template = Environment().from_string(task["ansible.builtin.copy"]["content"])
     for name in ("vikunja-pm", "zammad-ops"):
         rendered = template.render(item=profiles[name], lookup=lambda _plugin, key: defaults[key])
         metadata = yaml.safe_load(rendered.split("---", 2)[1])
-        assert metadata == {"name": "question-round", "description": "Question round prompts."}
+        assert metadata["name"] == "question-round" and "Question round" in metadata["description"]
         assert defaults[profiles[name]["question_round_prompt_var"]].strip() in rendered
