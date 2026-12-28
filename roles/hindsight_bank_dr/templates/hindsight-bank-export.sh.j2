@@ -54,7 +54,12 @@ while :; do
   # uses to open a comment, which the templating engine that renders this
   # file misparses as an unterminated comment -- so every count in this
   # script comes from jq instead of an array-length expansion.
-  FETCHED=$(echo "$PAGE" | jq -r '.banks | length')
+  FETCHED=$(echo "$PAGE" | jq -er '
+    if (.banks | type) == "array" and (.total | type) == "number" then
+      (.banks | length)
+    else
+      error("unreadable bank list response")
+    end')
   if [ "$FETCHED" -eq 0 ]; then break; fi
   mapfile -t PAGE_IDS < <(echo "$PAGE" | jq -r '.banks[].bank_id')
   BANK_IDS+=("${PAGE_IDS[@]}")
@@ -84,24 +89,23 @@ for BANK in "${BANK_IDS[@]:-}"; do
   rm -f "${STAGING}/${ZIP}"
 done
 
-# Retention: delete date prefixes older than the window. Script-side prune
-# (see defaults/main.yml for why this repo's bucket lifecycle template can't
-# do it), same idiom as roles/postgres's pg-backup.sh find -mtime prune.
-CUTOFF="$(date -u -d "-${RETENTION_DAYS} days" +%Y-%m-%d)"
-for OLD_PREFIX in $(aws --endpoint-url "$S3_ENDPOINT" s3 ls "s3://${BUCKET}/${PREFIX}/" \
-    | awk '{print $2}' | tr -d '/'); do
-  if [[ "$OLD_PREFIX" < "$CUTOFF" ]]; then
-    aws --endpoint-url "$S3_ENDPOINT" s3 rm --recursive "s3://${BUCKET}/${PREFIX}/${OLD_PREFIX}/"
-  fi
-done
+RESULT="pass"
+# Pass requires at least one bank, no failures, and an upload for every bank.
+[ "$BANK_TOTAL" -gt 0 ] && [ "$FAILED" -eq 0 ] && [ "$EXPORTED" -eq "$BANK_TOTAL" ] || RESULT="fail"
+
+# Retention removes date prefixes older than the window after every bank has
+# been exported and uploaded successfully.
+if [ "$RESULT" = "pass" ]; then
+  CUTOFF="$(date -u -d "-${RETENTION_DAYS} days" +%Y-%m-%d)"
+  for OLD_PREFIX in $(aws --endpoint-url "$S3_ENDPOINT" s3 ls "s3://${BUCKET}/${PREFIX}/" \
+      | awk '{print $2}' | tr -d '/'); do
+    if [[ "$OLD_PREFIX" < "$CUTOFF" ]]; then
+      aws --endpoint-url "$S3_ENDPOINT" s3 rm --recursive "s3://${BUCKET}/${PREFIX}/${OLD_PREFIX}/"
+    fi
+  done
+fi
 
 END_EPOCH=$(date +%s)
-RESULT="pass"
-# Pass requires both zero failures AND every enumerated bank actually
-# uploaded — a script that silently walks an empty BANK_IDS (e.g. a
-# regression in the enumeration step above) must not report success just
-# because nothing failed.
-[ "$FAILED" -eq 0 ] && [ "$EXPORTED" -eq "$BANK_TOTAL" ] || RESULT="fail"
 FAILED_JOINED="$(IFS=,; echo "${FAILED_BANKS[*]:-}")"
 
 # One structured JSON line to stdout -> journald (SyslogIdentifier below)

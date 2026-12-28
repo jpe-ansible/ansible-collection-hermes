@@ -108,12 +108,6 @@ def test_drill_script_never_reports_pass_after_an_error_path():
     )
 
 
-def test_export_script_prunes_before_reporting_result():
-    script = _render("hindsight-bank-export.sh.j2")
-    assert "s3 rm --recursive" in script
-    assert script.index("s3 rm --recursive") < script.index('RESULT="pass"')
-
-
 def test_export_and_drill_units_declare_their_schedule_and_timeout():
     export_timer = (ROLE / "templates" / "hindsight-bank-export.timer.j2").read_text()
     drill_timer = (ROLE / "templates" / "hindsight-bank-dr-drill.timer.j2").read_text()
