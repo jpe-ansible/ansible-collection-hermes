@@ -4,7 +4,8 @@
 # home channel (the one scheduled exception to the main-channel rule).
 # Donna's assistant-daily-brief and assistant-evening-wrap are her digests.
 hermes_agent_digest_enabled: "{{ hermes_agent_id != 'donna' }}"
-hermes_agent_digest_hours: [7, 17]
+# Hours 11 and 22 UTC cover 6–8 AM and 5–7 PM US Eastern across standard and daylight time.
+hermes_agent_digest_hours: [11, 22]
 hermes_agent_digest_minutes: [35, 39, 41, 43, 47, 49, 51, 53, 57, 59]
 hermes_agent_digest_minute: >-
   {%- set _hosts = (groups | default({})).get('hermes_agent_group', []) | sort -%}

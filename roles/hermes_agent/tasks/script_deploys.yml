@@ -97,7 +97,7 @@
   when: >-
     hermes_agent_repo_crawl_enabled | bool or hermes_agent_notion_mcp_enabled | bool
     or hermes_agent_slack_bot_token | length > 0
-  tags: [hermes_config, hermes_profiles_env]
+  tags: [hermes_config, hermes_profiles_env, hermes_nodejs]
 
 - name: Install the Slack MCP server, pinned
   community.general.npm:

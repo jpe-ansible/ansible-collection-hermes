@@ -16,6 +16,7 @@ COMPONENT_TAGS = (
     "hermes_patches",
     "hermes_profiles_env",
     "hermes_content_scripts",
+    "hermes_nodejs",
     "hermes_crons",
     "hermes_units_gateways",
     "hermes_agent_logging",
