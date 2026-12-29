@@ -136,6 +136,20 @@ def test_profile_field_expectations_follow_the_environment_template_gates() -> N
     assert "must-not-render" not in json.dumps(profiles)
 
 
+def test_a_profile_is_expected_to_hold_only_the_contact_tokens_it_gets() -> None:
+    rendered = _render_fields(
+        hermes_agent_profiles=[{"name": name} for name in ("orchestrator", "vikunja-pm", PROFILE)],
+        hermes_agent_a2a_delegation_enabled=False,
+        hermes_agent_a2a_clerk_profiles=["orchestrator"],
+        hermes_agent_a2a_homelab_check_profiles=["vikunja-pm"],
+        hermes_agent_a2a_peers=[{"name": name} for name in ("vikunja-clerk", "web-reader", "homelab-check")],
+    )
+    tokens = {p["name"]: [f for f in p["fields"] if "_A2A_PEER_" in f] for p in rendered}
+    assert tokens == {
+        "orchestrator": ["A2A_TEST_A2A_PEER_0_TOKEN"], "vikunja-pm": ["A2A_TEST_A2A_PEER_2_TOKEN"], PROFILE: [],
+    }
+
+
 def test_an_agent_without_organization_tokens_is_not_expected_to_hold_one() -> None:
     profiles = {
         profile["name"]: profile["fields"]

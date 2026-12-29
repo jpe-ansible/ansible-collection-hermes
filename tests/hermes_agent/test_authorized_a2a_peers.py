@@ -100,7 +100,7 @@ def test_profiles_told_to_use_the_tracker_clerk_can_reach_it():
     "profile",
     [row["name"] for row in role_defaults(ROLE_ROOT)["hermes_agent_profiles"]],
 )
-def test_only_the_two_tracker_profiles_get_homelab_check_as_a_peer(profile: str) -> None:
+def test_named_profiles_get_only_the_contacts_meant_for_them(profile: str) -> None:
     peers = [
         {
             "name": "vikunja-clerk",
@@ -111,6 +111,11 @@ def test_only_the_two_tracker_profiles_get_homelab_check_as_a_peer(profile: str)
             "name": "zammad-clerk",
             "url": "https://gateway.example.invalid/zammad-clerk/",
             "token": "fixture-zammad-token",
+        },
+        {
+            "name": "web-reader",
+            "url": "https://gateway.example.invalid/web-reader/",
+            "token": "fixture-web-reader-token",
         },
         {
             "name": "homelab-check",
@@ -142,21 +147,21 @@ def test_only_the_two_tracker_profiles_get_homelab_check_as_a_peer(profile: str)
         token_allowed = peer["name"] in expected
         assert values[f"SOURCE_A2A_PEER_{index}_TOKEN"] == (peer["token"] if token_allowed else "")
     if "homelab-check" in agents:
-        assert agents["homelab-check"]["auth"]["token"] == "${SOURCE_A2A_PEER_2_TOKEN}"
+        assert agents["homelab-check"]["auth"]["token"] == "${SOURCE_A2A_PEER_3_TOKEN}"
 
 
 CLERKS = ["vikunja-clerk", "zammad-clerk"]
 
 
-@pytest.mark.parametrize(("identity", "key", "homelab_gate", "expected_names"), [
-    ("jarvis", "fixture-key", False, CLERKS),
-    ("jarvis", "fixture-key", True, [*CLERKS, "homelab-check"]),
-    ("hermes", "fixture-key", True, [*CLERKS, "homelab-check"]),
-    ("donna", "fixture-key", True, CLERKS),
-    ("jarvis", "", True, []),
+@pytest.mark.parametrize(("identity", "key", "gates", "expected_names"), [
+    ("jarvis", "fixture-key", [], CLERKS),
+    ("jarvis", "fixture-key", ["homelab_check"], [*CLERKS, "homelab-check"]),
+    ("hermes", "fixture-key", ["web_reader", "homelab_check"], [*CLERKS, "web-reader", "homelab-check"]),
+    ("donna", "fixture-key", ["web_reader", "homelab_check"], [*CLERKS, "web-reader"]),
+    ("jarvis", "", ["web_reader", "homelab_check"], []),
 ])
 def test_default_tracker_peers_follow_the_callers_gateway_key(
-    identity: str, key: str, homelab_gate: bool, expected_names: list[str]
+    identity: str, key: str, gates: list[str], expected_names: list[str]
 ) -> None:
     defaults = role_defaults(ROLE_ROOT)
     # hermes_agent_profiles stays empty: an agent without operating profiles still gets the peers.
@@ -171,8 +176,8 @@ def test_default_tracker_peers_follow_the_callers_gateway_key(
         _hermes_agent_profiles_core=defaults["_hermes_agent_profiles_core"],
         hermes_agent_a2a_public_url="https://gateway.example.invalid/a2a/hermes",
         lookup=lambda kind, name, default=False: (
-            homelab_gate
-            if kind == "vars" and name == "llm_router_hermes_homelab_check_key_enabled"
+            True
+            if kind == "vars" and name in [f"llm_router_hermes_{gate}_key_enabled" for gate in gates]
             else default
         ),
     ))
