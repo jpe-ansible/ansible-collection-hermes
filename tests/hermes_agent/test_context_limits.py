@@ -161,7 +161,10 @@ def test_every_profile_renders_the_shared_context_file_limit() -> None:
 def test_clarify_timeout_and_slack_toolset_render_for_tracker_profiles() -> None:
     defaults = role_defaults(ROLE_ROOT)
     timeout = defaults["hermes_agent_clarify_timeout_seconds"]
-    gateway = _render("config.yaml.j2", {}, hermes_agent_slack_bot_token="test-token")[1]
+    slack = yaml.safe_load(Environment().from_string(defaults["hermes_agent_slack_toolsets"]).render(
+        hermes_agent_api_server_toolsets=[], hermes_agent_a2a_peers=[], hermes_agent_slack_scheduling_toolsets=[]))
+    gateway = _render("config.yaml.j2", {}, hermes_agent_slack_bot_token="test-token",
+                      hermes_agent_slack_toolsets=slack)[1]
     assert gateway["agent"]["clarify_timeout"] == timeout
     assert "clarify" in gateway["platform_toolsets"]["slack"]
 
