@@ -50,9 +50,9 @@ ROWS = {
     },
     "vikunja-activity": {
         "schedule_var": "hermes_agent_vikunja_activity_cron_schedule",
-        "prompt_var": "hermes_agent_tracker_activity_body",
+        "prompt_var": "hermes_agent_tracker_activity_cron_prompt",
         "model": "{{ hermes_agent_cron_model }}",
-        "toolsets": ["mcp-vikunja_triage", "memory"],
+        "toolsets": ["mcp-vikunja_triage"],
     },
 }
 
@@ -177,10 +177,7 @@ def test_the_joined_fleet_list_carries_each_row_exactly_once() -> None:
 def test_each_prompt_comes_from_the_prompt_catalog() -> None:
     sources = DEFAULTS["hermes_agent_catalog_prompt_sources"]
     for expected in ROWS.values():
-        if expected["prompt_var"] == "hermes_agent_tracker_activity_body":
-            assert expected["prompt_var"] in DEFAULTS
-            continue
-        assert sources[expected["prompt_var"]]["prompt_file"].startswith("hermes-vikunja-")
+        assert sources[expected["prompt_var"]]["prompt_file"].startswith(("hermes-vikunja-", "hermes-tracker-"))
 
 
 @pytest.mark.parametrize(("name", "profile"), [
@@ -190,7 +187,7 @@ def test_each_prompt_comes_from_the_prompt_catalog() -> None:
 def test_activity_reports_go_to_the_first_channel_of_their_agent(name, profile):
     row, = [job for job in DEFAULTS["hermes_agent_direct_cron_jobs"] if job["name"] == name]
     assert row["hermes_home"].endswith(f"/profiles/{profile}")
-    assert row["prompt_var"] == "hermes_agent_tracker_activity_body"
+    assert row["prompt_var"] == "hermes_agent_tracker_activity_cron_prompt"
     target = _render(
         DEFAULTS[row["deliver"].strip("{} ")],
         hermes_agent_slack_profile_deliver_targets={profile: "slack:first"},

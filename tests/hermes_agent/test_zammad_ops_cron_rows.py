@@ -109,11 +109,9 @@ def test_schedules_avoid_quarter_hours_and_stay_four_minutes_apart() -> None:
 
 def test_each_row_points_at_its_catalog_prompt() -> None:
     sources = DEFAULTS["hermes_agent_catalog_prompt_sources"]
-    for name, row in _rows().items():
-        if name == "zammad-activity":
-            assert row["prompt_var"] == "hermes_agent_tracker_activity_body"
-            assert "prompt_tail" not in row, name
-            continue
+    rows = _rows()
+    assert sources[rows.pop("zammad-activity")["prompt_var"]]["prompt_file"] == "hermes-tracker-activity.md"
+    for name, row in rows.items():
         kind = name.split("-")[2]
         assert row["prompt_var"] == f"hermes_agent_zammad_ops_{kind}_cron_prompt", name
         assert "prompt_tail" not in row, name
