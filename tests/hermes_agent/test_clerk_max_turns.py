@@ -33,7 +33,7 @@ def test_sweeping_and_open_profiles_keep_the_fleet_turn_cap() -> None:
         assert _max_turns(name) == fleet_cap, name
 
 
-def test_a_page_cannot_cause_a_second_tool_call_for_any_contact() -> None:
+def test_the_served_web_reader_gets_one_tool_round() -> None:
     """Hermes takes an A2A request's turn limit from the served profile's own config.
 
     The page's text arrives after the only round, so it can cause no further tool call.

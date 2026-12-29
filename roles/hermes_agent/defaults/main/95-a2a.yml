@@ -25,9 +25,9 @@ hermes_agent_a2a_gateway_peer_name: agentgateway
 
 # Clerk, web-reader and homelab-check endpoints come from served profiles. This
 # static list lets a caller without operating profiles reach an authorized peer.
-# Each caller uses its own gateway key, kept only in its managed .env file. The web
-# reader and the homelab check also require their feature gate so disabled profiles
-# are not advertised. Of an agent's profiles, only the main one asks the web reader.
+# Each caller uses its own gateway key, kept only in its managed .env file. Each
+# endpoint requires its profile's feature gate, so disabled profiles are not
+# advertised. Of an agent's profiles, only the main one asks the web reader.
 hermes_agent_a2a_peers: >-
   {%- set key = (hermes_agent_bao | default({}))
       .get(hermes_agent_memory_gateway_key_field, '') | default('', true) | trim -%}
@@ -35,9 +35,9 @@ hermes_agent_a2a_peers: >-
   {%- for profile in _hermes_agent_profiles_core -%}
     {%- if key | length > 0 and profile.get('a2a') is mapping
         and ('vikunja_clerk' in profile.get('mcp', []) or 'zammad_clerk' in profile.get('mcp', [])
-             or ((profile.name == 'web-reader' or (profile.name == 'homelab-check'
-                  and hermes_agent_id in hermes_agent_a2a_homelab_check_identities))
-                 and lookup('vars', profile.feature_gate, default=false) | bool)) -%}
+             or profile.name == 'web-reader'
+             or (profile.name == 'homelab-check' and hermes_agent_id in hermes_agent_a2a_homelab_check_identities))
+        and lookup('vars', profile.feature_gate, default=false) | bool -%}
       {%- set _ = peers.append({'name': profile.name,
         'url': hermes_agent_a2a_public_url.rstrip('/') ~ '/' ~ profile.name ~ '/',
         'token': key}) -%}

@@ -151,14 +151,17 @@ def test_named_profiles_get_only_the_contacts_meant_for_them(profile: str) -> No
 
 
 CLERKS = ["vikunja-clerk", "zammad-clerk"]
+CLERK_GATES = ["vikunja_clerk", "zammad_clerk"]
+ALL_GATES = [*CLERK_GATES, "web_reader", "homelab_check"]
 
 
 @pytest.mark.parametrize(("identity", "key", "gates", "expected_names"), [
-    ("jarvis", "fixture-key", [], CLERKS),
-    ("jarvis", "fixture-key", ["homelab_check"], [*CLERKS, "homelab-check"]),
-    ("hermes", "fixture-key", ["web_reader", "homelab_check"], [*CLERKS, "web-reader", "homelab-check"]),
-    ("donna", "fixture-key", ["web_reader", "homelab_check"], [*CLERKS, "web-reader"]),
-    ("jarvis", "", ["web_reader", "homelab_check"], []),
+    ("jarvis", "fixture-key", [], []),
+    ("jarvis", "fixture-key", CLERK_GATES, CLERKS),
+    ("jarvis", "fixture-key", [*CLERK_GATES, "homelab_check"], [*CLERKS, "homelab-check"]),
+    ("hermes", "fixture-key", ALL_GATES, [*CLERKS, "web-reader", "homelab-check"]),
+    ("donna", "fixture-key", ALL_GATES, [*CLERKS, "web-reader"]),
+    ("jarvis", "", ALL_GATES, []),
 ])
 def test_default_tracker_peers_follow_the_callers_gateway_key(
     identity: str, key: str, gates: list[str], expected_names: list[str]
