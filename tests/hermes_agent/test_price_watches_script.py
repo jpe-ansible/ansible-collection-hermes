@@ -17,7 +17,8 @@ def test_the_watch_has_no_tool_that_opens_files_or_other_chats():
     env.filters["difference"] = lambda left, right: [tool for tool in left if tool not in right]
     tools = env.from_string(row["enabled_toolsets"]).render(
         hermes_agent_pepper_research_toolsets=defaults["hermes_agent_pepper_research_toolsets"])
-    assert "web" in tools
+    assert "search" in tools
+    assert "web" not in tools
     assert not {"file", "session_search", "terminal", "code_execution"} & set(tools)
     assert row["script"] == "hermes-price-watches.sh"
 
