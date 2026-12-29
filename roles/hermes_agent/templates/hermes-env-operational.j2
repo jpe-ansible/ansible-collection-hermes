@@ -47,3 +47,9 @@ HERMES_API_CALL_STALE_TIMEOUT={{ _client_timeouts.api_stale | default(hermes_age
 # Native cron inactivity reset and the role-enforced aggregate wall clock.
 HERMES_CRON_TIMEOUT={{ hermes_agent_cron_inactivity_timeout_seconds }}
 HERMES_CRON_WALL_TIMEOUT={{ hermes_agent_cron_wall_timeout_seconds }}
+{# shortcut: only the default card board's workspaces are listed; a second board needs its own root. #}
+{% if (hermes_agent_capabilities | default({})).file_write_limit | default(false) | bool %}
+
+# File tools write only under these folders: records, card workspaces, watch contracts and the scratch folder Hermes names to every run.
+HERMES_WRITE_SAFE_ROOT={{ hermes_agent_wiki_path }}:{{ hermes_agent_hermes_home }}/kanban/workspaces:{{ hermes_agent_hermes_home }}/cache/scratch:{{ hermes_agent_hermes_home }}/price-watches
+{% endif %}
