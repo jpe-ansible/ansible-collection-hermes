@@ -9,7 +9,7 @@ from test_profile_contract import ROLE_ROOT, _RENDER_CONTEXT, _defaults, _jinja_
 PLUGIN_NAMES = ["youtrack-tools", "youtrack-bulk"]
 INSTALLED_PLUGIN_NAMES = [*PLUGIN_NAMES, "clerk-envelope-guard"]
 GUARDED_CLERKS = [
-    "youtrack-clerk", "vikunja-clerk", "zammad-clerk",
+    "youtrack-clerk", "vikunja-clerk", "zammad-clerk", "homelab-check",
     "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper", "vikunja-clerk-untrusted",
     "vikunja-clerk-openhands", "vikunja-clerk-jobs", "vikunja-clerk-inbox", "vikunja-windows",
     "vikunja-clerk-acceptance", "vikunja-windows-acceptance",

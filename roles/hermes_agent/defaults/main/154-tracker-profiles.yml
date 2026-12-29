@@ -7,8 +7,11 @@ _hermes_agent_tracker_profiles:
     description: Vikunja task expert (finds, files, updates, labels, relates and comments on tasks; never deletes)
     # vikunja_triage: the router's Vikunja triage tier, called with this profile's own router key.
     mcp: [vikunja_triage]
+    # Every tool stands in the request itself, not behind Hermes' tool search.
+    tools_listed_directly: true
     env: []
     skills: []
+    question_round_prompt_var: hermes_agent_vikunja_questions_cron_prompt
     # All its work goes through the MCP server, so it holds no tool that runs code or loads a page or an image.
     disable_toolsets: [terminal, code_execution, browser, web, search, vision, cronjob]
     feature_gate: llm_router_hermes_vikunja_pm_key_enabled
@@ -20,10 +23,13 @@ _hermes_agent_tracker_profiles:
       advertised_toolsets: [vikunja_triage]
   - name: zammad-ops
     description: Ops incident responder for Zammad (dedupe, evidence-before-resolve; never deletes)
-    # No MCP server: the Zammad API is reached through this profile's env and skill.
-    mcp: []
+    # zammad: the router's read-only ticket tools (search and get), called with this profile's own router key.
+    # Changes go through this profile's env and skill.
+    mcp: [zammad]
+    tools_listed_directly: true
     env: [zammad]
     skills: [dryvist/zammad-incidents]
+    question_round_prompt_var: hermes_agent_zammad_questions_cron_prompt
     memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-zammad-ops' }}"
     soul_addendum_file: soul-zammad-ops.md.j2
     feature_gate: llm_router_hermes_zammad_ops_key_enabled
@@ -42,3 +48,4 @@ hermes_agent_tracker_moved_off_default_home_cron_names:
   - vikunja-due-today
   - vikunja-daily-created-closed-report
   - vikunja-windows-sweep
+  - vikunja-activity

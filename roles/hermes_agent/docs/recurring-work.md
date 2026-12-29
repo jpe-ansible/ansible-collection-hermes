@@ -67,8 +67,8 @@ itself — not assumed):
   `hermes_agent_refuse_main_channel_targets` is on (the default for every identity
   except `hermes`), every entry of its jobs' deliver, failure and healthy-footer
   values must be empty, `local`, `log`, or `slack:<ID>` with an upper-case ID other
-  than its home channel — with one exception: the twice-daily home-channel
-  digest (`home_channel_digest: true`) is allowed to deliver to
+  than its home channel — with one exception: a job marked as home-channel
+  post (`home_channel_digest: true`: the digests and `hourly-watch`) may deliver to
   `slack:<home_channel>` (failure and footer targets remain checked). An
   installed job with a refused delivery or failure target
   is edited by id to local delivery and failure, then read back. If the read-back is
@@ -96,14 +96,16 @@ data, not a script.
 
 Every Hermes agent (except Donna, whose `assistant-daily-brief` and
 `assistant-evening-wrap` serve as her digests) runs `daily-digest-morning` and
-`daily-digest-evening` at `hermes_agent_digest_hours` (`[7, 17]`) and a
+`daily-digest-evening` at `hermes_agent_digest_hours` (`[11, 22]` UTC, covering
+6–8 AM and 5–7 PM US Eastern across standard and daylight time) and a
 host-staggered odd minute from `hermes_agent_digest_minutes`. Each uses
 `hermes-daily-digest.md` (`append_generic_footer: false`), appends `Window:
 morning` or `Window: evening` plus `hermes_agent_digest_sections_group`,
 `hermes_agent_digest_sections_agent` and the `digest_sections` of the agent's
 capability table in `prompt_tail`, and delivers to
 `slack:{{ hermes_agent_slack_home_channel }}` (`home_channel_digest: true`,
-the sole scheduled exemption to the main-channel rule).
+the exemption to the main-channel rule that only the digests and Jarvis's
+`hourly-watch` have).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

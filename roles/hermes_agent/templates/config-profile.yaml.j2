@@ -12,7 +12,8 @@
 {% set hermes_agent_model = (hermes_agent_profile.model | default(hermes_agent_locked_profile_model)) if _profile_locked else hermes_agent_profile.model | default(hermes_agent_model) %}
 {% set _profile_context_limits = hermes_agent_context_limits %}
 
-{% if _profile_locked %}
+{% set _tools_listed_directly = _profile_locked or hermes_agent_profile.tools_listed_directly | default(false) | bool %}
+{% if _tools_listed_directly %}
 {% set _profile_context_limits = _profile_context_limits | combine({'tools': {}}) %}
 {% endif -%}
 # Hermes Agent profile config: {{ hermes_agent_profile.name }} — {{ hermes_agent_profile.description }}
@@ -67,6 +68,7 @@ logging:
 agent:
   max_turns: {{ hermes_agent_profile.max_turns | default(hermes_agent_clerk_max_turns if '-clerk' in hermes_agent_profile.name else hermes_agent_max_turns) }}
   run_budget_seconds: {{ hermes_agent_run_budget_seconds }}
+  clarify_timeout: {{ hermes_agent_clarify_timeout_seconds }}
   api_max_retries: 5
   reasoning_effort: {{ hermes_agent_reasoning_effort if hermes_agent_profile.thinking | default(true) else 'none' }}
   tool_use_enforcement: auto
@@ -86,7 +88,7 @@ agent:
   # hermes_agent_disabled_toolsets in defaults/main.yml for the rationale.
   disabled_toolsets: {{ _profile_disabled_toolsets | to_json }}
 {{ context_limits.tool_output_tools_delegation(_profile_context_limits) }}
-{% if _profile_locked %}
+{% if _tools_listed_directly %}
 tools:
   tool_search:
     enabled: "off"

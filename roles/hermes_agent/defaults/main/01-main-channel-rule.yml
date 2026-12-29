@@ -4,7 +4,7 @@
 # plan reads the same two values to skip the rule's include for a job it would
 # leave alone, so the checks are written once, here.
 
-# The daily home-channel digest is the one scheduled job allowed to deliver to
+# The daily digests and Jarvis's hourly watch are the scheduled jobs allowed to deliver to
 # the agent's home channel; every other job (and failure/footer targets) stays barred.
 hermes_agent_refuse_deliver_target: >-
   {%- set _target = (_refuse_deliver_candidate | default('') | trim) -%}

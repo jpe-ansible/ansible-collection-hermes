@@ -46,6 +46,8 @@ def test_research_off_keeps_the_client_lockdown():
 def test_research_on_opens_research_tools_and_keeps_the_rest_denied():
     defaults, config = _config('pepper', True, isolated=True)
     research = defaults['hermes_agent_pepper_research_toolsets']
+    assert 'search' in research
+    assert 'web' not in research
     assert config['memory'] == {
         'nudge_interval': 0, 'memory_enabled': False, 'user_profile_enabled': False}
     assert 'provider' not in config['memory']

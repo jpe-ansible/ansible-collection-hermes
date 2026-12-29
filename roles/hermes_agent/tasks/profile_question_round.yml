@@ -1,0 +1,21 @@
+---
+- name: "Create the question-round skill directory for profile {{ item.name }}"
+  ansible.builtin.file:
+    path: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/skills/tracker/question-round"
+    state: directory
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    mode: "0750"
+
+- name: "Deploy the question-round skill for profile {{ item.name }}"
+  ansible.builtin.copy:
+    content: |-
+      ---
+      name: question-round
+      description: Use when a Slack message says Question round. Asks the operator one open question with buttons.
+      ---
+      {{ lookup('vars', item.question_round_prompt_var) }}
+    dest: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/skills/tracker/question-round/SKILL.md"
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    mode: "0640"

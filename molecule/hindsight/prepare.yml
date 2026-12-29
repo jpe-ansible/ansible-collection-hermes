@@ -85,6 +85,8 @@
       async: 840
       poll: 0
       register: _hindsight_fixture_image_pulls
+      # The waiter reports whether a pull changes an image.
+      changed_when: false
 
     - name: Wait for all Hindsight scenario image pulls
       ansible.builtin.async_status:

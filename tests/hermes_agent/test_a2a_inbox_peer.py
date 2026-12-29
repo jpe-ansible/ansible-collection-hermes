@@ -4,30 +4,27 @@ from pathlib import Path
 
 import pytest
 import yaml
-from jinja2 import Environment
 from jinja2.nativetypes import NativeEnvironment
 from _role_files import role_defaults
+from test_a2a_config import _environment
 
 ROLE_ROOT = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 
 
-@pytest.mark.parametrize(
-    ("identity", "key", "expected_names"),
-    [
-        pytest.param(
-            "pepper",
-            "fixture-key",
-            ["vikunja-clerk", "zammad-clerk", "vikunja-clerk-inbox"],
-        ),
-        pytest.param("pepper", "", []),
-        pytest.param("donna", "fixture-key", ["vikunja-clerk", "zammad-clerk"]),
-    ],
-)
-def test_inbox_peer_is_keyed_and_pepper_only(
-    identity: str, key: str, expected_names: list[str]
+INBOX_GATE = "llm_router_hermes_vikunja_clerk_variants_enabled"
+
+
+@pytest.mark.parametrize(("identity", "key", "gates", "expected_names"), [
+    ("pepper", "fixture-key", [INBOX_GATE], ["vikunja-clerk-inbox"]),
+    ("pepper", "fixture-key", [], []),
+    ("pepper", "", [INBOX_GATE], []),
+    ("donna", "fixture-key", [INBOX_GATE], []),
+])
+def test_inbox_peer_is_keyed_gated_and_pepper_only(
+    identity: str, key: str, gates: list[str], expected_names: list[str]
 ) -> None:
     defaults = role_defaults(ROLE_ROOT)
-    peers = yaml.safe_load(Environment().from_string(
+    peers = yaml.safe_load(_environment().from_string(
         defaults["hermes_agent_a2a_peers"]
     ).render(
         hermes_agent_id=identity,
@@ -35,6 +32,8 @@ def test_inbox_peer_is_keyed_and_pepper_only(
         hermes_agent_memory_gateway_key_field="caller_key_field",
         _hermes_agent_profiles_core=defaults["_hermes_agent_profiles_core"],
         hermes_agent_a2a_public_url="https://gateway.example.invalid/a2a/hermes",
+        hermes_agent_a2a_homelab_check_identities=defaults["hermes_agent_a2a_homelab_check_identities"],
+        lookup=lambda _kind, gate, default=False: gate in gates,
     ))
 
     assert [peer["name"] for peer in peers] == expected_names

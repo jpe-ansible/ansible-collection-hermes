@@ -8,7 +8,9 @@
 {% set _mcp_local_servers = hermes_agent_local_mcp_servers | default({}) %}
 {% set _mcp_local = _mcp_local_servers | select('in', hermes_agent_profile.mcp) | list %}
 {% for _mcp_name in hermes_agent_profile.mcp | default([]) %}
-{% if _mcp_name not in _mcp_local_servers and (_profile_locked or _mcp_name.endswith(('_read', '_write', '_admin', '_clerk', '_triage'))
+{% if _mcp_name not in _mcp_local_servers
+         and not (hermes_agent_profile.name == 'homelab-check' and _mcp_name in ['splunk', 'docs', 'nautobot'])
+         and (_profile_locked or _mcp_name.endswith(('_read', '_write', '_admin', '_clerk', '_triage'))
          or (_mcp_name == 'crawl4ai' and hermes_agent_crawl4ai_mcp_enabled | default(false) | bool))
     and (_mcp_name != 'vikunja_write' or hermes_agent_router_vikunja_write_mcp_enabled | default(true) | bool) %}
 {% set _ = _mcp_app_agent_servers.append(_mcp_name) %}

@@ -20,6 +20,8 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
         hermes_agent_slack_home_channel="C1",
         hermes_agent_slack_home_channel_name="home",
         hermes_agent_splunk_mcp_token="SPLUNKTOK",
+        hermes_agent_splunk_mcp_url="https://mcp.example.test/splunk",
+        hermes_agent_splunk_access=True,
         hermes_agent_vikunja_api_token="VIKTOKEN",
         hermes_agent_zammad_url="https://zammad.example.com",
         hermes_agent_zammad_api_token="ZAMTOK",
@@ -43,31 +45,52 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
     }
 
     template = env.from_string(src)
-    for profile in _profiles():
-        profile_context = dict(context)
-        profile_context["bao_apps_secrets"] = {
-            f"hermes_{profile['name'].replace('-', '_')}_llm_router_key": "MODELKEY"
-        }
-        rendered = template.render(hermes_agent_profile=profile, **profile_context)
-        values = dict(
-            line.split("=", 1) for line in rendered.splitlines() if "=" in line and not line.startswith("#")
-        )
+    for splunk_access in (True, False):
+        for profile in _profiles():
+            profile_context = dict(context, hermes_agent_splunk_access=splunk_access)
+            profile_context["bao_apps_secrets"] = {
+                f"hermes_{profile['name'].replace('-', '_')}_llm_router_key": "MODELKEY",
+                **(
+                    {"hermes_homelab_check_splunk_search_token": "HOMELAB-CHECK-SPLUNK-TOKEN"}
+                    if profile["name"] == "homelab-check"
+                    else {}
+                ),
+            }
+            rendered = template.render(hermes_agent_profile=profile, **profile_context)
+            values = dict(
+                line.split("=", 1) for line in rendered.splitlines() if "=" in line and not line.startswith("#")
+            )
 
-        assert values["HERMES_AGENT_MODEL_API_KEY"] == "MODELKEY"
-        assert not any(key.startswith("HERMES_LANGFUSE_") for key in values)
-        readonly = "1" if profile["name"] in context["hermes_agent_guardrails_github_readonly_profiles"] else ""
-        assert values["DRYVIST_GUARDRAILS_GITHUB_READONLY"] == readonly, (
-            f"{profile['name']}: the GitHub read-only guard is set only for listed profiles"
-        )
-        for key in always_blank:
-            assert values[key] == "", f"{profile['name']}: {key} must always be blank"
-        for section, keys in section_keys.items():
-            granted = section in profile.get("env", [])
-            for key in keys:
-                if granted:
-                    assert values[key] != "", f"{profile['name']}: {key} should be set ({section} granted)"
-                else:
-                    assert values[key] == "", f"{profile['name']}: {key} must be blank ({section} not granted)"
+            assert values["HERMES_AGENT_MODEL_API_KEY"] == "MODELKEY"
+            assert not any(key.startswith("HERMES_LANGFUSE_") for key in values)
+            readonly = "1" if profile["name"] in context["hermes_agent_guardrails_github_readonly_profiles"] else ""
+            assert values["DRYVIST_GUARDRAILS_GITHUB_READONLY"] == readonly, (
+                f"{profile['name']}: the GitHub read-only guard is set only for listed profiles"
+            )
+            for key in always_blank:
+                assert values[key] == "", f"{profile['name']}: {key} must always be blank"
+            for section, keys in section_keys.items():
+                if section == "splunk" and profile["name"] == "homelab-check":
+                    assert values["SPLUNK_MCP_URL"] == "https://mcp.example.test/splunk"
+                    assert values["SPLUNK_MCP_TOKEN"] == "HOMELAB-CHECK-SPLUNK-TOKEN"
+                    assert values["SPLUNK_MCP_TOKEN"] != context["hermes_agent_splunk_mcp_token"]
+                    continue
+                if section == "splunk" and not splunk_access:
+                    assert all(key not in values for key in keys), profile["name"]
+                    continue
+                granted = section in profile.get("env", [])
+                for key in keys:
+                    if granted:
+                        assert values[key] != "", f"{profile['name']}: {key} should be set ({section} granted)"
+                    else:
+                        assert values[key] == "", f"{profile['name']}: {key} must be blank ({section} not granted)"
+                if section == "splunk":
+                    assert values["SPLUNK_MCP_URL"] == (
+                        context["hermes_agent_splunk_mcp_url"] if granted else ""
+                    )
+                    assert values["SPLUNK_MCP_TOKEN"] == (
+                        context["hermes_agent_splunk_mcp_token"] if granted else ""
+                    )
         # WIKI_PATH is not a credential and carries no 'env' grant — every
         # profile gets it whenever wiki is enabled, same as the default
         # profile's hermes-env.j2. Without this, a profile that DOES get the
