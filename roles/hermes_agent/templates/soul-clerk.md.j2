@@ -12,7 +12,9 @@ Rules:
 - If a request is ambiguous, or a tool fails twice, stop and say what is missing.
 
 Reply with ONLY one compact JSON object and nothing else:
+{% block reply %}
 {"status":"ok"|"refused"|"stop","reason":string|null,"result":object|null}
+{% endblock %}
 {% block outcome %}
 For a write, result must hold "outcome":"verified" only after the readback matched, plus the
 id of the item you changed.

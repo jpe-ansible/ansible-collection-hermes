@@ -3,16 +3,20 @@
     and hermes_agent_profile.name != 'eval'
     and hermes_agent_profile.name in (hermes_agent_a2a_delegating_profiles | default([])) %}
 {% set _roster_peers = hermes_agent_a2a_authorized_peers if _profile_a2a_on else [] %}
-{% set _clerk_peers = hermes_agent_a2a_peers | default([])
-    if hermes_agent_profile.name in (hermes_agent_a2a_clerk_profiles | default([])) else [] %}
-{% if _clerk_peers or _roster_peers %}
+{% set _profile_peers = (
+    hermes_agent_a2a_peers | default([]) | rejectattr('name', 'in', ['web-reader', 'homelab-check']) | list
+    if hermes_agent_profile.name in (hermes_agent_a2a_clerk_profiles | default([])) else [])
+    + (hermes_agent_a2a_peers | default([]) | selectattr('name', 'equalto', 'homelab-check') | list
+    if hermes_agent_profile.name in (hermes_agent_a2a_homelab_check_profiles | default([])) else []) %}
+{% if _profile_peers or _roster_peers %}
 a2a_agents:
-{% for peer in _clerk_peers %}
+{% for peer in _profile_peers %}
   {{ peer.name | to_json }}:
     url: {{ peer.url | to_json }}
     auth:
       type: bearer
-      token: {{ ('${' ~ hermes_agent_env_prefix ~ '_A2A_PEER_' ~ loop.index0 ~ '_TOKEN}') | to_json }}
+      token: {{ ('${' ~ hermes_agent_env_prefix ~ '_A2A_PEER_'
+        ~ (hermes_agent_a2a_peers.index(peer)) ~ '_TOKEN}') | to_json }}
 {% endfor %}
 {% for peer in _roster_peers %}
   {{ peer.name | to_json }}:
