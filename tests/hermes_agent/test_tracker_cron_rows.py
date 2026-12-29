@@ -58,7 +58,7 @@ ROWS = {
         "schedule_var": "hermes_agent_vikunja_close_done_cron_schedule",
         "prompt_var": "hermes_agent_vikunja_close_done_cron_prompt",
         "model": "{{ hermes_agent_cron_model }}",
-        "toolsets": ["mcp-vikunja_triage", "a2a"],
+        "toolsets": ["mcp-vikunja_triage", "memory", "a2a"],
     },
 }
 
@@ -264,8 +264,8 @@ def test_close_done_jobs_add_only_when_their_profile_and_peer_gates_are_on(
 @pytest.mark.parametrize(
     ("name", "toolsets"),
     [
-        pytest.param("vikunja-close-done", ["mcp-vikunja_triage", "a2a"], id="vikunja"),
-        pytest.param("zammad-close-done", ["terminal", "skills", "a2a"], id="zammad"),
+        pytest.param("vikunja-close-done", ["mcp-vikunja_triage", "memory", "a2a"], id="vikunja"),
+        pytest.param("zammad-close-done", ["terminal", "skills", "memory", "a2a"], id="zammad"),
     ],
 )
 def test_close_done_jobs_have_only_tracker_and_peer_toolsets(name: str, toolsets: list[str]) -> None:

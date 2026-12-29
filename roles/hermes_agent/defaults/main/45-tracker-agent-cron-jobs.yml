@@ -63,7 +63,7 @@ hermes_agent_tracker_cron_jobs:
     schedule: "{{ hermes_agent_vikunja_close_done_cron_schedule }}"
     prompt_var: hermes_agent_vikunja_close_done_cron_prompt
     model: "{{ hermes_agent_cron_model }}"
-    enabled_toolsets: [mcp-vikunja_triage, a2a]
+    enabled_toolsets: [mcp-vikunja_triage, memory, a2a]
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
     enabled: >-
       {{ hermes_agent_vikunja_pm_cron_enabled | bool
@@ -98,7 +98,7 @@ hermes_agent_tracker_cron_jobs:
     name: zammad-close-done
     schedule: "{{ hermes_agent_zammad_close_done_cron_schedule }}"
     prompt_var: hermes_agent_zammad_close_done_cron_prompt
-    enabled_toolsets: [terminal, skills, a2a]
+    enabled_toolsets: [terminal, skills, memory, a2a]
     enabled: >-
       {{ hermes_agent_zammad_ops_cron_enabled | bool
          and llm_router_hermes_homelab_check_key_enabled | default(false) | bool
