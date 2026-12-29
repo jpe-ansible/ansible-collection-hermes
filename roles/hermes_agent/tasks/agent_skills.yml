@@ -1,5 +1,5 @@
 ---
-# The skills written for one agent live in a private repository, pinned to a commit. The controller
+# The skills written for one agent live in a private repository. The controller
 # mints a short-lived read token and unpacks them there; the guest receives only the files.
 - name: Report when the agent's own skills keep their installed version
   ansible.builtin.debug:
@@ -9,7 +9,7 @@
 - name: Fetch and deploy the agent's own skills
   when: hermes_agent_skills_repo | length > 0
   block:
-    - name: Fetch the pinned skills on the controller
+    - name: Fetch the skills on the controller
       delegate_to: localhost
       become: false
       vars:
@@ -40,7 +40,7 @@
           no_log: true
 
         # GitHub redirects to a signed URL that rejects a second credential.
-        - name: Download the pinned skills
+        - name: Download the skills
           ansible.builtin.get_url:
             url: "https://api.github.com/repos/{{ hermes_agent_skills_repo }}/tarball/{{ hermes_agent_skills_commit }}"
             dest: "{{ _hermes_agent_skills_tmp.path }}/skills.tar.gz"
@@ -53,7 +53,7 @@
           changed_when: false
           no_log: true
 
-        - name: Unpack the pinned skills
+        - name: Unpack the skills
           ansible.builtin.unarchive:
             src: "{{ _hermes_agent_skills_tmp.path }}/skills.tar.gz"
             dest: "{{ _hermes_agent_skills_tmp.path }}"
