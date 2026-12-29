@@ -23,8 +23,9 @@ _hermes_agent_tracker_profiles:
       advertised_toolsets: [vikunja_triage]
   - name: zammad-ops
     description: Ops incident responder for Zammad (dedupe, evidence-before-resolve; never deletes)
-    # No MCP server: the Zammad API is reached through this profile's env and skill.
-    mcp: []
+    # zammad: the router's read-only ticket tools (search and get), called with this profile's own router key.
+    # Changes go through this profile's env and skill.
+    mcp: [zammad]
     tools_listed_directly: true
     env: [zammad]
     skills: [dryvist/zammad-incidents]
