@@ -2,9 +2,12 @@
 # Reports go to the profile's first channel and questions to its second.
 # The sweeps return a clerk envelope. Its outcome is the report or [SILENT].
 hermes_agent_tracker_cron_enabled: true
+hermes_agent_tracker_close_loop_enabled: false
 hermes_agent_tracker_triage_cron_schedule: "12 * * * *"
 hermes_agent_tracker_nightly_cron_schedule: "31 7 * * *"
 hermes_agent_tracker_windows_cron_schedule: "50 6 * * *"
+hermes_agent_vikunja_close_done_cron_schedule: "17 8,14 * * *"
+hermes_agent_zammad_close_done_cron_schedule: "47 9,15 * * *"
 hermes_agent_zammad_ops_hourly_cron_schedule: "58 * * * *"
 hermes_agent_zammad_ops_morning_cron_schedule: "43 8 * * *"
 hermes_agent_zammad_ops_nightly_cron_schedule: "53 2 * * *"
@@ -55,6 +58,17 @@ hermes_agent_tracker_cron_jobs:
     model: "{{ hermes_agent_cron_model }}"
     enabled_toolsets: [mcp-vikunja_triage]
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
+  - <<: *tracker_cron_common
+    name: vikunja-close-done
+    schedule: "{{ hermes_agent_vikunja_close_done_cron_schedule }}"
+    prompt_var: hermes_agent_vikunja_close_done_cron_prompt
+    model: "{{ hermes_agent_cron_model }}"
+    enabled_toolsets: [mcp-vikunja_triage, a2a]
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
+    enabled: >-
+      {{ hermes_agent_vikunja_pm_cron_enabled | bool
+         and llm_router_hermes_homelab_check_key_enabled | default(false) | bool
+         and hermes_agent_tracker_close_loop_enabled | default(false) | bool }}
   - &zammad_ops_cron
     <<: *tracker_cron_common
     name: zammad-ops-morning-open-summary
@@ -80,6 +94,15 @@ hermes_agent_tracker_cron_jobs:
     schedule: "{{ hermes_agent_zammad_activity_cron_schedule }}"
     prompt_var: hermes_agent_tracker_activity_cron_prompt
     append_generic_footer: false
+  - <<: *zammad_ops_cron
+    name: zammad-close-done
+    schedule: "{{ hermes_agent_zammad_close_done_cron_schedule }}"
+    prompt_var: hermes_agent_zammad_close_done_cron_prompt
+    enabled_toolsets: [terminal, skills, a2a]
+    enabled: >-
+      {{ hermes_agent_zammad_ops_cron_enabled | bool
+         and llm_router_hermes_homelab_check_key_enabled | default(false) | bool
+         and hermes_agent_tracker_close_loop_enabled | default(false) | bool }}
   - <<: *zammad_ops_cron
     name: zammad-ops-hourly-dedupe
     schedule: "{{ hermes_agent_zammad_ops_hourly_cron_schedule }}"

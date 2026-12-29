@@ -54,6 +54,12 @@ ROWS = {
         "model": "{{ hermes_agent_cron_model }}",
         "toolsets": ["mcp-vikunja_triage"],
     },
+    "vikunja-close-done": {
+        "schedule_var": "hermes_agent_vikunja_close_done_cron_schedule",
+        "prompt_var": "hermes_agent_vikunja_close_done_cron_prompt",
+        "model": "{{ hermes_agent_cron_model }}",
+        "toolsets": ["mcp-vikunja_triage", "a2a"],
+    },
 }
 
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
@@ -92,7 +98,12 @@ def test_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
         assert row["skill"] == ""
         assert row["enabled_toolsets"] == expected.get("toolsets", [])
         assert row["deliver"] == "{{ hermes_agent_tracker_cron_deliver }}"
-        assert row["enabled"] == "{{ hermes_agent_vikunja_pm_cron_enabled }}"
+        if name == "vikunja-close-done":
+            assert "hermes_agent_vikunja_pm_cron_enabled" in row["enabled"]
+            assert "llm_router_hermes_homelab_check_key_enabled" in row["enabled"]
+            assert "hermes_agent_tracker_close_loop_enabled" in row["enabled"]
+        else:
+            assert row["enabled"] == "{{ hermes_agent_vikunja_pm_cron_enabled }}"
         if name.endswith("-sweep"):
             assert row["append_generic_footer"] is False
             assert "[SILENT]" in DEFAULTS[row["prompt_var"]]
@@ -122,6 +133,8 @@ def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
                 if key == "enabled_toolsets"
                 else value
             )
+            if name == "vikunja-close-done" and key == "enabled":
+                continue
             assert row[key] == expected_value, key
 
 
@@ -163,6 +176,97 @@ def test_tracker_nightly_schedule_fires_once_a_day() -> None:
     assert minute.isdigit(), schedule
     assert hour.isdigit(), schedule
     assert (day, month, weekday) == ("*", "*", "*"), schedule
+
+
+def test_close_done_schedules_use_unused_utc_minutes_outside_the_quiet_window() -> None:
+    jobs = DEFAULTS["hermes_agent_tracker_cron_jobs"]
+    close_done = {"vikunja-close-done", "zammad-close-done"}
+    used_elsewhere = {
+        int(_render(row["schedule"]).split()[0])
+        for row in jobs
+        if row["name"] not in close_done
+    }
+    for row in jobs:
+        if row["name"] not in close_done:
+            continue
+        minute_field, hour_field = _render(row["schedule"]).split()[:2]
+        minute = int(minute_field)
+        assert minute not in used_elsewhere, row["name"]
+        hours = (int(hour) for hour in hour_field.split(","))
+        for hour in hours:
+            minute_of_day = hour * 60 + minute
+            assert not 105 <= minute_of_day <= 195, row["name"]
+
+
+@pytest.mark.parametrize(
+    ("switch", "check_gate", "vikunja_gate", "zammad_gate", "expected_added"),
+    [
+        pytest.param(False, True, True, True, set(), id="switch-off-matches-base"),
+        pytest.param(True, False, True, True, set(), id="check-gate-off"),
+        pytest.param(True, True, False, True, {"zammad-close-done"}, id="zammad-only"),
+        pytest.param(True, True, True, False, {"vikunja-close-done"}, id="vikunja-only"),
+        pytest.param(
+            True,
+            True,
+            True,
+            True,
+            {"vikunja-close-done", "zammad-close-done"},
+            id="all-gates-on",
+        ),
+    ],
+)
+def test_close_done_jobs_add_only_when_their_profile_and_peer_gates_are_on(
+    switch: bool,
+    check_gate: bool,
+    vikunja_gate: bool,
+    zammad_gate: bool,
+    expected_added: set[str],
+) -> None:
+    context = {
+        **DEFAULTS,
+        SWITCH: True,
+        "hermes_agent_tracker_close_loop_enabled": switch,
+        "llm_router_hermes_homelab_check_key_enabled": check_gate,
+        "llm_router_hermes_vikunja_pm_key_enabled": vikunja_gate,
+        "llm_router_hermes_zammad_ops_key_enabled": zammad_gate,
+        "hermes_agent_slack_profile_deliver_targets": {
+            "vikunja-pm": "slack:reports",
+            "zammad-ops": "slack:reports",
+        },
+    }
+    context["hermes_agent_vikunja_pm_cron_enabled"] = (
+        _render(DEFAULTS["hermes_agent_vikunja_pm_cron_enabled"], **context) == "True"
+    )
+    context["hermes_agent_zammad_ops_cron_enabled"] = (
+        _render(DEFAULTS["hermes_agent_zammad_ops_cron_enabled"], **context) == "True"
+    )
+
+    def enabled_names() -> set[str]:
+        return {
+            row["name"]
+            for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]
+            if _render(row.get("enabled", True), **context) == "True"
+        }
+
+    context["hermes_agent_tracker_close_loop_enabled"] = False
+    base_names = enabled_names()
+    context["hermes_agent_tracker_close_loop_enabled"] = switch
+    rendered_names = enabled_names()
+
+    assert base_names - rendered_names == set()
+    assert rendered_names - base_names == expected_added
+
+
+@pytest.mark.parametrize(
+    ("name", "toolsets"),
+    [
+        pytest.param("vikunja-close-done", ["mcp-vikunja_triage", "a2a"], id="vikunja"),
+        pytest.param("zammad-close-done", ["terminal", "skills", "a2a"], id="zammad"),
+    ],
+)
+def test_close_done_jobs_have_only_tracker_and_peer_toolsets(name: str, toolsets: list[str]) -> None:
+    row, = [row for row in DEFAULTS["hermes_agent_tracker_cron_jobs"] if row["name"] == name]
+    assert row["enabled_toolsets"] == toolsets
 
 
 def test_the_joined_fleet_list_carries_each_row_exactly_once() -> None:

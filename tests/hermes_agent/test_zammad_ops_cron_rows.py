@@ -24,6 +24,7 @@ SCHEDULES = {
     "zammad-ops-midday-stale-nudge": "43 12 * * *",
     "zammad-ops-evening-review": "29 18 * * *",
     "zammad-ops-nightly-cleanup": "53 2 * * *",
+    "zammad-close-done": "47 9,15 * * *",
 }
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
 
@@ -35,7 +36,8 @@ def _rows() -> dict[str, dict]:
     return {
         row["name"]: row
         for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]
-        if row["name"].startswith("zammad-ops-") or row["name"] == "zammad-activity"
+        if row["name"].startswith("zammad-ops-")
+        or row["name"] in {"zammad-activity", "zammad-close-done"}
     }
 
 
@@ -72,7 +74,7 @@ def test_rows_render_only_with_the_profile_gate_and_a_profile_channel() -> None:
     gate = DEFAULTS["hermes_agent_zammad_ops_cron_enabled"]
     assert GATE in gate
     enabled = {name: row["enabled"] for name, row in _rows().items()}
-    assert enabled == {
+    assert {name: value for name, value in enabled.items() if name != "zammad-close-done"} == {
         "zammad-activity": "{{ hermes_agent_zammad_ops_cron_enabled }}",
         "zammad-ops-morning-open-summary": "{{ hermes_agent_zammad_ops_cron_enabled }}",
         "zammad-ops-midday-stale-nudge": "{{ hermes_agent_zammad_ops_cron_enabled }}",
@@ -80,6 +82,10 @@ def test_rows_render_only_with_the_profile_gate_and_a_profile_channel() -> None:
         "zammad-ops-hourly-dedupe": False,
         "zammad-ops-nightly-cleanup": False,
     }
+    close_done = enabled["zammad-close-done"]
+    assert "hermes_agent_zammad_ops_cron_enabled" in close_done
+    assert "llm_router_hermes_homelab_check_key_enabled" in close_done
+    assert "hermes_agent_tracker_close_loop_enabled" in close_done
     assert _render(gate, **{GATE: False}, hermes_agent_slack_profile_deliver_targets={"zammad-ops": "slack:C"}) == "False"
     assert _render(gate, **{GATE: True}, hermes_agent_slack_profile_deliver_targets={}) == "False"
     assert _render(gate, **{GATE: True}, hermes_agent_slack_profile_deliver_targets={"zammad-ops": "slack:C"}) == "True"
@@ -90,7 +96,7 @@ def test_schedules_avoid_quarter_hours_and_stay_four_minutes_apart() -> None:
     for name in SCHEDULES:
         minute_field, hour_field = _render(_rows()[name]["schedule"]).split()[:2]
         assert int(minute_field) not in QUARTER_HOUR_MINUTES, name
-        hours = range(24) if hour_field == "*" else (int(hour_field),)
+        hours = range(24) if hour_field == "*" else (int(hour) for hour in hour_field.split(","))
         occurrences.extend(
             (hour * 60 + int(minute_field), name) for hour in hours
         )
@@ -111,6 +117,9 @@ def test_each_row_points_at_its_catalog_prompt() -> None:
     sources = DEFAULTS["hermes_agent_catalog_prompt_sources"]
     rows = _rows()
     assert sources[rows.pop("zammad-activity")["prompt_var"]]["prompt_file"] == "hermes-tracker-activity.md"
+    close_done = rows.pop("zammad-close-done")
+    assert close_done["prompt_var"] == "hermes_agent_zammad_close_done_cron_prompt"
+    assert sources[close_done["prompt_var"]]["prompt_file"] == "hermes-zammad-close-done.md"
     for name, row in rows.items():
         kind = name.split("-")[2]
         assert row["prompt_var"] == f"hermes_agent_zammad_ops_{kind}_cron_prompt", name

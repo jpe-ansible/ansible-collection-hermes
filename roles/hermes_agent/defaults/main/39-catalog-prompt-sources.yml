@@ -84,6 +84,8 @@ hermes_agent_catalog_prompt_sources:
     prompt_file: hermes-vikunja-windows-sweep.md
   hermes_agent_tracker_activity_cron_prompt:
     prompt_file: hermes-tracker-activity.md
+  hermes_agent_vikunja_close_done_cron_prompt:
+    prompt_file: hermes-vikunja-close-done.md
   hermes_agent_vikunja_questions_cron_prompt:
     prompt_file: hermes-vikunja-questions.md
   hermes_agent_zammad_questions_cron_prompt:
@@ -96,6 +98,8 @@ hermes_agent_catalog_prompt_sources:
     prompt_file: hermes-zammad-ops-midday.md
   hermes_agent_zammad_ops_evening_cron_prompt:
     prompt_file: hermes-zammad-ops-evening.md
+  hermes_agent_zammad_close_done_cron_prompt:
+    prompt_file: hermes-zammad-close-done.md
   hermes_agent_zammad_ops_nightly_cron_prompt:
     prompt_file: hermes-zammad-ops-nightly.md
   hermes_agent_slack_list_prompt:
