@@ -96,6 +96,55 @@ def test_profiles_told_to_use_the_tracker_clerk_can_reach_it():
             assert token == "${SOURCE_A2A_PEER_0_TOKEN}"
 
 
+@pytest.mark.parametrize(
+    "profile",
+    [row["name"] for row in role_defaults(ROLE_ROOT)["hermes_agent_profiles"]],
+)
+def test_only_the_two_tracker_profiles_get_homelab_check_as_a_peer(profile: str) -> None:
+    peers = [
+        {
+            "name": "vikunja-clerk",
+            "url": "https://gateway.example.invalid/vikunja-clerk/",
+            "token": "fixture-vikunja-token",
+        },
+        {
+            "name": "zammad-clerk",
+            "url": "https://gateway.example.invalid/zammad-clerk/",
+            "token": "fixture-zammad-token",
+        },
+        {
+            "name": "homelab-check",
+            "url": "https://gateway.example.invalid/homelab-check/",
+            "token": "fixture-homelab-token",
+        },
+    ]
+    callers = DEFAULTS["hermes_agent_a2a_homelab_check_profiles"]
+    assert callers == ["vikunja-pm", "zammad-ops"]
+    ctx = context(False, profile) | {
+        "hermes_agent_a2a_peers": peers,
+        "hermes_agent_a2a_clerk_profiles": DEFAULTS["hermes_agent_a2a_clerk_profiles"],
+        "hermes_agent_a2a_homelab_check_profiles": callers,
+    }
+
+    rendered = ENV.get_template("config-profile-a2a.yaml.j2").render(**ctx)
+    agents = (yaml.safe_load(rendered) or {}).get("a2a_agents", {})
+    if profile in callers:
+        expected = {"homelab-check"}
+    elif profile == "orchestrator":
+        expected = {"vikunja-clerk", "zammad-clerk"}
+    else:
+        expected = set()
+    assert set(agents) == expected
+
+    env = ENV.get_template("hermes-env-profile-a2a.j2").render(**ctx).splitlines()
+    values = dict(line.split("=", 1) for line in env if "=" in line and not line.startswith("#"))
+    for index, peer in enumerate(peers):
+        token_allowed = peer["name"] in expected
+        assert values[f"SOURCE_A2A_PEER_{index}_TOKEN"] == (peer["token"] if token_allowed else "")
+    if "homelab-check" in agents:
+        assert agents["homelab-check"]["auth"]["token"] == "${SOURCE_A2A_PEER_2_TOKEN}"
+
+
 def test_profile_toolset_includes_native_a2a_only_when_authorized():
     source = (ROLE_ROOT / "templates/config-profile.yaml.j2").read_text()
     fragment = source[source.index("{% set _profile_a2a_on"):source.index("terminal:")]

@@ -6,7 +6,11 @@
       - item.mcp is defined
       - item.mcp is sequence
       - item.mcp is not string
-      - item.mcp | length == 1 or (_isolated_profile and item.mcp | length == 0)
+      - >-
+        item.mcp | length == 1
+        or (_isolated_profile and item.mcp | length == 0)
+        or (item.name == 'homelab-check'
+            and item.mcp == ['docs', 'splunk', 'nautobot', 'semaphore_read'])
       - item.soul_standalone_file is defined
       - >-
         item | dict2items | map(attribute='key')
@@ -24,7 +28,9 @@
             and ((item.enable_toolsets is not defined and item.toolsets is not defined)
                  or (item.name == 'web-reader' and item.enable_toolsets == ['search']
                      and item.toolsets | default({}) | dict2items | map(attribute='value') | flatten
-                         | difference(['todo', 'search']) | length == 0)))
+                         | difference(['todo', 'search']) | length == 0)
+                 or (item.name == 'homelab-check' and item.enable_toolsets is not defined
+                     and item.toolsets == {'api_server': [], 'cli': []})))
       - >-
         item.role_facts is not defined
         or (item.role_facts is string and item.role_facts | trim | length > 0)
@@ -49,7 +55,8 @@
       soul_standalone_file, memory_bank_id, optional boolean memory_enabled, optional non-empty
       string role_facts, optional boolean thinking, optional integer max_turns, optional mapping a2a, optional mapping
       platform_hints, the clerk-envelope-guard plugin, the YouTrack clerk's plugin/toolset fields, and the web
-      reader's search toolset; remove other fields or correct their type. Only a profile in
+      reader's search toolset, or the homelab check's empty native toolsets; remove other fields or correct their
+      type. Only a profile in
       hermes_agent_isolated_profiles may own a Slack channel, set vision_model, or have no MCP server.
   vars:
     _isolated_profile: >-
