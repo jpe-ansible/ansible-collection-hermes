@@ -18,7 +18,8 @@ hermes_agent_direct_cron_jobs_ai_news_hourly:
     wall_clock_seconds: 420
     prompt_var: hermes_agent_ai_news_hourly_cron_prompt
     skill: ""
-    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets | difference(['kanban']) }}"
+    enabled_toolsets: >-
+      {{ (hermes_agent_pepper_research_toolsets | difference(['kanban']) + ['a2a']) | unique | list }}
     deliver: "slack:{{ hermes_agent_ai_news_hourly_channel }}"
     identities: [pepper]
     enabled: >-

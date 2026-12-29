@@ -235,6 +235,9 @@ _hermes_agent_profiles_core:
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     soul_standalone_file: vikunja-clerk.soul.md
     plugins: [clerk-envelope-guard]
+    a2a:
+      name: Vikunja inbox clerk
+      advertised_toolsets: [vikunja_inbox]
   - name: vikunja-triage
     description: Triages Vikunja tasks.
     mcp: [vikunja_triage]

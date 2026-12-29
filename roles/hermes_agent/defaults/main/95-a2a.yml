@@ -25,15 +25,19 @@ hermes_agent_a2a_gateway_peer_name: agentgateway
 
 # Tracker clerk endpoints come from the served clerk profiles. They are read from
 # the static list because an agent without operating profiles of its own still
-# calls the clerks. Each caller uses its own gateway key, whether or not it uses
-# the memory service. The key goes only into the managed .env file.
+# calls the clerks. Pepper additionally gets the create-only Inbox clerk peer;
+# its locked profile exposes only the Inbox MCP. Each caller uses its own gateway
+# key, whether or not it uses the memory service. The key goes only into the
+# managed .env file.
 hermes_agent_a2a_peers: >-
   {%- set key = (hermes_agent_bao | default({}))
       .get(hermes_agent_memory_gateway_key_field, '') | default('', true) | trim -%}
   {%- set peers = [] -%}
   {%- for profile in _hermes_agent_profiles_core -%}
     {%- if key | length > 0 and profile.get('a2a') is mapping
-        and ('vikunja_clerk' in profile.get('mcp', []) or 'zammad_clerk' in profile.get('mcp', [])) -%}
+        and ('vikunja_clerk' in profile.get('mcp', []) or 'zammad_clerk' in profile.get('mcp', [])
+          or (hermes_agent_id == 'pepper' and profile.name == 'vikunja-clerk-inbox'
+            and profile.get('mcp', []) == ['vikunja_inbox'])) -%}
       {%- set _ = peers.append({'name': profile.name,
         'url': hermes_agent_a2a_public_url.rstrip('/') ~ '/' ~ profile.name ~ '/',
         'token': key}) -%}
