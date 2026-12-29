@@ -7,8 +7,13 @@
 # This runs on every pull request so the mismatch is caught while it is still a
 # reviewable diff.
 #
-#   --fix   rewrite the sha to the computed value (used on Renovate branches)
-#   (none)  verify only; non-zero exit on any mismatch
+#   --fix [base]  rewrite the sha of a pin whose version differs from the commit
+#                 where this branch left base (default origin/main); used on
+#                 Renovate branches
+#   (none)        verify only
+#
+# Any other mismatch exits non-zero in both modes: other bytes under an
+# unchanged version are a changed upstream artifact, never a stale checksum.
 #
 # Adding a pin: append a row to PINS. Fields are
 #   <defaults file>|<version var>|<sha var>|<url template with %s for version>
@@ -17,7 +22,15 @@ set -o nounset
 set -o pipefail
 
 FIX=0
-[[ "${1:-}" == "--fix" ]] && FIX=1
+if [[ "${1:-}" == "--fix" ]]; then
+  FIX=1
+  BASE=$(git merge-base "${2:-origin/main}" HEAD)
+fi
+
+# Deliberately not a YAML parse: these values are plain scalars, and a yaml
+# dependency in a gate that must run everywhere is not worth it.
+read_version() { sed -nE "s/^$1: *[\"']?([^\"'[:space:]#]+).*/\1/p" | head -1; }
+read_sha() { sed -nE "s/^$1: *[\"']?([0-9a-f]{64})([^0-9a-f].*)?\$/\1/p" | head -1; }
 
 # The URL template's %s is filled with the VERSION as stored, so a pin whose
 # upstream ref carries a prefix puts that prefix in the template — the variable
@@ -49,10 +62,8 @@ for pin in "${PINS[@]}"; do
     continue
   fi
 
-  # Deliberately not a YAML parse: these values are plain quoted scalars, and a
-  # yaml dependency in a gate that must run everywhere is not worth it.
-  version=$(sed -nE "s/^${version_var}: *\"?([^\"]+)\"?/\1/p" "$file" | head -1)
-  pinned=$(sed -nE "s/^${sha_var}: *\"?([0-9a-f]{64})\"?/\1/p" "$file" | head -1)
+  version=$(read_version "$version_var" < "$file")
+  pinned=$(read_sha "$sha_var" < "$file")
 
   if [[ -z "$version" || -z "$pinned" ]]; then
     echo "FAIL ${file}: could not read ${version_var} and/or ${sha_var}" >&2
@@ -86,16 +97,20 @@ for pin in "${PINS[@]}"; do
     continue
   fi
 
-  if (( FIX )); then
-    # Anchored to the exact 64-hex value read above, so nothing else moves.
-    sed -i.bak "s/${pinned}/${actual}/" "$file" && rm -f "${file}.bak"
+  # An unreadable base version counts as not moved, so the pin fails below.
+  base_version=""
+  (( FIX )) && base_version=$(git show "${BASE}:${file}" | read_version "$version_var") || true
+
+  if [[ -n "$base_version" && "$base_version" != "$version" ]]; then
+    sed -i.bak -E "s/^(${sha_var}: *[\"']?)[0-9a-f]{64}/\1${actual}/" "$file" && rm -f "${file}.bak"
     echo "FIXED ${version_var}=${version} sha ${pinned:0:12}... -> ${actual:0:12}..."
   else
     echo "FAIL ${version_var}=${version} sha MISMATCH" >&2
     echo "     pinned:   ${pinned}" >&2
     echo "     computed: ${actual}" >&2
-    echo "     The version moved and the checksum did not. Run:" >&2
+    echo "     If this branch moved the version, run:" >&2
     echo "       .github/scripts/check-installer-sha.sh --fix" >&2
+    echo "     If it did not, upstream changed the artifact: do not update the checksum." >&2
     fail=1
   fi
 done

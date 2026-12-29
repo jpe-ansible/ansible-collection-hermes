@@ -1,9 +1,9 @@
 ---
 # Refresh the installer and plugin checksums on Renovate branches.
 # Renovate bumps the version but cannot compute the digest that goes with it,
-# so check-installer-sha.sh rewrites it in place. The GitHub App writes signed
-# Contents API commits to the same pull request, and those commits trigger the
-# required checks. A matching pin produces no diff.
+# so check-installer-sha.sh rewrites it in place, only for a version that moved.
+# The GitHub App writes signed Contents API commits to the same pull request, and
+# those commits trigger the required checks. A matching pin produces no diff.
 name: Fix pinned checksums (Renovate PRs)
 
 on:
@@ -37,13 +37,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          # The script compares each version with the commit where the branch left the base.
+          fetch-depth: 0
 
       - name: Recompute the checksums
         id: fix
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          .github/scripts/check-installer-sha.sh --fix
+          .github/scripts/check-installer-sha.sh --fix "$BASE_SHA"
           if git diff --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
