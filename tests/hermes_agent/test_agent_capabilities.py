@@ -74,5 +74,6 @@ def test_only_pepper_gets_a_file_write_limit_that_holds_the_records_and_not_the_
         assert allowed(f"{paths['hermes_agent_wiki_path']}/{record}"), record
     assert allowed(f"{paths['hermes_agent_hermes_home']}/kanban/workspaces/t_1/notes.md")
     assert allowed(f"{paths['hermes_agent_hermes_home']}/cache/scratch/note.md")
+    assert allowed(f"{paths['hermes_agent_hermes_home']}/price-watches/tv.md")
     for name in ('cron/jobs.json', 'config.yaml', 'plugins/x/__init__.py'):
         assert not allowed(f"{paths['hermes_agent_hermes_home']}/{name}"), name
