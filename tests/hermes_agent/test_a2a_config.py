@@ -9,7 +9,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import pytest
 import yaml
 from _role_files import role_defaults
 from jinja2 import Environment
