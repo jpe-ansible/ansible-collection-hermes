@@ -27,6 +27,10 @@ collections:
   - name: https://github.com/ansible-collections/ansible.posix.git
     type: git
     version: e98d9a0756458be1ac710988498000973889075c # 2.2.2
+  # ansible.utils: the address test and fact_diff in the hermes_agent role.
+  - name: https://github.com/ansible-collections/ansible.utils.git
+    type: git
+    version: 1f3e1bdfe2ba8904d397222dd6f90911d6f2402b # v6.1.1
   - name: https://github.com/ansible-collections/ansible.windows.git
     type: git
     version: 98db4820cc64ffaecaa2098c367e0419b9e2143d # 3.10.0
