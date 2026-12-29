@@ -99,7 +99,9 @@ for pin in "${PINS[@]}"; do
 
   # An unreadable base version counts as not moved, so the pin fails below.
   base_version=""
-  (( FIX )) && base_version=$(git show "${BASE}:${file}" | read_version "$version_var") || true
+  if (( FIX )); then
+    base_version=$(git show "${BASE}:${file}" | read_version "$version_var") || base_version=""
+  fi
 
   if [[ -n "$base_version" && "$base_version" != "$version" ]]; then
     sed -i.bak -E "s/^(${sha_var}: *[\"']?)[0-9a-f]{64}/\1${actual}/" "$file" && rm -f "${file}.bak"
