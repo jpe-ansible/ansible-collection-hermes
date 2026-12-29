@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.26.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.5...v0.26.0) (2026-12-29)
+
+
+### Features
+
+* **hermes_agent:** add an hourly home watch and send digests in the day ([#159](https://github.com/jpe-ansible/ansible-collection-hermes/issues/159)) ([3449442](https://github.com/jpe-ansible/ansible-collection-hermes/commit/3449442f13c38eb0bed035b52ee7923e6f59e90c))
+* **hermes_agent:** ask the question rounds with buttons in Slack ([#156](https://github.com/jpe-ansible/ansible-collection-hermes/issues/156)) ([b3fd467](https://github.com/jpe-ansible/ansible-collection-hermes/commit/b3fd467e0864833698668cf158728c2bfd018b3f))
+* **hermes_agent:** post the hourly activity of both trackers ([#158](https://github.com/jpe-ansible/ansible-collection-hermes/issues/158)) ([9acd756](https://github.com/jpe-ansible/ansible-collection-hermes/commit/9acd756d37b9d2ca6210e43b8522f58acd3d64d0))
+* **hermes_agent:** update the memory plugin to 1.3.1 ([#161](https://github.com/jpe-ansible/ansible-collection-hermes/issues/161)) ([e50dc3f](https://github.com/jpe-ansible/ansible-collection-hermes/commit/e50dc3f3772fe711d6dd39959156bad64d604eda))
+
+
+### Bug Fixes
+
+* **hermes_agent:** give the Node.js step a tag of its own ([#162](https://github.com/jpe-ansible/ansible-collection-hermes/issues/162)) ([a499c03](https://github.com/jpe-ansible/ansible-collection-hermes/commit/a499c03f450f0c8d20ce7c7b6f7cd51c2a209dab))
+* **hermes_agent:** list the tracker agents' tools directly ([#157](https://github.com/jpe-ansible/ansible-collection-hermes/issues/157)) ([49d1c57](https://github.com/jpe-ansible/ansible-collection-hermes/commit/49d1c57e0308ce63cc4f8dbb27d98a6df6bf2c50))
+
 ## [0.25.5](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.4...v0.25.5) (2026-12-28)
 
 
