@@ -49,6 +49,6 @@ HERMES_CRON_TIMEOUT={{ hermes_agent_cron_inactivity_timeout_seconds }}
 HERMES_CRON_WALL_TIMEOUT={{ hermes_agent_cron_wall_timeout_seconds }}
 {% if (hermes_agent_capabilities | default({})).file_write_limit | default(false) | bool %}
 
-# File tools write only under these folders: the agent's records and its card workspaces.
-HERMES_WRITE_SAFE_ROOT={{ hermes_agent_wiki_path }}:{{ hermes_agent_hermes_home }}/kanban/workspaces
+# File tools write only under these folders: records, card workspaces and the scratch folder Hermes names to every run.
+HERMES_WRITE_SAFE_ROOT={{ hermes_agent_wiki_path }}:{{ hermes_agent_hermes_home }}/kanban/workspaces:{{ hermes_agent_hermes_home }}/cache/scratch
 {% endif %}

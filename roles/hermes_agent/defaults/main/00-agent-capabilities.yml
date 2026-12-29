@@ -8,7 +8,7 @@
 #   hermes_agent_owned_system_bundles: owning a system builds its specialist bundle when it sets no bundle_output.
 #   digest_sections: extra sections of this agent's twice-daily digest (default none).
 #   evidence_vault: the agent mirrors its evidence vault repository (default false).
-#   file_write_limit: the file tools write only under the wiki and the card workspaces (default false).
+#   file_write_limit: file tools write only under the wiki, card workspaces and scratch folder (default false).
 #   kanban: the agent may file cards on its own board from Slack (default false).
 #   local_output_crons: direct crons reconcile without Slack, for local-output jobs (default false).
 #   memory_gateway: the agent reads its Hindsight caller key (default true).
