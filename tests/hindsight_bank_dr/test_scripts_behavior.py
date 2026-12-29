@@ -324,7 +324,7 @@ def test_export_prunes_only_after_every_bank_passes(
 if [[ "$*" == *"offset=0"* ]]; then
   cat "$STUBDIR/banks.json"
 else
-  echo '{"banks":[],"total":2}'
+  echo '{"banks":[],"total":0}'
 fi
 """,
     )

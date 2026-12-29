@@ -46,6 +46,7 @@ rm -f "${STAGING:?}"/*.zip 2>/dev/null || true
 # exported the same night.
 declare -a BANK_IDS=()
 BANK_TOTAL=0
+TOTAL=0
 OFFSET=0
 LIMIT=100
 while :; do
@@ -60,11 +61,11 @@ while :; do
     else
       error("unreadable bank list response")
     end')
-  TOTAL=$(echo "$PAGE" | jq -r '.total')
   if [ "$FETCHED" -eq 0 ]; then break; fi
   mapfile -t PAGE_IDS < <(echo "$PAGE" | jq -r '.banks[].bank_id')
   BANK_IDS+=("${PAGE_IDS[@]}")
   BANK_TOTAL=$((BANK_TOTAL + FETCHED))
+  TOTAL=$(echo "$PAGE" | jq -r '.total')
   OFFSET=$((OFFSET + FETCHED))
   if [ "$OFFSET" -ge "$TOTAL" ]; then break; fi
 done
@@ -97,7 +98,8 @@ RESULT="pass"
 # Retention removes date prefixes older than the window after every bank has
 # been exported and uploaded successfully.
 if [ "$RESULT" = "pass" ]; then
-  CUTOFF="$(date -u -d "-${RETENTION_DAYS} days" +%Y-%m-%d)"
+  # Counted from this run's own date, so the backup just uploaded always stays.
+  CUTOFF="$(date -u -d "${DATE_STAMP} ${RETENTION_DAYS} days ago" +%Y-%m-%d)"
   for OLD_PREFIX in $(aws --endpoint-url "$S3_ENDPOINT" s3 ls "s3://${BUCKET}/${PREFIX}/" \
       | awk '{print $2}' | tr -d '/'); do
     if [[ "$OLD_PREFIX" < "$CUTOFF" ]]; then
