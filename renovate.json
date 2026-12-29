@@ -3,20 +3,34 @@
   "extends": [
     "github>JacobPEvans/.github"
   ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": [
+        "Bump the nix-hermes bundle pin, release tag and commit together. The whole tag is the version: the commit is looked up by tag name, and the shortened number is no tag."
+      ],
+      "managerFilePatterns": [
+        "/^roles/hermes_agent/defaults/main\\.yml$/",
+        "/^roles/hermes_agent/defaults/main/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "github.com/jpe-nix/nix-hermes\\?ref=(?<currentValue>nix-hermes-v[0-9.]+)&rev=(?<currentDigest>[0-9a-f]{40})"
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "jpe-nix/nix-hermes",
+      "versioningTemplate": "regex:^nix-hermes-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    }
+  ],
   "packageRules": [
     {
-      "description": [
-        "Restore the nix-hermes bundle pin's own extractVersion.",
-        "The shared preset carries a packageRule matching custom.regex + github-releases that force-sets extractVersion to ^v(?<version>.+)$. That is correct for upstreams whose tags are plain vX.Y.Z, and it silently breaks any whose tags are not: it OVERRIDES the extractVersionTemplate the manager declares, so nix-hermes tags (nix-hermes-vX.Y.Z) match nothing and every release is discarded before comparison. The datasource returns a populated mostRecentTimestamp alongside an EMPTY releases array, and the pin never proposes an update.",
-        "Reproduced by flattening the whole preset chain into one config and running a lookup dry-run: updates [] under the full chain, 0.12.0 under config:recommended plus this manager alone. Repo config merges after the preset, so re-stating extractVersion here wins without touching an org-wide rule other repos depend on."
-      ],
+      "description": "Keep the whole nix-hermes tag as the version; the shared preset strips a plain v prefix from every release found by a custom manager.",
       "matchDatasources": [
         "github-releases"
       ],
       "matchPackageNames": [
         "jpe-nix/nix-hermes"
       ],
-      "extractVersion": "^nix-hermes-v(?<version>.+)$"
+      "extractVersion": "^(?<version>.+)$"
     },
     {
       "description": "Hermes Agent updates are proposed for weekly manual compatibility review; keep its patch verification and plugin pins aligned.",
