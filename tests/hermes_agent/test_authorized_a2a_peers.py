@@ -12,7 +12,7 @@ import yaml
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from _role_files import role_defaults
-from test_a2a_config import ROLE_ROOT
+from test_a2a_config import ROLE_ROOT, _environment
 
 
 DEFAULTS = yaml.safe_load((ROLE_ROOT / "defaults/main/95-a2a.yml").read_text())
@@ -143,6 +143,45 @@ def test_only_the_two_tracker_profiles_get_homelab_check_as_a_peer(profile: str)
         assert values[f"SOURCE_A2A_PEER_{index}_TOKEN"] == (peer["token"] if token_allowed else "")
     if "homelab-check" in agents:
         assert agents["homelab-check"]["auth"]["token"] == "${SOURCE_A2A_PEER_2_TOKEN}"
+
+
+CLERKS = ["vikunja-clerk", "zammad-clerk"]
+
+
+@pytest.mark.parametrize(("identity", "key", "homelab_gate", "expected_names"), [
+    ("jarvis", "fixture-key", False, CLERKS),
+    ("jarvis", "fixture-key", True, [*CLERKS, "homelab-check"]),
+    ("hermes", "fixture-key", True, [*CLERKS, "homelab-check"]),
+    ("donna", "fixture-key", True, CLERKS),
+    ("jarvis", "", True, []),
+])
+def test_default_tracker_peers_follow_the_callers_gateway_key(
+    identity: str, key: str, homelab_gate: bool, expected_names: list[str]
+) -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    # hermes_agent_profiles stays empty: an agent without operating profiles still gets the peers.
+    peers = yaml.safe_load(_environment().from_string(
+        defaults["hermes_agent_a2a_peers"]
+    ).render(
+        hermes_agent_id=identity,
+        hermes_agent_a2a_homelab_check_identities=defaults["hermes_agent_a2a_homelab_check_identities"],
+        hermes_agent_bao={"caller_key_field": key},
+        hermes_agent_memory_gateway_key_field="caller_key_field",
+        hermes_agent_profiles=[],
+        _hermes_agent_profiles_core=defaults["_hermes_agent_profiles_core"],
+        hermes_agent_a2a_public_url="https://gateway.example.invalid/a2a/hermes",
+        lookup=lambda kind, name, default=False: (
+            homelab_gate
+            if kind == "vars" and name == "llm_router_hermes_homelab_check_key_enabled"
+            else default
+        ),
+    ))
+
+    assert [peer["name"] for peer in peers] == expected_names
+    assert [peer["url"] for peer in peers] == [
+        f"https://gateway.example.invalid/a2a/hermes/{name}/" for name in expected_names
+    ]
+    assert [peer["token"] for peer in peers] == [key] * len(expected_names)
 
 
 def test_profile_toolset_includes_native_a2a_only_when_authorized():

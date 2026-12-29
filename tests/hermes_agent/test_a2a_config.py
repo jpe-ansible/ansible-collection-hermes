@@ -98,38 +98,6 @@ A2A_ENABLED_DEFAULT = (
 )
 
 
-@pytest.mark.parametrize(("key", "homelab_gate", "expected_names"), [
-    pytest.param("fixture-gateway-key", False, ["vikunja-clerk", "zammad-clerk"], id="gate-off"),
-    pytest.param("fixture-gateway-key", True, ["vikunja-clerk", "zammad-clerk", "homelab-check"], id="gate-on"),
-    pytest.param("", True, [], id="missing-key"),
-])
-def test_default_tracker_peers_follow_the_callers_gateway_key(
-    key: str, homelab_gate: bool, expected_names: list[str]
-) -> None:
-    defaults = role_defaults(ROLE_ROOT)
-    # hermes_agent_profiles stays empty: an agent without operating profiles still gets the peers.
-    peers = yaml.safe_load(_environment().from_string(
-        defaults["hermes_agent_a2a_peers"]
-    ).render(
-        hermes_agent_bao={"caller_key_field": key},
-        hermes_agent_memory_gateway_key_field="caller_key_field",
-        hermes_agent_profiles=[],
-        _hermes_agent_profiles_core=defaults["_hermes_agent_profiles_core"],
-        hermes_agent_a2a_public_url="https://gateway.example.invalid/a2a/hermes",
-        lookup=lambda kind, name, default=False: (
-            homelab_gate
-            if kind == "vars" and name == "llm_router_hermes_homelab_check_key_enabled"
-            else default
-        ),
-    ))
-
-    assert [peer["name"] for peer in peers] == expected_names
-    assert [peer["url"] for peer in peers] == [
-        f"https://gateway.example.invalid/a2a/hermes/{name}/" for name in expected_names
-    ]
-    assert [peer["token"] for peer in peers] == [key] * len(expected_names)
-
-
 def _cron_toolsets(defaults: dict, peers: list[dict]) -> list[str]:
     return yaml.safe_load(_environment().from_string(
         str(defaults["hermes_agent_cron_toolsets"])
