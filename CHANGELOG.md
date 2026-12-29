@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.27.0...v0.28.0) (2026-12-29)
+
+
+### Features
+
+* **hermes_agent:** add gated homelab-check profile ([#166](https://github.com/jpe-ansible/ansible-collection-hermes/issues/166)) ([3af6778](https://github.com/jpe-ansible/ansible-collection-hermes/commit/3af677823889b54f60c85b6a53f30eae4e836bd4))
+
 ## [0.27.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.26.0...v0.27.0) (2026-12-29)
 
 
