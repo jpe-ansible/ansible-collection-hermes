@@ -81,9 +81,11 @@ def test_profile_config_and_credentials_are_scoped(profile, enabled, expected):
 def test_profiles_told_to_use_the_tracker_clerk_can_reach_it():
     rows = role_defaults(ROLE_ROOT)["_hermes_agent_profiles_core"]
     told = [row["name"] for row in rows if "the tracker clerk" in row["description"]]
-    assert told == DEFAULTS["hermes_agent_a2a_clerk_profiles"] == ["orchestrator"]
+    if "`vikunja-clerk`" in (ROLE_ROOT / "templates/soul-zammad-ops.md.j2").read_text():
+        told.append("zammad-ops")
+    assert told == DEFAULTS["hermes_agent_a2a_clerk_profiles"] == ["orchestrator", "zammad-ops"]
     clerk = {"name": "vikunja-clerk", "url": "https://127.0.0.1/vikunja-clerk/", "token": "fixture-clerk-token"}
-    for profile, expected in (("orchestrator", True), ("github-maint", False)):
+    for profile, expected in (("orchestrator", True), ("zammad-ops", True), ("github-maint", False)):
         ctx = context(False, profile) | {
             "hermes_agent_a2a_peers": [clerk], "hermes_agent_a2a_clerk_profiles": told,
         }
@@ -133,12 +135,9 @@ def test_named_profiles_get_only_the_contacts_meant_for_them(profile: str) -> No
 
     rendered = ENV.get_template("config-profile-a2a.yaml.j2").render(**ctx)
     agents = (yaml.safe_load(rendered) or {}).get("a2a_agents", {})
-    if profile in callers:
-        expected = {"homelab-check"}
-    elif profile == "orchestrator":
-        expected = {"vikunja-clerk", "zammad-clerk"}
-    else:
-        expected = set()
+    expected = {"homelab-check"} if profile in callers else set()
+    if profile in ("orchestrator", "zammad-ops"):
+        expected |= {"vikunja-clerk", "zammad-clerk"}
     assert set(agents) == expected
 
     env = ENV.get_template("hermes-env-profile-a2a.j2").render(**ctx).splitlines()
