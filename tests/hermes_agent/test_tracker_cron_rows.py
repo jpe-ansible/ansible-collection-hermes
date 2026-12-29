@@ -241,20 +241,24 @@ def test_close_done_jobs_add_only_when_their_profile_and_peer_gates_are_on(
         _render(DEFAULTS["hermes_agent_zammad_ops_cron_enabled"], **context) == "True"
     )
 
-    def enabled_names() -> set[str]:
+    def enabled_rows() -> dict[str, dict]:
         return {
-            row["name"]
+            row["name"]: row
             for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]
             if _render(row.get("enabled", True), **context) == "True"
         }
 
     context["hermes_agent_tracker_close_loop_enabled"] = False
-    base_names = enabled_names()
+    base_rows = enabled_rows()
+    close_done = {"vikunja-close-done", "zammad-close-done"}
+    assert set(base_rows).isdisjoint(close_done)
     context["hermes_agent_tracker_close_loop_enabled"] = switch
-    rendered_names = enabled_names()
+    rendered_rows = enabled_rows()
 
-    assert base_names - rendered_names == set()
-    assert rendered_names - base_names == expected_added
+    assert {
+        name: row for name, row in rendered_rows.items() if name not in close_done
+    } == base_rows
+    assert set(rendered_rows) - set(base_rows) == expected_added
 
 
 @pytest.mark.parametrize(
