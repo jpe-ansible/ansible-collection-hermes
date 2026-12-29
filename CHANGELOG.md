@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.29.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.28.1...v0.29.0) (2026-12-29)
+
+
+### Features
+
+* **hermes_agent:** limit where an identity's file tools write ([#165](https://github.com/jpe-ansible/ansible-collection-hermes/issues/165)) ([2aea758](https://github.com/jpe-ansible/ansible-collection-hermes/commit/2aea75818fc35972c93072d7ca069b02924e18dd))
+* let Pepper's research runs file findings in the task inbox ([#163](https://github.com/jpe-ansible/ansible-collection-hermes/issues/163)) ([607e235](https://github.com/jpe-ansible/ansible-collection-hermes/commit/607e23523b8fd54cb41c07934ef53a1d0b0b18a3))
+
 ## [0.28.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.28.0...v0.28.1) (2026-12-29)
 
 
