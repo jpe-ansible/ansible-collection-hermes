@@ -42,6 +42,9 @@ collections:
   - name: https://github.com/ansible-collections/community.postgresql.git
     type: git
     version: b71ac53bb95a8d04686c103b02be80b358e6fd9b # 5.1.5
+  - name: https://github.com/ansible-collections/community.proxmox.git
+    type: git
+    version: db51fb20d0188635f8a411e28acbdf87d08d0def # 2.1.0
   - name: https://github.com/ansible-collections/kubernetes.core.git
     type: git
     version: a58580960110c95154d925dda47f7bfa1ac4aea5 # 7.0.0
