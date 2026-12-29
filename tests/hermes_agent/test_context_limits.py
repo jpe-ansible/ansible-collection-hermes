@@ -173,7 +173,8 @@ def test_clarify_timeout_and_slack_toolset_render_for_tracker_profiles() -> None
         config = _render("config-profile.yaml.j2", {}, hermes_agent_profile=profile)[1]
         assert config["agent"]["clarify_timeout"] == timeout, name
         assert "clarify" not in config["agent"]["disabled_toolsets"], name
-        assert "slack" not in config.get("platform_toolsets", {}), name
+        # An own Slack list must start from the default bundle, which holds clarify.
+        assert "hermes-slack" in config.get("platform_toolsets", {}).get("slack", ["hermes-slack"]), name
 
 
 def test_empty_bundle_limits_render_no_optional_caps() -> None:

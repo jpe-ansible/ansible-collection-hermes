@@ -84,6 +84,9 @@ def test_profiles_told_to_use_the_tracker_clerk_can_reach_it():
     if "`vikunja-clerk`" in (ROLE_ROOT / "templates/soul-zammad-ops.md.j2").read_text():
         told.append("zammad-ops")
     assert told == DEFAULTS["hermes_agent_a2a_clerk_profiles"] == ["orchestrator", "zammad-ops"]
+    # A contact without the tool to call it has no effect.
+    profiles = {row["name"]: row for row in role_defaults(ROLE_ROOT)["hermes_agent_profiles"]}
+    assert all("a2a" in sum(profiles[name]["toolsets"].values(), []) for name in told)
     clerk = {"name": "vikunja-clerk", "url": "https://127.0.0.1/vikunja-clerk/", "token": "fixture-clerk-token"}
     for profile, expected in (("orchestrator", True), ("zammad-ops", True), ("github-maint", False)):
         ctx = context(False, profile) | {
