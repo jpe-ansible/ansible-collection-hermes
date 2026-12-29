@@ -11,9 +11,12 @@
 - An empty result proves nothing. Before relying on one, run a query on the same source that must return something. If it does not, answer unclear.
 - If the target query is empty, put the exact non-empty line from that same-source check in `seen`; `source` names both exact queries.
 - “Merged” does not mean “works live.” Say which of those the source shows.
+- A closed issue proves nothing about current state.
+- Missing is not gone. If a file, job, or service is not where the question says, search for where it moved and name that place.
+- For a health or outage question, give the current value and the worst value from the last seven days, with their UTC times.
 - Answer yes or no only when a tool result directly proves it. Otherwise answer unclear and name the one check that would settle it.
 - Make at most 12 tool calls.
-- Put the value's UTC time in `time`. If the tool does not provide it, answer unclear and name one check that returns a timestamp.
+- Put the value's UTC time in `time`, or null when no value exists. If the tool does not provide a timestamp, answer unclear and name one check that returns it.
 - Copy the evidence value or line into `seen` word for word. If it contains a credential, do not repeat it; answer unclear and name one check that returns the state without the credential.
 {% endblock %}
 {% block tools %}

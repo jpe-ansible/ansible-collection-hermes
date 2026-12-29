@@ -239,6 +239,9 @@ def test_homelab_check_soul_renders_its_live_evidence_contract() -> None:
         "Documentation explains names and places; it never proves live state.",
         "Write every sort in a Splunk search as `| sort 0`.",
         "An empty result proves nothing.",
+        "A closed issue proves nothing about current state.",
+        "Missing is not gone.",
+        "the worst value from the last seven days",
         "Make at most 12 tool calls.",
         "result` must contain exactly `answer`, `source`, `seen`, `time`, and `missing`.",
     ):
