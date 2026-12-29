@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.28.0...v0.28.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **hermes_agent:** install the newest merged agent skills ([#173](https://github.com/jpe-ansible/ansible-collection-hermes/issues/173)) ([9fa2978](https://github.com/jpe-ansible/ansible-collection-hermes/commit/9fa2978bcd2433527aff0a31d962685cbd5d59e4))
+
 ## [0.28.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.27.0...v0.28.0) (2026-12-29)
 
 
