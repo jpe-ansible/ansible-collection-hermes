@@ -64,6 +64,18 @@
          and item.name in (hermes_agent_isolated_profiles | default([]) | map(attribute='name')) }}
   when: item.locked | default(false) | bool
 
+- name: Require homelab-check's own Splunk search token
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - _secrets.get('hermes_homelab_check_splunk_search_token') | default('', true) | length > 0
+      - hermes_agent_splunk_mcp_url | default('', true) | length > 0
+    fail_msg: The homelab-check profile requires its own Splunk search token and a Splunk MCP URL.
+  vars:
+    _secrets: "{{ hermes_agent_profile_secrets | default(bao_apps_secrets | default({})) }}"
+  when: item.name == 'homelab-check' and 'splunk' in item.mcp
+  no_log: true
+
 - name: Assert locked profile memory bank is private and unique
   ansible.builtin.assert:
     quiet: true

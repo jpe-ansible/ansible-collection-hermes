@@ -149,6 +149,7 @@ _hermes_agent_profiles_core:
     locked: true
     feature_gate: llm_router_hermes_homelab_check_key_enabled
     soul_standalone_file: soul-homelab-check.md.j2
+    plugins: [clerk-envelope-guard]
     toolsets: {api_server: [], cli: []}
     a2a:
       name: Homelab state checker
