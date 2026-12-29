@@ -28,6 +28,7 @@ hermes_agent_a2a_gateway_peer_name: agentgateway
 # Each caller uses its own gateway key, kept only in its managed .env file. Each
 # endpoint requires its profile's feature gate, so disabled profiles are not
 # advertised. Of an agent's profiles, only the main one asks the web reader.
+# Pepper also gets the create-only Inbox clerk, whose profile holds only the Inbox MCP.
 hermes_agent_a2a_peers: >-
   {%- set key = (hermes_agent_bao | default({}))
       .get(hermes_agent_memory_gateway_key_field, '') | default('', true) | trim -%}
@@ -36,7 +37,9 @@ hermes_agent_a2a_peers: >-
     {%- if key | length > 0 and profile.get('a2a') is mapping
         and ('vikunja_clerk' in profile.get('mcp', []) or 'zammad_clerk' in profile.get('mcp', [])
              or profile.name == 'web-reader'
-             or (profile.name == 'homelab-check' and hermes_agent_id in hermes_agent_a2a_homelab_check_identities))
+             or (profile.name == 'homelab-check' and hermes_agent_id in hermes_agent_a2a_homelab_check_identities)
+             or (hermes_agent_id == 'pepper' and profile.name == 'vikunja-clerk-inbox'
+                 and profile.get('mcp', []) == ['vikunja_inbox']))
         and lookup('vars', profile.feature_gate, default=false) | bool -%}
       {%- set _ = peers.append({'name': profile.name,
         'url': hermes_agent_a2a_public_url.rstrip('/') ~ '/' ~ profile.name ~ '/',
@@ -44,6 +47,13 @@ hermes_agent_a2a_peers: >-
     {%- endif -%}
   {%- endfor -%}
   {{ peers }}
+
+# Scheduled jobs that read the open web and hold the a2a toolset. The dryvist-guardrails
+# plugin lets them call only the create-only Inbox clerk.
+hermes_agent_a2a_inbox_only_jobs:
+  - "{{ hermes_agent_ai_news_hourly_cron_name }}"
+  - pepper-ai-news-digest
+  - pepper-weekly-scouting
 
 # Named profiles that may ask the tracker clerks above with this agent's own gateway key.
 hermes_agent_a2a_clerk_profiles: [orchestrator]
