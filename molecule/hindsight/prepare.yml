@@ -78,7 +78,6 @@
           - docker
           - pull
           - "{{ item }}"
-      changed_when: true
       loop:
         - "{{ hindsight_fixture_postgres.image }}"
         - "{{ hindsight_fixture_legacy_image }}"
