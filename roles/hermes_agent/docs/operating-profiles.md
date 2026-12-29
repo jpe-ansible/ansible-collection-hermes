@@ -58,7 +58,7 @@ profile.
 | --- | --- | --- | --- |
 | `default` | Cross-domain, board-meta, write-bearing GitHub | broad tool scope; no ordinary-call Kanban | — |
 | `splunk-admin` | Read-only SIEM: alert, one task per finding | Splunk, Docs, Vikunja triage MCP; `splunk-monitor` skill | GitHub, Zammad, other MCP/skills |
-| `homelab-admin` | Incidents + fabric health | Docs MCP, `zammad-incidents` skill | Splunk, Vikunja, GitHub, other MCP/skills |
+| `homelab-admin` | Incidents + fabric health | Docs MCP, router Slack reader, `zammad-incidents` skill | Splunk, Vikunja, GitHub, other MCP/skills |
 | `github-maint` | Read-only repo review + proposals | Docs MCP, `github-issues` skill, read-only token | GitHub writes, `docs-pr`, Splunk, Zammad, other |
 | `orchestrator` | Kanban decomposition and assignment | Tracker clerks + Docs MCP; follow-up card creation | Operational MCP servers and credentials |
 | `vikunja-pm` | Filing, updates, labels, relations, comments | Vikunja triage; own bank | Shell, browser, web, images, jobs, Kanban, env, skills, other MCP |

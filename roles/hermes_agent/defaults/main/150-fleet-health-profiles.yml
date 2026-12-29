@@ -16,7 +16,8 @@ _hermes_agent_profiles_core:
     soul_addendum_bundle: true
   - name: homelab-admin
     description: Incident lifecycle + fabric health (evidence-before-resolve)
-    mcp: [docs]                     # nautobot once its gateway route goes live
+    # slack: the router's read-only Slack server; the router holds the bot token.
+    mcp: [docs, slack]              # nautobot once its gateway route goes live
     env: [zammad, homeassistant, grafana_cloud]
     skills: [dryvist/zammad-incidents]
     # Own bank, not the agent bank that the default profile shares.

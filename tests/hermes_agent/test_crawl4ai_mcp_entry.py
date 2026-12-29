@@ -150,3 +150,13 @@ def test_profile_entry_needs_the_server_in_the_profile_mcp_list_and_the_flag() -
     unlisted = dict(PROFILE, mcp=["docs"])
     ungranted = yaml.safe_load(_render_profile(unlisted, enabled)).get("mcp_servers", {})
     assert "crawl4ai" not in ungranted
+
+
+def test_homelab_admin_reads_slack_through_the_router_and_holds_no_bot_token() -> None:
+    profile = next(row for row in _defaults()["_hermes_agent_profiles_core"] if row["name"] == "homelab-admin")
+    server = yaml.safe_load(_render_profile(profile, _profile_context()))["mcp_servers"]["slack"]
+    assert server["headers"] == {
+        "Authorization": "Bearer ${HERMES_AGENT_MODEL_API_KEY}",
+        "x-mcp-servers": "slack",
+    }
+    assert "command" not in server and "env" not in server

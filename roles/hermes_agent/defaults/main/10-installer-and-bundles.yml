@@ -138,7 +138,7 @@ hermes_agent_soul_composition: "
   {%- else -%}
     {{- _text if _text.startswith(_base) else _base ~ '\n\n' ~ _text -}}
   {%- endif -%}"
-# Only the default profile has the bot's Slack reader.
+# Only the default profile has the bot's own Slack reader; homelab-admin reads Slack through the router.
 hermes_agent_soul_default_content: "
   {{- (hermes_agent_soul_composition | trim) ~ '\n\n' -}}
   {%- if hermes_agent_slack_bot_token | length > 0 -%}
