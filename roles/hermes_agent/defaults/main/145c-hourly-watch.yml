@@ -1,0 +1,23 @@
+---
+# --- Hourly home-channel watch -----------------------------------------------
+hermes_agent_hourly_watch_enabled: >-
+  {{ hermes_agent_slack_home_channel | length > 0
+     and hermes_agent_slack_bot_token | length > 0
+     and hermes_agent_slack_app_token | length > 0 }}
+
+hermes_agent_direct_cron_jobs_hourly_watch:
+  - name: hourly-watch
+    identities: [jarvis]
+    schedule: "14 * * * *"
+    prompt_tail: >-
+      Follow the `Hourly watch` section of the skill smart-home/device-care for this run.
+      Only look: change no device, scene, print queue or setting, and start nothing.
+      Read live values in this run only; never report a value as fine unless it was
+      read successfully in this run. Stay silent when nothing is new by replying
+      exactly `[SILENT]`.
+    append_generic_footer: false
+    enabled_toolsets: "{{ hermes_agent_cron_toolsets }}"
+    skill: smart-home/device-care
+    deliver: "slack:{{ hermes_agent_slack_home_channel }}"
+    home_channel_digest: true
+    enabled: "{{ hermes_agent_hourly_watch_enabled }}"
