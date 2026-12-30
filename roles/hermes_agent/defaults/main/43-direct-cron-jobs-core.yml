@@ -124,11 +124,8 @@ hermes_agent_direct_cron_jobs_core:
     skill: hermes_agent/github-issues-api
     enabled_toolsets: "{{ hermes_agent_cron_toolsets + ['kanban'] }}"
     deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
-    enabled: &cron_github_slack_gate >-
-      {{ hermes_agent_slack_bot_token | length > 0
-         and hermes_agent_slack_app_token | length > 0
-         and hermes_agent_github_identity_enabled | bool
-         and hermes_agent_slack_home_channel | length > 0 }}
+    # Off: the job files GitHub issues, and findings belong in the task tracker.
+    enabled: false
   - name: "{{ hermes_agent_fleet_health_cron_name }}"
     schedule: "{{ hermes_agent_fleet_health_cron_schedule }}"
     prompt_var: hermes_agent_fleet_health_cron_prompt
