@@ -284,9 +284,10 @@
     loop_var: hermes_agent_profile_skill
     label: "{{ hermes_agent_profile_skill }}"
 
-- name: "Deploy the question-round skill for profile {{ item.name }}"
-  ansible.builtin.include_tasks: profile_question_round.yml
-  when: item.question_round_prompt_var is defined
+- name: "Remove the question-round skill from profile {{ item.name }}"
+  ansible.builtin.file:
+    path: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/skills/tracker/question-round"
+    state: absent
 
 - name: "Deploy the Hermes GitHub issue API skill for profile {{ item.name }}"
   ansible.builtin.copy:

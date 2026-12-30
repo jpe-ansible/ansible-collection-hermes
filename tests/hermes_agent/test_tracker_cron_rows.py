@@ -54,6 +54,14 @@ ROWS = {
         "model": "{{ hermes_agent_cron_model }}",
         "toolsets": ["mcp-vikunja_triage"],
     },
+    "vikunja-round": {
+        "schedule": "1 {{ hermes_agent_tracker_round_hours }} * * *",
+        "prompt_var": "hermes_agent_vikunja_questions_cron_prompt",
+        "model": "{{ hermes_agent_cron_model }}",
+        "toolsets": ["mcp-vikunja_triage", "memory"],
+        "deliver": "slack:{{ hermes_agent_slack_profile_channel_lists.get('vikunja-pm', [])[1] | default('') }}",
+        "enabled": "{{ hermes_agent_vikunja_pm_cron_enabled | bool\n   and hermes_agent_slack_profile_channel_lists.get('vikunja-pm', [])[1] | default('') | trim | length > 0 }}",
+    },
 }
 
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
@@ -86,13 +94,19 @@ def test_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
     assert set(rows) == set(ROWS)
     for name, expected in ROWS.items():
         row = rows[name]
-        assert row["schedule"] == "{{ " + expected["schedule_var"] + " }}"
+        assert row["schedule"] == expected.get(
+            "schedule", "{{ " + expected.get("schedule_var", "") + " }}"
+        )
         assert row["prompt_var"] == expected["prompt_var"]
         assert row["model"] == expected["model"]
         assert row["skill"] == ""
         assert row["enabled_toolsets"] == expected.get("toolsets", [])
-        assert row["deliver"] == "{{ hermes_agent_tracker_cron_deliver }}"
-        assert row["enabled"] == "{{ hermes_agent_vikunja_pm_cron_enabled }}"
+        assert row["deliver"] == expected.get(
+            "deliver", "{{ hermes_agent_tracker_cron_deliver }}"
+        )
+        assert row["enabled"] == expected.get(
+            "enabled", "{{ hermes_agent_vikunja_pm_cron_enabled }}"
+        )
         if name.endswith("-sweep"):
             assert row["append_generic_footer"] is False
             assert "[SILENT]" in DEFAULTS[row["prompt_var"]]
@@ -117,10 +131,8 @@ def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
     assert source.count("<<: *tracker_cron_common") == len(ROWS) + 1
     for name, row in _rows().items():
         for key, value in common.items():
-            expected_value = (
-                ROWS[name].get("toolsets", value)
-                if key == "enabled_toolsets"
-                else value
+            expected_value = ROWS[name].get(
+                "toolsets" if key == "enabled_toolsets" else key, value
             )
             assert row[key] == expected_value, key
 
@@ -146,6 +158,11 @@ def test_any_two_tracker_rows_start_at_least_four_minutes_apart() -> None:
     schedules = [
         sorted(_minute_of_day(_render(_rows()[name]["schedule"]))) for name in ROWS
     ]
+    zammad_round, = [
+        row for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]
+        if row["name"] == "zammad-round"
+    ]
+    schedules.append(sorted(_minute_of_day(_render(zammad_round["schedule"]))))
     for index, first in enumerate(schedules):
         for second in schedules[index + 1 :]:
             for a in first:
@@ -193,6 +210,23 @@ def test_activity_reports_go_to_the_first_channel_of_their_agent(name, profile):
         hermes_agent_slack_profile_deliver_targets={profile: "slack:first"},
     )
     assert target == "slack:first"
+
+
+@pytest.mark.parametrize(("name", "profile", "minute"), [
+    ("vikunja-round", "vikunja-pm", 1),
+    ("zammad-round", "zammad-ops", 5),
+])
+def test_working_rounds_use_their_second_channel(name, profile, minute):
+    row, = [job for job in DEFAULTS["hermes_agent_direct_cron_jobs"] if job["name"] == name]
+    assert _render(row["schedule"]) == f"{minute} 14,18,23 * * *"
+    assert row["wall_clock_seconds"] == 900
+    gate = "hermes_agent_" + profile.replace("-", "_") + "_cron_enabled"
+    one = {"hermes_agent_slack_profile_channel_lists": {profile: ["reports"]}}
+    two = {"hermes_agent_slack_profile_channel_lists": {profile: ["reports", "questions"]}}
+    assert _render(row["enabled"], **one, **{gate: True}) == "False"
+    assert _render(row["enabled"], **two, **{gate: False}) == "False"
+    assert _render(row["enabled"], **two, **{gate: True}) == "True"
+    assert _render(row["deliver"], **two) == "slack:questions"
 
 
 def test_tracker_warning_names_the_missing_channel_once_per_enabled_profile():
