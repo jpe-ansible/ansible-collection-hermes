@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.29.0...v0.29.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **hindsight_bank_dr:** prune only after a full bank export pass ([#160](https://github.com/jpe-ansible/ansible-collection-hermes/issues/160)) ([71f5bff](https://github.com/jpe-ansible/ansible-collection-hermes/commit/71f5bff864a52087f8add5c75ca5df310af5446b))
+
 ## [0.29.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.28.1...v0.29.0) (2026-12-29)
 
 
