@@ -60,7 +60,8 @@ ROWS = {
         "model": "{{ hermes_agent_cron_model }}",
         "toolsets": ["mcp-vikunja_triage", "memory"],
         "deliver": "slack:{{ hermes_agent_slack_profile_channel_lists.get('vikunja-pm', [])[1] | default('') }}",
-        "enabled": "{{ hermes_agent_vikunja_pm_cron_enabled | bool\n   and hermes_agent_slack_profile_channel_lists.get('vikunja-pm', [])[1] | default('') | trim | length > 0 }}",
+        "enabled": "{{ hermes_agent_vikunja_pm_cron_enabled | bool\n"
+                   "   and hermes_agent_slack_profile_channel_lists.get('vikunja-pm', [])[1] | default('') | trim | length > 0 }}",
     },
 }
 
