@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 {{ ansible_managed | comment }}
-"""Monitor-mode pre-check for the daily repo-crawl cron (--script, NOT
---no-agent): shallow-checks out each allowlisted repo, runs the nix-hermes
+"""Monitor-mode pre-check for the hourly repo-crawl cron (--script, NOT
+--no-agent): shallow-checks out the allowlisted repo with the oldest last run, runs the nix-hermes
 bundle's dryvist/repo-crawl detector, drops findings already seen (by hash,
 in STATE_PATH), and decides whether to wake the agent at all.
 
@@ -25,6 +25,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 
 HERMES_HOME = "{{ hermes_agent_hermes_home }}"
 DETECT_SCRIPT = f"{HERMES_HOME}/skills/dryvist/repo-crawl/scripts/detect.py"
@@ -143,10 +144,13 @@ def main():
     new_findings = []
     failures = []
 
-    for entry in REPOS:
+    last = state.setdefault("last", {})
+    for entry in [min(REPOS, key=lambda entry: last.get(entry["repo"], 0))]:
         repo = entry["repo"]
         boundary = entry.get("boundary", "public")
         dest = f"{CRAWL_DIR}/{repo.replace('/', '__')}"
+        last[repo] = time.time()
+        save_state(state)
         try:
             checkout(repo, boundary, dest)
             for finding in run_detect(dest, repo):
@@ -180,9 +184,11 @@ def main():
         gate(False, {"new_findings": len(new_findings), "open_prs": open_prs, "reason": "pr-queue-full"})
         return 0
 
+    # The agent opens one PR per finding, so it gets no more findings than the queue has places.
+    new_findings = new_findings[:MAX_OPEN_PRS - open_prs]
     # Findings count as seen only once the agent is woken for them, so a full
     # queue or a failed run leaves them to surface again next time.
-    state["seen"] = sorted(seen)
+    state["seen"] = sorted({*state.get("seen", []), *(finding["hash"] for finding in new_findings)})
     save_state(state)
     os.makedirs(CRAWL_DIR, exist_ok=True)
     with open(FINDINGS_PATH, "w") as f:
