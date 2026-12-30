@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.30.0...v0.30.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the docs study job off ([#179](https://github.com/jpe-ansible/ansible-collection-hermes/issues/179)) ([4dad895](https://github.com/jpe-ansible/ansible-collection-hermes/commit/4dad895b42e45974444b9c2e7118acdf8c531673))
+
 ## [0.30.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.29.1...v0.30.0) (2026-12-30)
 
 
