@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - hindsight_bank_dr - reject empty bank listings and prune only after every bank export succeeds.
