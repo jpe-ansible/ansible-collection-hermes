@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import pytest
 from jinja2 import Environment, FileSystemLoader, Undefined
+import yaml
 
 from conftest import ROLE_ROOT
 from _role_files import role_tasks
@@ -86,6 +87,61 @@ def test_named_profile_uses_its_own_seeded_key() -> None:
     }
     rendered = env.get_template("hermes-env-profile.j2").render(**context)
     assert _model_api_key(rendered) == "sk-splunk-admin-own-key"
+
+
+def test_homelab_check_uses_its_own_splunk_token_and_never_the_shared_token() -> None:
+    env = _jinja_env()
+    context = _base_context()
+    context.update(
+        hermes_agent_splunk_access=True,
+        hermes_agent_splunk_mcp_url="https://mcp.example.test/splunk",
+        hermes_agent_splunk_mcp_token="shared-hermes-token",
+        hermes_agent_profile={"name": "homelab-check", "mcp": ["splunk"], "env": []},
+        bao_apps_secrets={
+            "hermes_homelab_check_llm_router_key": "sk-homelab-check-own-key",
+            "hermes_homelab_check_splunk_search_token": "homelab-check-own-token",
+        },
+    )
+    rendered = env.get_template("hermes-env-profile.j2").render(**context)
+    values = dict(
+        line.split("=", 1) for line in rendered.splitlines() if "=" in line and not line.startswith("#")
+    )
+    assert values["SPLUNK_MCP_URL"] == "https://mcp.example.test/splunk"
+    assert values["SPLUNK_MCP_TOKEN"] == "homelab-check-own-token"
+    assert "shared-hermes-token" not in rendered
+
+    context["bao_apps_secrets"] = {
+        "hermes_homelab_check_llm_router_key": "sk-homelab-check-own-key"
+    }
+    with pytest.raises(ValueError, match="hermes_homelab_check_splunk_search_token"):
+        env.get_template("hermes-env-profile.j2").render(**context)
+
+
+def test_homelab_check_requires_a_non_empty_profile_token_and_url() -> None:
+    tasks = yaml.safe_load((ROLE_ROOT / "tasks/assert-locked-profile.yml").read_text())
+    assertion = next(task for task in tasks if task.get("name") == "Require homelab-check's own Splunk search token")
+    assert assertion["no_log"] is True
+    expression = Environment().compile_expression(
+        " and ".join(
+            f"({condition})" for condition in assertion["ansible.builtin.assert"]["that"]
+        )
+    )
+
+    def passes(secrets: dict, url: str) -> bool:
+        return bool(
+            expression(
+                _secrets=secrets,
+                hermes_agent_splunk_mcp_url=url,
+            )
+        )
+
+    assert not passes({}, "https://mcp.example.test/splunk")
+    assert not passes({"hermes_homelab_check_splunk_search_token": ""}, "https://mcp.example.test/splunk")
+    assert not passes({"hermes_homelab_check_splunk_search_token": "owned"}, "")
+    assert passes(
+        {"hermes_homelab_check_splunk_search_token": "owned"},
+        "https://mcp.example.test/splunk",
+    )
 
 
 def test_named_profile_never_falls_back_to_a_sibling_or_the_default_key() -> None:

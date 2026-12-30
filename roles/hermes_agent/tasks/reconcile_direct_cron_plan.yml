@@ -11,8 +11,8 @@
     hermes_agent_slack_profile_channels: "{{ hermes_agent_slack_profile_channels }}"
     hermes_agent_slack_profile_channel_lists: "{{ hermes_agent_slack_profile_channel_lists }}"
 
-# One plan entry per job. The vars are templated per item and only when the
-# entry reads them, so an unwanted job never renders its prompt.
+# One plan entry per wanted job. A template renders every variable it names, also in the branch it does not take,
+# so only `when` keeps an unwanted job from rendering its prompt.
 - name: "Direct cron | Plan every job"
   ansible.builtin.set_fact:
     hermes_agent_direct_plan_entry:
@@ -176,11 +176,22 @@
   loop: "{{ hermes_agent_direct_reconcile_jobs }}"
   loop_control:
     label: "{{ item.name }}"
+  when: hermes_agent_direct_job_wanted | bool
   register: hermes_agent_direct_plan_raw
 
+# An unwanted job's entry holds what its withdrawal reads.
 - name: "Direct cron | Index the plan by job name"
   ansible.builtin.set_fact:
     hermes_agent_direct_plan: >-
-      {{ dict(hermes_agent_direct_plan_raw.results | map(attribute='item.name')
-              | zip(hermes_agent_direct_plan_raw.results
-                    | map(attribute='ansible_facts.hermes_agent_direct_plan_entry'))) }}
+      {%- set plan = {} -%}
+      {%- for result in hermes_agent_direct_plan_raw.results -%}
+      {%- set job = result.item -%}
+      {%- set list = (hermes_agent_direct_cron_lists | default({}))
+         .get(job.hermes_home | default(hermes_agent_hermes_home), '') -%}
+      {%- set _ = plan.update({job.name: result.ansible_facts.hermes_agent_direct_plan_entry
+         if result.ansible_facts is defined
+         else {'wanted': false, 'guard': false, 'changed': false,
+               'installed': list | regex_search('(?m)^[ \t]*Name:[ \t]*' ~ (job.name | regex_escape) ~ '[ \t]*$')
+                            is not none}}) -%}
+      {%- endfor -%}
+      {{ plan }}

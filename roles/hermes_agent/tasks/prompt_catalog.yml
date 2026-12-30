@@ -45,10 +45,15 @@
     hermes_agent_catalog_prompt_paths: >-
       {{ (item.value.prompt_files | default([item.value.prompt_file | default('')]))
          | map('regex_replace', '^', hermes_agent_prompts_path ~ '/') | list }}
+    hermes_agent_catalog_prompt_raw: >-
+      {{ query('ansible.builtin.file', *hermes_agent_catalog_prompt_paths, rstrip=false) }}
+    # Rendering costs a copy of every variable of the host, so a text without a template marker is taken as it is.
     hermes_agent_catalog_prompt_rendered: >-
-      {{ query('ansible.builtin.template', *hermes_agent_catalog_prompt_paths,
-               template_vars=item.value.template_vars | default({}),
-               keep_trailing_newline=true)
+      {{ (query('ansible.builtin.template', *hermes_agent_catalog_prompt_paths,
+                template_vars=item.value.template_vars | default({}),
+                keep_trailing_newline=true)
+          if hermes_agent_catalog_prompt_raw | join('') is search('{[{%#]')
+          else hermes_agent_catalog_prompt_raw)
          | map('regex_replace', '(?s)^---\n.*?\n---\n', '') | join('') }}
   loop: "{{ hermes_agent_catalog_prompt_sources | dict2items }}"
   loop_control:

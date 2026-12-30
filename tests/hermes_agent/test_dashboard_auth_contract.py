@@ -91,6 +91,10 @@ def test_config_wires_the_guarded_settings_into_the_oidc_provider() -> None:
 def test_dashboard_unit_state_is_checked_before_the_auth_redirect() -> None:
     gates = role_tasks(ROLE_ROOT, "verify_dashboard.yml")
     names = [gate["name"] for gate in gates]
+    stopped = _task(gates, "Gate — the separate dashboard service is stopped for the Webapp")
+    assert stopped["when"] == ["hermes_agent_webapp_enabled | bool", "not ansible_check_mode"]
+    assert "ansible.builtin.service_facts" in gates[gates.index(stopped) - 1], "facts from before the stop are stale"
+    assert "hermes-dashboard.service" in stopped["ansible.builtin.assert"]["that"][0]
     ordered = [
         "Gate — the dashboard unit is active",
         "Read the dashboard journal when the unit is not active",
@@ -102,20 +106,86 @@ def test_dashboard_unit_state_is_checked_before_the_auth_redirect() -> None:
     assert [names.index(name) for name in ordered] == sorted(names.index(name) for name in ordered)
     unit = _task(gates, ordered[0])
     assert unit["ansible.builtin.systemd"]["name"] == "hermes-dashboard"
+    assert unit["when"] == "not hermes_agent_webapp_enabled | bool"
     journal = _task(gates, ordered[1])
     assert "--unit=hermes-dashboard" in journal["ansible.builtin.command"]["argv"]
-    assert journal["when"] == "hermes_agent_dashboard_unit.status.ActiveState | default('') != 'active'"
+    assert journal["when"] == [
+        "not hermes_agent_webapp_enabled | bool",
+        "hermes_agent_dashboard_unit.status.ActiveState | default('') != 'active'",
+    ]
     message = _task(gates, ordered[2])["ansible.builtin.assert"]["fail_msg"]
     assert "hermes_agent_dashboard_journal.stdout" in message
     assert "not an authentication-redirect problem" in message
+    assert _task(gates, ordered[2])["when"] == "not hermes_agent_webapp_enabled | bool"
     probe = _task(gates, ordered[3])
     assert probe["ansible.builtin.uri"]["return_content"] is True
+    assert probe["when"] == "not hermes_agent_webapp_enabled | bool"
     auth_journal = _task(gates, ordered[4])
     assert auth_journal["ansible.builtin.command"] == journal["ansible.builtin.command"]
-    assert auth_journal["when"] == "hermes_agent_dashboard_probe.status | default(0) != 302"
+    assert auth_journal["when"] == [
+        "not hermes_agent_webapp_enabled | bool",
+        "hermes_agent_dashboard_probe.status | default(0) != 302",
+    ]
     redirect = _task(gates, ordered[5])["ansible.builtin.assert"]["fail_msg"]
     assert "hermes_agent_dashboard_probe.content | default('') | truncate(2000)" in redirect
     assert "hermes_agent_dashboard_auth_journal.stdout" in redirect
+    assert _task(gates, ordered[5])["when"] == [
+        "not hermes_agent_webapp_enabled | bool",
+        "not ansible_check_mode",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("webapp_enabled", "expected_unit_path"),
+    [
+        (False, "/etc/systemd/system/hermes-dashboard.service"),
+        (True, ""),
+    ],
+)
+def test_webapp_switch_controls_dashboard_service_lifecycle(
+    webapp_enabled: bool, expected_unit_path: str
+) -> None:
+    main = yaml.safe_load((ROLE_ROOT / "tasks" / "main.yml").read_text())
+    units = _task(main, "Deploy and start the Hermes gateway and dashboard units")
+    env = Environment()
+    env.filters["bool"] = bool
+    unit_path = env.from_string(units["vars"]["hermes_runtime_dashboard_unit_path"]).render(
+        hermes_agent_webapp_enabled=webapp_enabled
+    )
+    assert unit_path == expected_unit_path
+
+    build = _task(main, "Build and verify the Hermes dashboard bundle")
+    assert build["when"] == "not hermes_agent_webapp_enabled | bool"
+
+    gateway_tasks = role_tasks(ROLE_ROOT, "gateway_and_dashboard_units.yml")
+    service_facts = _task(gateway_tasks, "Read installed services before disabling the dashboard for the Webapp")
+    stop = _task(gateway_tasks, "Stop and disable the separate dashboard for the Webapp")
+    assert service_facts["when"] == "hermes_agent_webapp_enabled | bool"
+    assert stop["ansible.builtin.systemd_service"] == {
+        "name": "hermes-dashboard",
+        "state": "stopped",
+        "enabled": False,
+    }
+    assert stop["when"] == [
+        "hermes_agent_webapp_enabled | bool",
+        "'hermes-dashboard.service' in ansible_facts.get('services', {})",
+    ]
+    for name in (
+        "Ensure the Hermes dashboard unit drop-in directory exists",
+        "Configure the Hermes dashboard journal identifier for rsyslog forwarding",
+    ):
+        assert _task(gateway_tasks, name)["when"] == "not hermes_agent_webapp_enabled | bool"
+
+    patches = role_tasks(ROLE_ROOT, "patches_dashboard_git_pages.yml")
+    patch = _task(patches, "Drop the git pages from the dashboard")
+    assert patch["notify"] == ["Restart hermes-dashboard", "Restart hermes-gateway"]
+
+    handlers = yaml.safe_load((ROLE_ROOT / "handlers" / "main.yml").read_text())
+    handler = _task(handlers, "Restart hermes-dashboard")
+    assert handler["when"] == [
+        "hermes_agent_gateway_input_stats is defined",
+        "not hermes_agent_webapp_enabled | bool",
+    ]
 
 
 def test_enabled_webapp_verification_checks_its_renderer_bundle() -> None:

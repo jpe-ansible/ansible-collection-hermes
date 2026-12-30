@@ -11,7 +11,8 @@ import pytest
 import yaml
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from test_a2a_config import ROLE_ROOT
+from _role_files import role_defaults
+from test_a2a_config import ROLE_ROOT, _environment
 
 
 DEFAULTS = yaml.safe_load((ROLE_ROOT / "defaults/main/95-a2a.yml").read_text())
@@ -75,6 +76,120 @@ def test_profile_config_and_credentials_are_scoped(profile, enabled, expected):
         peer = yaml.safe_load(rendered)["a2a_agents"]["peer"]
         assert set(peer) == {"url", "auth"}
         assert peer["auth"]["token"] == "${SOURCE_PROFILE_A2A_PEER_0_TOKEN}"
+
+
+def test_profiles_told_to_use_the_tracker_clerk_can_reach_it():
+    rows = role_defaults(ROLE_ROOT)["_hermes_agent_profiles_core"]
+    told = [row["name"] for row in rows if "the tracker clerk" in row["description"]]
+    assert told == DEFAULTS["hermes_agent_a2a_clerk_profiles"] == ["orchestrator"]
+    clerk = {"name": "vikunja-clerk", "url": "https://127.0.0.1/vikunja-clerk/", "token": "fixture-clerk-token"}
+    for profile, expected in (("orchestrator", True), ("github-maint", False)):
+        ctx = context(False, profile) | {
+            "hermes_agent_a2a_peers": [clerk], "hermes_agent_a2a_clerk_profiles": told,
+        }
+        config = yaml.safe_load(ENV.get_template("config-profile-a2a.yaml.j2").render(**ctx)) or {}
+        env = ENV.get_template("hermes-env-profile-a2a.j2").render(**ctx).splitlines()
+        assert ("vikunja-clerk" in config.get("a2a_agents", {})) == expected
+        assert ("SOURCE_A2A_PEER_0_TOKEN=fixture-clerk-token" in env) == expected
+        if expected:
+            token = config["a2a_agents"]["vikunja-clerk"]["auth"]["token"]
+            assert token == "${SOURCE_A2A_PEER_0_TOKEN}"
+
+
+@pytest.mark.parametrize(
+    "profile",
+    [row["name"] for row in role_defaults(ROLE_ROOT)["hermes_agent_profiles"]],
+)
+def test_named_profiles_get_only_the_contacts_meant_for_them(profile: str) -> None:
+    peers = [
+        {
+            "name": "vikunja-clerk",
+            "url": "https://gateway.example.invalid/vikunja-clerk/",
+            "token": "fixture-vikunja-token",
+        },
+        {
+            "name": "zammad-clerk",
+            "url": "https://gateway.example.invalid/zammad-clerk/",
+            "token": "fixture-zammad-token",
+        },
+        {
+            "name": "web-reader",
+            "url": "https://gateway.example.invalid/web-reader/",
+            "token": "fixture-web-reader-token",
+        },
+        {
+            "name": "homelab-check",
+            "url": "https://gateway.example.invalid/homelab-check/",
+            "token": "fixture-homelab-token",
+        },
+    ]
+    callers = DEFAULTS["hermes_agent_a2a_homelab_check_profiles"]
+    assert callers == ["vikunja-pm", "zammad-ops"]
+    ctx = context(False, profile) | {
+        "hermes_agent_a2a_peers": peers,
+        "hermes_agent_a2a_clerk_profiles": DEFAULTS["hermes_agent_a2a_clerk_profiles"],
+        "hermes_agent_a2a_homelab_check_profiles": callers,
+    }
+
+    rendered = ENV.get_template("config-profile-a2a.yaml.j2").render(**ctx)
+    agents = (yaml.safe_load(rendered) or {}).get("a2a_agents", {})
+    if profile in callers:
+        expected = {"homelab-check"}
+    elif profile == "orchestrator":
+        expected = {"vikunja-clerk", "zammad-clerk"}
+    else:
+        expected = set()
+    assert set(agents) == expected
+
+    env = ENV.get_template("hermes-env-profile-a2a.j2").render(**ctx).splitlines()
+    values = dict(line.split("=", 1) for line in env if "=" in line and not line.startswith("#"))
+    for index, peer in enumerate(peers):
+        token_allowed = peer["name"] in expected
+        assert values[f"SOURCE_A2A_PEER_{index}_TOKEN"] == (peer["token"] if token_allowed else "")
+    if "homelab-check" in agents:
+        assert agents["homelab-check"]["auth"]["token"] == "${SOURCE_A2A_PEER_3_TOKEN}"
+
+
+CLERKS = ["vikunja-clerk", "zammad-clerk"]
+CLERK_GATES = ["vikunja_clerk", "zammad_clerk"]
+ALL_GATES = [*CLERK_GATES, "web_reader", "homelab_check"]
+
+
+@pytest.mark.parametrize(("identity", "key", "gates", "expected_names"), [
+    ("jarvis", "fixture-key", [], []),
+    ("jarvis", "fixture-key", CLERK_GATES, CLERKS),
+    ("jarvis", "fixture-key", [*CLERK_GATES, "homelab_check"], [*CLERKS, "homelab-check"]),
+    ("hermes", "fixture-key", ALL_GATES, [*CLERKS, "web-reader", "homelab-check"]),
+    ("donna", "fixture-key", ALL_GATES, [*CLERKS, "web-reader"]),
+    ("jarvis", "", ALL_GATES, []),
+])
+def test_default_tracker_peers_follow_the_callers_gateway_key(
+    identity: str, key: str, gates: list[str], expected_names: list[str]
+) -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    # hermes_agent_profiles stays empty: an agent without operating profiles still gets the peers.
+    peers = yaml.safe_load(_environment().from_string(
+        defaults["hermes_agent_a2a_peers"]
+    ).render(
+        hermes_agent_id=identity,
+        hermes_agent_a2a_homelab_check_identities=defaults["hermes_agent_a2a_homelab_check_identities"],
+        hermes_agent_bao={"caller_key_field": key},
+        hermes_agent_memory_gateway_key_field="caller_key_field",
+        hermes_agent_profiles=[],
+        _hermes_agent_profiles_core=defaults["_hermes_agent_profiles_core"],
+        hermes_agent_a2a_public_url="https://gateway.example.invalid/a2a/hermes",
+        lookup=lambda kind, name, default=False: (
+            True
+            if kind == "vars" and name in [f"llm_router_hermes_{gate}_key_enabled" for gate in gates]
+            else default
+        ),
+    ))
+
+    assert [peer["name"] for peer in peers] == expected_names
+    assert [peer["url"] for peer in peers] == [
+        f"https://gateway.example.invalid/a2a/hermes/{name}/" for name in expected_names
+    ]
+    assert [peer["token"] for peer in peers] == [key] * len(expected_names)
 
 
 def test_profile_toolset_includes_native_a2a_only_when_authorized():

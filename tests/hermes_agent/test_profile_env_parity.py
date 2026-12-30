@@ -34,6 +34,8 @@ from _role_files import role_defaults
 # here. Making that choice explicit is the whole point:
 # left unmade, a setting reaches the default store's jobs and no profile's.
 _STORE_SPECIFIC_KEYS = {
+    # The listed scheduled jobs run in the default store.
+    "DRYVIST_GUARDRAILS_A2A_INBOX_JOBS",
     # Inbound platforms, served by the long-running gateway process only.
     "WEBHOOK_ENABLED",
     "WEBHOOK_PORT",

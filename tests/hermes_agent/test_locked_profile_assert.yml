@@ -38,6 +38,17 @@
       locked: true
       feature_gate: llm_router_hermes_semaphore_converge_key_enabled
       soul_standalone_file: soul-semaphore-converge.md.j2
+    _locked_profile_homelab_check:
+      name: homelab-check
+      description: Answers one question about current state from read-only sources
+      mcp: [docs, splunk, nautobot, semaphore_read]
+      locked: true
+      feature_gate: llm_router_hermes_homelab_check_key_enabled
+      soul_standalone_file: soul-homelab-check.md.j2
+      toolsets: {api_server: [], cli: []}
+      a2a:
+        name: Homelab state checker
+        advertised_toolsets: [docs, splunk, nautobot, semaphore_read]
   tasks:
     - name: Accept the single-declaration locked profile
       ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
@@ -54,6 +65,14 @@
       vars:
         item: "{{ _locked_profile_without_memory }}"
         hermes_agent_profiles: []
+
+    - name: Accept the read-only homelab check MCP set
+      ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
+      vars:
+        item: "{{ _locked_profile_homelab_check }}"
+        hermes_agent_profiles: []
+        hermes_agent_splunk_mcp_url: https://mcp.example.test/splunk
+        hermes_agent_profile_secrets: {hermes_homelab_check_splunk_search_token: fixture}
 
     - name: Accept a locked profile with thinking disabled
       ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"

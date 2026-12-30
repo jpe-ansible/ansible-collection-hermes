@@ -207,6 +207,7 @@ hermes_agent_direct_cron_jobs: >-
      + hermes_agent_direct_cron_jobs_pr_shepherd
      + hermes_agent_direct_cron_jobs_self_audit
      + hermes_agent_direct_cron_jobs_digest
+     + hermes_agent_direct_cron_jobs_hourly_watch
      + hermes_agent_direct_cron_jobs_code_findings
      + hermes_agent_direct_cron_jobs_voice_learn
      + hermes_agent_direct_cron_jobs_ai_news_hourly

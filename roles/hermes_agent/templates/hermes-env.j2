@@ -54,6 +54,8 @@ A2A_MAX_PINGPONG_TURNS={{ hermes_agent_a2a_max_pingpong_turns }}
 {% endfor %}
 
 {% endif %}
+# dryvist-guardrails: over A2A these scheduled jobs may only call the create-only Inbox clerk.
+DRYVIST_GUARDRAILS_A2A_INBOX_JOBS={{ hermes_agent_a2a_inbox_only_jobs | join(',') }}
 # The 4-channel routing ids the runtime needs to see. The role resolves these
 # from Doppler at converge time, but anything reading them at RUN time (the
 # failure redirect, the noise tier, the Splunk domain surface) reads this file —

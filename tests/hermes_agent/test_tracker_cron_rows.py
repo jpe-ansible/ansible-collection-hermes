@@ -1,4 +1,4 @@
-"""Tracker sweeps, summaries and operator questions.
+"""Tracker sweeps, summaries, questions and hourly activity reports.
 
 The rows live in 45-tracker-agent-cron-jobs.yml and reach the gateway through
 the ``hermes_agent_direct_cron_jobs`` join in 43-direct-cron-jobs-core.yml.
@@ -14,7 +14,6 @@ were chosen so both that guard and the assertions here hold together.
 
 from __future__ import annotations
 
-import ast
 from pathlib import Path
 
 import pytest
@@ -22,7 +21,7 @@ import yaml
 
 from _role_files import role_defaults
 from jinja2 import Environment
-from test_profile_slack_routes import _profile_deliver_targets, _resolve_deliver
+from test_profile_slack_routes import _profile_deliver_targets
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE = REPO_ROOT / "roles" / "hermes_agent"
@@ -49,17 +48,22 @@ ROWS = {
         "prompt_var": "hermes_agent_tracker_windows_cron_prompt",
         "model": "agent-vikunja-windows",
     },
+    "vikunja-activity": {
+        "schedule_var": "hermes_agent_vikunja_activity_cron_schedule",
+        "prompt_var": "hermes_agent_tracker_activity_cron_prompt",
+        "model": "{{ hermes_agent_cron_model }}",
+        "toolsets": ["mcp-vikunja_triage"],
+    },
 }
 
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
 
 
 def _rows() -> dict[str, dict]:
-    # The question rounds run directly on the profiles with their own tools.
     return {
         row["name"]: row
         for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]
-        if row["name"].startswith("vikunja-") and row["name"] != "vikunja-questions"
+        if row["name"].startswith("vikunja-")
     }
 
 
@@ -86,7 +90,7 @@ def test_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
         assert row["prompt_var"] == expected["prompt_var"]
         assert row["model"] == expected["model"]
         assert row["skill"] == ""
-        assert row["enabled_toolsets"] == []
+        assert row["enabled_toolsets"] == expected.get("toolsets", [])
         assert row["deliver"] == "{{ hermes_agent_tracker_cron_deliver }}"
         assert row["enabled"] == "{{ hermes_agent_vikunja_pm_cron_enabled }}"
         if name.endswith("-sweep"):
@@ -109,11 +113,16 @@ def test_vikunja_reports_require_the_profile_and_first_channel() -> None:
 def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
     common = DEFAULTS["hermes_agent_tracker_cron_common"]
     source = (ROLE / "defaults" / "main" / "45-tracker-agent-cron-jobs.yml").read_text()
-    # The Vikunja rows, its question round and the Zammad anchor.
-    assert source.count("<<: *tracker_cron_common") == len(ROWS) + 2
-    for row in _rows().values():
+    # The Vikunja rows and the Zammad anchor.
+    assert source.count("<<: *tracker_cron_common") == len(ROWS) + 1
+    for name, row in _rows().items():
         for key, value in common.items():
-            assert row[key] == value, key
+            expected_value = (
+                ROWS[name].get("toolsets", value)
+                if key == "enabled_toolsets"
+                else value
+            )
+            assert row[key] == expected_value, key
 
 
 def test_moved_rows_run_on_vikunja_pm_and_their_root_copies_are_withdrawn() -> None:
@@ -162,36 +171,28 @@ def test_the_joined_fleet_list_carries_each_row_exactly_once() -> None:
     ]
     for name in ROWS:
         assert joined_names.count(name) == 1, name
+    assert {"vikunja-questions", "zammad-questions"}.isdisjoint(joined_names)
 
 
 def test_each_prompt_comes_from_the_prompt_catalog() -> None:
     sources = DEFAULTS["hermes_agent_catalog_prompt_sources"]
     for expected in ROWS.values():
-        assert sources[expected["prompt_var"]]["prompt_file"].startswith("hermes-vikunja-")
+        assert sources[expected["prompt_var"]]["prompt_file"].startswith(("hermes-vikunja-", "hermes-tracker-"))
 
 
-@pytest.mark.parametrize(("profile", "minute", "tool"), [
-    ("vikunja-pm", 23, "mcp-vikunja_triage"), ("zammad-ops", 37, "terminal"),
+@pytest.mark.parametrize(("name", "profile"), [
+    ("vikunja-activity", "vikunja-pm"),
+    ("zammad-activity", "zammad-ops"),
 ])
-def test_questions_use_only_the_second_routed_channel(profile, minute, tool):
-    name = profile.split("-")[0] + "-questions"
+def test_activity_reports_go_to_the_first_channel_of_their_agent(name, profile):
     row, = [job for job in DEFAULTS["hermes_agent_direct_cron_jobs"] if job["name"] == name]
-    assert row["schedule"] == f"{minute} 1,13,17,21 * * *"
-    assert row["hermes_home"].endswith("/profiles/" + profile)
-    assert row["model"] == "{{ hermes_agent_cron_model }}"
-    assert {tool, "memory"} <= set(row["enabled_toolsets"])
-    assert row["append_generic_footer"] is False
-    assert DEFAULTS["hermes_agent_catalog_prompt_sources"][row["prompt_var"]]["prompt_file"] == f"hermes-{name}.md"
-    gate = "hermes_agent_" + profile.replace("-", "_") + "_cron_enabled"
-    for value in ([], "reports", ["reports"], ["reports", ""], ["reports", "questions"]):
-        channels = {profile: value}
-        lists = ast.literal_eval(_render(DEFAULTS["hermes_agent_slack_profile_channel_lists"],
-                                         hermes_agent_slack_profile_channels=channels))
-        context = {"hermes_agent_slack_profile_channel_lists": lists}
-        assert _render(row["enabled"], **context, **{gate: False}) == "False"
-        assert _render(row["enabled"], **context, **{gate: True}) == str("questions" in value)
-    target = _render(row["deliver"], **context)
-    assert _resolve_deliver(dict(row, deliver=target), channels) == "slack:questions"
+    assert row["hermes_home"].endswith(f"/profiles/{profile}")
+    assert row["prompt_var"] == "hermes_agent_tracker_activity_cron_prompt"
+    target = _render(
+        DEFAULTS[row["deliver"].strip("{} ")],
+        hermes_agent_slack_profile_deliver_targets={profile: "slack:first"},
+    )
+    assert target == "slack:first"
 
 
 def test_tracker_warning_names_the_missing_channel_once_per_enabled_profile():

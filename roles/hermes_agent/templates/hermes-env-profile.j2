@@ -48,6 +48,7 @@ API_SERVER_KEY={{ hermes_agent_eval_api_server_key }}
     ~ (hermes_agent_hindsight_config_api_key if (hermes_agent_profile.locked | default(false) | bool and (hermes_agent_profile.memory_bank_id | default('') | trim | length > 0)) else '')
     ~ '\n\n'
 ) if (hermes_agent_tracker_bank_tools_enabled | default(false) | bool) else '' }}{% include 'hermes-env-operational.j2' %}
+
 {% include 'hermes-env-profile-a2a.j2' %}
 
 {% include 'hermes-env-langfuse.j2' %}
@@ -89,7 +90,11 @@ SLACK_HOME_CHANNEL_NAME={{ hermes_agent_slack_home_channel_name if 'slack' in (h
 
 # Splunk MCP client — this profile's config.yaml mcp_servers.splunk (when
 # rendered) resolves these ${VARS} at connect time.
-{% if hermes_agent_splunk_access | bool %}
+{% if hermes_agent_profile.name == 'homelab-check' and 'splunk' in hermes_agent_profile.mcp %}
+SPLUNK_MCP_URL={{ hermes_agent_splunk_mcp_url }}
+SPLUNK_MCP_TOKEN={{ _profile_secrets['hermes_homelab_check_splunk_search_token']
+   | mandatory('hermes_homelab_check_splunk_search_token missing from the profile secret map') }}
+{% elif hermes_agent_splunk_access | bool %}
 SPLUNK_MCP_URL={{ hermes_agent_splunk_mcp_url if 'splunk' in (hermes_agent_profile.env | default([])) else '' }}
 SPLUNK_MCP_TOKEN={{ hermes_agent_splunk_mcp_token if 'splunk' in (hermes_agent_profile.env | default([])) else '' }}
 {% endif %}

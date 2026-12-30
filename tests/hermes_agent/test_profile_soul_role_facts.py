@@ -44,5 +44,5 @@ def test_row_facts_win_and_unlocked_or_empty_add_nothing() -> None:
 
 def test_profile_soul_is_a_gateway_restart_input() -> None:
     tasks = yaml.safe_load((ROLE / "tasks" / "finalize.yml").read_text())
-    stat = next(t for t in tasks if t["name"] == "Stat the profile input files the gateway serves")
-    assert "'SOUL.md'" in stat["loop"]
+    stat = next(t for t in tasks if t["name"] == "Read the checksums of the profile input files the gateway serves")
+    assert "SOUL.md" in stat["ansible.builtin.find"]["patterns"]

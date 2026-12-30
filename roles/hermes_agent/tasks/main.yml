@@ -1,15 +1,9 @@
 ---
-# NousResearch Hermes Agent — native install + headless gateway daemon. Idempotent.
-# Hermes runs as a dedicated non-root user. Ansible owns platform setup; Hermes
-# owns app updates. Install only a pinned version behind a `creates` guard.
-#
-# Task order is a safety contract: assert before install, patch before verify,
-# deploy config before consumers, and verify the completed gateway last. Keep
-# the phase order instead of grouping work by tool.
-#
-# Use static component tags: Ansible resolves tags before role defaults exist,
-# so rendered tags could run unrelated work. `always` is only for documented
-# cross-component guards; tests enforce component-tag scope.
+# Hermes is an idempotent pinned non-root install; Ansible owns platform setup
+# and Hermes app updates.
+# Keep phases ordered: assert, install, patch, config, consumers, then verify the gateway.
+# Static tags resolve before role defaults. `always` is for cross-component guards;
+# tests enforce component-tag scope.
 
 - name: Assert direct-cron telemetry identifiers are safe and unique
   ansible.builtin.assert:
@@ -120,9 +114,7 @@
   ansible.builtin.import_tasks: wave_gate.yml
   tags: hermes_runtime_install
 
-# Installed before any task below can notify "Restart hermes-gateway". A
-# notification queued before a failure in this block still flushes at play end
-# when that failure is rescued, so the wrapper must already be on the guest.
+# Install before notifications flush; rescued failures can flush queued handlers at play end.
 - name: Deploy the drain-before-restart wrapper for the gateway unit
   ansible.builtin.template:
     src: hermes-cron-drain-restart.py.j2
@@ -153,9 +145,7 @@
 - name: Install the shared OpenBao AppRole CLI
   ansible.builtin.import_role:
     name: dryvist.homelab.bao_approle_cli
-  # github_identity starts hermes-gh-token.service and pepper_vault deploys
-  # its refresh script (profiles), brain_sync deploys a fetch script that
-  # calls the CLI (units) — their scoped runs need it installed too.
+  # Scoped profile and unit runs need this CLI installed too.
   tags:
     - hermes_runtime_install
     - hermes_profiles_env
@@ -201,6 +191,7 @@
 
 - name: Build and verify the Hermes dashboard bundle
   ansible.builtin.import_tasks: dashboard_build.yml
+  when: not hermes_agent_webapp_enabled | bool
   tags: hermes_runtime_install
 
 - name: Apply and verify the pinned-source patches
@@ -321,7 +312,9 @@
     hermes_runtime_restart_sec: 5s
     hermes_runtime_systemd_unit_dir: /etc/systemd/system
     hermes_runtime_gateway_unit_path: /etc/systemd/system/hermes-gateway.service
-    hermes_runtime_dashboard_unit_path: /etc/systemd/system/hermes-dashboard.service
+    hermes_runtime_dashboard_unit_path: >-
+      {{ '/etc/systemd/system/hermes-dashboard.service'
+         if not hermes_agent_webapp_enabled | bool else '' }}
     hermes_runtime_gateway_restart_handler: Restart hermes-gateway
     hermes_runtime_dashboard_restart_handler: Restart hermes-dashboard
     hermes_runtime_unit_on_failure: hermes-unit-alert@%n.service
