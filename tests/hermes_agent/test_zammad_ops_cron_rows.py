@@ -24,6 +24,7 @@ SCHEDULES = {
     "zammad-ops-midday-stale-nudge": "43 12 * * *",
     "zammad-ops-evening-review": "29 18 * * *",
     "zammad-ops-nightly-cleanup": "53 2 * * *",
+    "zammad-round": "5 14,18,23 * * *",
 }
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
 
@@ -35,7 +36,7 @@ def _rows() -> dict[str, dict]:
     return {
         row["name"]: row
         for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]
-        if row["name"].startswith("zammad-ops-") or row["name"] == "zammad-activity"
+        if row["name"].startswith("zammad-ops-") or row["name"] in {"zammad-activity", "zammad-round"}
     }
 
 
@@ -54,7 +55,8 @@ def test_report_and_maintenance_schedules() -> None:
 def test_rows_run_on_the_profile_home_with_the_profile_channel() -> None:
     for name, row in _rows().items():
         assert row["hermes_home"] == "{{ hermes_agent_hermes_home }}/profiles/zammad-ops", name
-        assert row["deliver"] == "{{ hermes_agent_zammad_ops_cron_deliver }}", name
+        if name != "zammad-round":
+            assert row["deliver"] == "{{ hermes_agent_zammad_ops_cron_deliver }}", name
         assert row["model"] == "{{ hermes_agent_cron_model }}", name
         assert row["skill"] == "", name
         # An empty list would leave the plain model without any tool.
@@ -71,7 +73,7 @@ def test_delivery_is_the_zammad_ops_entry_of_the_profile_channel_map() -> None:
 def test_rows_render_only_with_the_profile_gate_and_a_profile_channel() -> None:
     gate = DEFAULTS["hermes_agent_zammad_ops_cron_enabled"]
     assert GATE in gate
-    enabled = {name: row["enabled"] for name, row in _rows().items()}
+    enabled = {name: row["enabled"] for name, row in _rows().items() if name != "zammad-round"}
     assert enabled == {
         "zammad-activity": "{{ hermes_agent_zammad_ops_cron_enabled }}",
         "zammad-ops-morning-open-summary": "{{ hermes_agent_zammad_ops_cron_enabled }}",
@@ -90,7 +92,7 @@ def test_schedules_avoid_quarter_hours_and_stay_four_minutes_apart() -> None:
     for name in SCHEDULES:
         minute_field, hour_field = _render(_rows()[name]["schedule"]).split()[:2]
         assert int(minute_field) not in QUARTER_HOUR_MINUTES, name
-        hours = range(24) if hour_field == "*" else (int(hour_field),)
+        hours = range(24) if hour_field == "*" else tuple(int(hour) for hour in hour_field.split(","))
         occurrences.extend(
             (hour * 60 + int(minute_field), name) for hour in hours
         )
@@ -110,6 +112,7 @@ def test_schedules_avoid_quarter_hours_and_stay_four_minutes_apart() -> None:
 def test_each_row_points_at_its_catalog_prompt() -> None:
     sources = DEFAULTS["hermes_agent_catalog_prompt_sources"]
     rows = _rows()
+    rows.pop("zammad-round")
     assert sources[rows.pop("zammad-activity")["prompt_var"]]["prompt_file"] == "hermes-tracker-activity.md"
     for name, row in rows.items():
         kind = name.split("-")[2]
