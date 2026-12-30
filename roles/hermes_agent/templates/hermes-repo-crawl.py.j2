@@ -143,10 +143,11 @@ def main():
     new_findings = []
     failures = []
 
-    for entry in REPOS:
+    for entry in sorted(REPOS, key=lambda entry: state.get("last", {}).get(entry["repo"], 0))[:1]:
         repo = entry["repo"]
         boundary = entry.get("boundary", "public")
         dest = f"{CRAWL_DIR}/{repo.replace('/', '__')}"
+        save_state(state := {**state, "last": {**state.get("last", {}), repo: __import__("time").time()}})
         try:
             checkout(repo, boundary, dest)
             for finding in run_detect(dest, repo):

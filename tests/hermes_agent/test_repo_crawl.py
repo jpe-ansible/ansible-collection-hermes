@@ -122,3 +122,26 @@ def test_open_pr_count_failure_fails_closed(tmp_path, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert "gh search failed" in captured.err
     assert json.loads(captured.out.strip().splitlines()[-1]) == {"wakeAgent": False}
+
+
+def test_oldest_repo_runs_once_per_call_and_failure_does_not_block_others(tmp_path, monkeypatch):
+    repos = [{"repo": f"dryvist/{name}"} for name in ("first", "oldest", "middle")]
+    mod = load_module(hermes_agent_hermes_home=str(tmp_path), hermes_agent_repo_crawl_repos=repos)
+    mod.save_state({"seen": ["known"], "last": {repos[0]["repo"]: 2, repos[1]["repo"]: 0, repos[2]["repo"]: 1}})
+    attempted = []
+
+    def checkout(repo, _boundary, _dest):
+        attempted.append(repo)
+        if repo == repos[1]["repo"]:
+            raise mod.CrawlError("checkout failed")
+
+    monkeypatch.setattr(mod, "checkout", checkout)
+    monkeypatch.setattr(mod, "run_detect", lambda _dest, _repo: [])
+
+    assert mod.main() == 1
+    assert mod.main() == 0
+    assert mod.main() == 0
+    assert attempted == [repos[1]["repo"], repos[2]["repo"], repos[0]["repo"]]
+    with open(mod.STATE_PATH) as f:
+        state = json.load(f)
+    assert state["seen"] == ["known"]
