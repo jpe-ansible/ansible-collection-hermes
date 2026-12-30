@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.29.1...v0.30.0) (2026-12-30)
+
+
+### Features
+
+* **hermes_agent:** crawl one repository per run, oldest first ([#177](https://github.com/jpe-ansible/ansible-collection-hermes/issues/177)) ([de8536a](https://github.com/jpe-ansible/ansible-collection-hermes/commit/de8536ac89091f16b34b85a06bd584b6c056f7b3))
+* **hermes_agent:** know each gateway caller by its own name ([#70](https://github.com/jpe-ansible/ansible-collection-hermes/issues/70)) ([22c75e7](https://github.com/jpe-ansible/ansible-collection-hermes/commit/22c75e70f9bb3a37730e800fb9a4a1db651f45bf))
+
 ## [0.29.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.29.0...v0.29.1) (2026-12-30)
 
 
