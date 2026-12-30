@@ -184,9 +184,11 @@ def main():
         gate(False, {"new_findings": len(new_findings), "open_prs": open_prs, "reason": "pr-queue-full"})
         return 0
 
+    # The agent opens one PR per finding, so it gets no more findings than the queue has places.
+    new_findings = new_findings[:MAX_OPEN_PRS - open_prs]
     # Findings count as seen only once the agent is woken for them, so a full
     # queue or a failed run leaves them to surface again next time.
-    state["seen"] = sorted(seen)
+    state["seen"] = sorted({*state.get("seen", []), *(finding["hash"] for finding in new_findings)})
     save_state(state)
     os.makedirs(CRAWL_DIR, exist_ok=True)
     with open(FINDINGS_PATH, "w") as f:
