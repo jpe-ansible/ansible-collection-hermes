@@ -88,10 +88,11 @@
       # The waiter reports whether a pull changes an image.
       changed_when: false
 
-    - name: Wait for all Hindsight scenario image pulls
+    # The target image is the largest and first needed by converge, so it loads while the legacy service runs.
+    - name: Wait for the images of the legacy service
       ansible.builtin.async_status:
         jid: "{{ item.ansible_job_id }}"
-      loop: "{{ _hindsight_fixture_image_pulls.results }}"
+      loop: "{{ _hindsight_fixture_image_pulls.results[:2] }}"
       loop_control:
         label: "{{ item.item }}"
       register: _hindsight_fixture_image_pull_status
@@ -101,3 +102,11 @@
 
     - name: Populate a legacy database before the target migration
       ansible.builtin.import_tasks: tasks/prepare_legacy.yml
+
+    - name: Wait for the target image
+      ansible.builtin.async_status:
+        jid: "{{ _hindsight_fixture_image_pulls.results[2].ansible_job_id }}"
+      register: _hindsight_fixture_target_pull
+      until: _hindsight_fixture_target_pull.finished
+      retries: 840
+      delay: 1
