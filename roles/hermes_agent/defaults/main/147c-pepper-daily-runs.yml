@@ -11,11 +11,16 @@ hermes_agent_direct_cron_jobs_pepper_daily_runs:
       For this daily digest, report the highest-value AI news items published
       since the previous daily digest, with a source URL for each. Summarize
       the top items rather than producing the single-item hourly brief. Before
-      posting, check this job's sent record. Post each finding only once in a
-      rolling 24-hour period, then update that record. If nothing changed since
-      the last run, reply exactly [SILENT].
+      posting, check this job's sent record. For each item that matches a stated
+      preference and has a concrete next action, create one task through the
+      create-only Inbox clerk with the item and source URL. After confirmed task
+      creation, update the sent record before posting so a retry cannot create
+      it again. For other items, post each finding only once in a rolling
+      24-hour period and then update that record. If nothing changed since the
+      last run, reply exactly [SILENT].
     skill: ""
-    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets | difference(['kanban']) }}"
+    enabled_toolsets: >-
+      {{ (hermes_agent_pepper_research_toolsets | difference(['kanban']) + ['a2a']) | unique | list }}
     deliver: "slack:{{ hermes_agent_ai_news_hourly_channel }}"
     identities: [pepper]
     enabled: >-
@@ -51,7 +56,8 @@ hermes_agent_direct_cron_jobs_pepper_daily_runs:
     schedule: "33 3 * * 0"
     prompt_var: hermes_agent_pepper_scouting_cron_prompt
     skill: ""
-    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets }}"
+    enabled_toolsets: >-
+      {{ (hermes_agent_pepper_research_toolsets + ['a2a']) | unique | list }}
     deliver: "slack:{{ hermes_agent_ai_news_hourly_channel }}"
     identities: [pepper]
     enabled: >-

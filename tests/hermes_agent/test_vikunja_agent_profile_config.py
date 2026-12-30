@@ -240,3 +240,11 @@ def test_a_profile_loses_exactly_the_toolsets_its_row_disables() -> None:
     assert denied("vikunja-pm") - denied("zammad-ops") == {
         "terminal", "code_execution", "browser", "web", "search", "vision", "cronjob",
     }
+
+
+def test_zammad_ops_reads_tickets_through_the_router() -> None:
+    profile = next(p for p in _defaults()["hermes_agent_profiles"] if p["name"] == "zammad-ops")
+    server = yaml.safe_load(_render_profile(profile))["mcp_servers"]["zammad"]
+    assert server["headers"] == {
+        "Authorization": "Bearer ${HERMES_AGENT_MODEL_API_KEY}", "x-mcp-servers": "zammad"
+    }

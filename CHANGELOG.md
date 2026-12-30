@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.29.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.28.1...v0.29.0) (2026-12-29)
+
+
+### Features
+
+* **hermes_agent:** limit where an identity's file tools write ([#165](https://github.com/jpe-ansible/ansible-collection-hermes/issues/165)) ([2aea758](https://github.com/jpe-ansible/ansible-collection-hermes/commit/2aea75818fc35972c93072d7ca069b02924e18dd))
+* let Pepper's research runs file findings in the task inbox ([#163](https://github.com/jpe-ansible/ansible-collection-hermes/issues/163)) ([607e235](https://github.com/jpe-ansible/ansible-collection-hermes/commit/607e23523b8fd54cb41c07934ef53a1d0b0b18a3))
+
+## [0.28.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.28.0...v0.28.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **hermes_agent:** install the newest merged agent skills ([#173](https://github.com/jpe-ansible/ansible-collection-hermes/issues/173)) ([9fa2978](https://github.com/jpe-ansible/ansible-collection-hermes/commit/9fa2978bcd2433527aff0a31d962685cbd5d59e4))
+
+## [0.28.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.27.0...v0.28.0) (2026-12-29)
+
+
+### Features
+
+* **hermes_agent:** add gated homelab-check profile ([#166](https://github.com/jpe-ansible/ansible-collection-hermes/issues/166)) ([3af6778](https://github.com/jpe-ansible/ansible-collection-hermes/commit/3af677823889b54f60c85b6a53f30eae4e836bd4))
+
+## [0.27.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.26.0...v0.27.0) (2026-12-29)
+
+
+### Features
+
+* **hermes_agent:** read tickets through the router in zammad-ops ([#167](https://github.com/jpe-ansible/ansible-collection-hermes/issues/167)) ([bf5b212](https://github.com/jpe-ansible/ansible-collection-hermes/commit/bf5b212af9007497297ae7b5c50f640360b48ab9))
+
 ## [0.26.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.25.5...v0.26.0) (2026-12-29)
 
 

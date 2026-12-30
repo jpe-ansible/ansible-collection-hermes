@@ -71,6 +71,8 @@
       vars:
         item: "{{ _locked_profile_homelab_check }}"
         hermes_agent_profiles: []
+        hermes_agent_splunk_mcp_url: https://mcp.example.test/splunk
+        hermes_agent_profile_secrets: {hermes_homelab_check_splunk_search_token: fixture}
 
     - name: Accept a locked profile with thinking disabled
       ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"

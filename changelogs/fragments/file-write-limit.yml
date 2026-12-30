@@ -1,0 +1,3 @@
+---
+minor_changes:
+  - hermes_agent - limit where an identity with the file_write_limit capability writes with the file tools.
