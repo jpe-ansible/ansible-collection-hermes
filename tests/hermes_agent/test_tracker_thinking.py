@@ -1,4 +1,4 @@
-"""Every gateway and profile takes its thinking level from one default."""
+"""Tracker profiles think at level low, every other gateway and profile at the default level."""
 
 from __future__ import annotations
 
@@ -50,18 +50,19 @@ def test_config_templates_render_supported_reasoning_effort() -> None:
 
 @pytest.mark.parametrize("profile_name", [
     "vikunja-clerk", "vikunja-pm", "vikunja-triage", "vikunja-windows",
-    "vikunja-nightly", "vikunja-nightly-acceptance", "zammad-ops", "zammad-clerk",
+    "vikunja-nightly", "vikunja-nightly-acceptance", "zammad-ops", "zammad-clerk", "youtrack-clerk",
 ])
-def test_tracker_profiles_think_in_every_provider(profile_name: str) -> None:
+def test_tracker_profiles_think_low_in_every_provider(profile_name: str) -> None:
     profile = _profiles_by_name()[profile_name]
     assert "thinking" not in profile
     rendered, telemetry = _render_profile_with_cron_providers(profile)
     config = yaml.safe_load(rendered)
     providers = {provider["name"]: provider for provider in config["custom_providers"]}
 
-    assert config["agent"]["reasoning_effort"] == "xhigh"
-    assert "extra_body" not in providers["hermes-shared"]
+    low = {"chat_template_kwargs": {"reasoning_effort": "low"}}
+    assert config["agent"]["reasoning_effort"] == "low"
+    assert providers["hermes-shared"]["extra_body"] == low
     cron_provider_name = telemetry[CRON_JOB_NAME]["provider"]
     assert providers[cron_provider_name]["extra_body"] == {
-        "metadata": {"hermes_job": CRON_JOB_NAME}
+        "metadata": {"hermes_job": CRON_JOB_NAME}, **low
     }

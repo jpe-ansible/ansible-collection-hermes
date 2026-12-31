@@ -65,12 +65,13 @@ logging:
 {% set _search_lifted = 'search' in _lifted_toolsets %}{% if _search_lifted %}{% set _locked_toolsets = _locked_toolsets | reject('equalto', 'web') | list %}{% endif %}
 {% set _disabled_web_toolsets = [] if hermes_agent_web_backend | default('') | length > 0 or hermes_agent_web_search_via_router | bool or _search_lifted else ['web', 'search'] %}
 {% set _profile_disabled_toolsets = ((hermes_agent_disabled_toolsets + (_locked_toolsets if _profile_locked else []) + hermes_agent_profile.disable_toolsets | default([])) | reject('in', _lifted_toolsets) | list + _disabled_web_toolsets) | unique | list %}
+{% set _low_thinking = hermes_agent_low_thinking_profiles | select('in', hermes_agent_profile.name) | list | length > 0 %}
 agent:
   max_turns: {{ hermes_agent_profile.max_turns | default(hermes_agent_clerk_max_turns if '-clerk' in hermes_agent_profile.name else hermes_agent_max_turns) }}
   run_budget_seconds: {{ hermes_agent_clerk_run_budget_seconds if '-clerk' in hermes_agent_profile.name else hermes_agent_run_budget_seconds }}
   clarify_timeout: {{ hermes_agent_clarify_timeout_seconds }}
   api_max_retries: 5
-  reasoning_effort: {{ hermes_agent_reasoning_effort if hermes_agent_profile.thinking | default(true) else 'none' }}
+  reasoning_effort: {{ ('low' if _low_thinking else hermes_agent_reasoning_effort) if hermes_agent_profile.thinking | default(true) else 'none' }}
   tool_use_enforcement: auto
 {% if hermes_agent_profile.vision_model is defined %}
   # The model sees each photo itself; vision_analyze asks auxiliary.vision (files/vision-tool-provider).
