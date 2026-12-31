@@ -170,18 +170,7 @@
     force: false
   when: hermes_agent_seed_user_profile | bool
 
-# The bundle's own plugins (dryvist-guardrails) are staged here for the collection's
-# plugins task, which copies them from this guest path into each Hermes home.
-- name: Stage the nix-hermes bundle plugins on the guest
-  ansible.builtin.copy:
-    src: "{{ hermes_agent_bundle_path }}/plugins/"
-    dest: "{{ hermes_agent_bundle_guest_dir }}/plugins/"
-    owner: "{{ hermes_agent_user }}"
-    group: "{{ hermes_agent_user }}"
-    mode: "0640"
-    directory_mode: "0750"
-
-# --- Hindsight memory config. The plugin itself is installed by the plugins task in main.yml.
+# --- Hindsight memory config. The plugin itself is installed by install_plugins.yml.
 
 - name: Ensure the hindsight config dir exists
   ansible.builtin.file:

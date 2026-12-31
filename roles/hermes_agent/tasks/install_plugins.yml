@@ -1,4 +1,24 @@
 ---
+# Copying into a missing home would create its folder, and `hermes profile create` then skips that profile.
+- name: Require each plugin home before the first copy into it
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: true
+  loop: "{{ hermes_agent_plugin_homes_selected }}"
+  register: hermes_agent_plugin_home_stat
+  failed_when: not ansible_check_mode and not hermes_agent_plugin_home_stat.stat.isdir | default(false)
+
+# The bundle's own plugins (dryvist-guardrails) are staged here for the collection's
+# plugins task, which copies them from this guest path into each Hermes home.
+- name: Stage the nix-hermes bundle plugins on the guest
+  ansible.builtin.copy:
+    src: "{{ hermes_agent_bundle_path }}/plugins/"
+    dest: "{{ hermes_agent_bundle_guest_dir }}/plugins/"
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    mode: "0640"
+    directory_mode: "0750"
+
 # The collection installs each plugin's pinned requirements into the Hermes venv and notifies
 # the gateway restart handler on change.
 - name: Install the pinned Hermes plugins (guardrails, memory provider, Langfuse)
