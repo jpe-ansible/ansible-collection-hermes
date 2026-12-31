@@ -67,8 +67,6 @@ def test_locked_profile_uses_its_own_bank_with_context_auto_retain() -> None:
         "auto_recall": True,
         "memory_mode": "context",
         "recall_max_tokens": 1024,
-        "recall_indicator": False,
-        "retain_indicator": False,
     }
 
     assert config["bank_id"] == "hermes-vikunja-clerk"

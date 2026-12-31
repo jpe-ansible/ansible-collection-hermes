@@ -6,13 +6,13 @@
   "api_key": {{ hermes_agent_hindsight_config_api_key | mandatory('Hindsight api_key must be set in local_external mode') | to_json }},
   "bank_id": {{ hermes_agent_hindsight_config_bank_id | to_json }},
   "page_tools": false,
-  "recall_sync": true{% if hermes_agent_profile_locked | default(false) | bool %},
+  "recall_sync": true,
+  "recall_indicator": false,
+  "retain_indicator": false{% if hermes_agent_profile_locked | default(false) | bool %},
   "auto_retain": true,
   "auto_recall": true,
   "memory_mode": "context",
-  "recall_max_tokens": {{ hermes_agent_locked_memory_recall_max_tokens }},
-  "recall_indicator": false,
-  "retain_indicator": false{% endif %}
+  "recall_max_tokens": {{ hermes_agent_locked_memory_recall_max_tokens }}{% endif %}
 }
 {% else %}
 {
@@ -22,6 +22,8 @@
   "llm_base_url": {{ hermes_agent_model_base_url | to_json }},
   "llm_model": {{ hermes_agent_memory_llm_model | to_json }},
   "page_tools": false,
-  "recall_sync": true
+  "recall_sync": true,
+  "recall_indicator": false,
+  "retain_indicator": false
 }
 {% endif %}

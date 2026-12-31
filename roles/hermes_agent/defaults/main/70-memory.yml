@@ -177,9 +177,11 @@ hermes_agent_log_level: INFO
 hermes_agent_reasoning_effort: xhigh
 hermes_agent_max_turns: 90
 # Clerk profiles (named `*-clerk` or `*-clerk-*`) answer one request. Their largest job, an unbatched split into 10
-# child tasks, takes about 33 turns. At about 8 s a turn, 36 turns end a runaway list well inside a caller's 600 s
-# timeout. Sweeping profiles (triage, nightly, windows) keep hermes_agent_max_turns.
+# child tasks, takes about 33 turns. Sweeping profiles (triage, nightly, windows) keep hermes_agent_max_turns.
 hermes_agent_clerk_max_turns: 36
+# An agent-to-agent caller stops waiting after 120 s. At 80 percent of this budget Hermes tells the clerk to answer
+# with what it has; a model call that already runs is not cut.
+hermes_agent_clerk_run_budget_seconds: 90
 # Replaces the Hermes A2A platform hint for a clerk profile. The default hint asks for a prose reply and an
 # [INPUT_REQUIRED] prefix; a clerk replies with its one JSON object only.
 hermes_agent_clerk_a2a_platform_hint: >-

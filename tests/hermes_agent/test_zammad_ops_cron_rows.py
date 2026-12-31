@@ -24,7 +24,6 @@ SCHEDULES = {
     "zammad-ops-midday-stale-nudge": "43 12 * * *",
     "zammad-ops-evening-review": "29 18 * * *",
     "zammad-ops-nightly-cleanup": "53 2 * * *",
-    "zammad-round": "5 14,18,23 * * *",
 }
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
 
@@ -36,7 +35,7 @@ def _rows() -> dict[str, dict]:
     return {
         row["name"]: row
         for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]
-        if row["name"].startswith("zammad-ops-") or row["name"] in {"zammad-activity", "zammad-round"}
+        if row["name"].startswith("zammad-ops-") or row["name"] == "zammad-activity"
     }
 
 
@@ -55,8 +54,7 @@ def test_report_and_maintenance_schedules() -> None:
 def test_rows_run_on_the_profile_home_with_the_profile_channel() -> None:
     for name, row in _rows().items():
         assert row["hermes_home"] == "{{ hermes_agent_hermes_home }}/profiles/zammad-ops", name
-        if name != "zammad-round":
-            assert row["deliver"] == "{{ hermes_agent_zammad_ops_cron_deliver }}", name
+        assert row["deliver"] == "{{ hermes_agent_zammad_ops_cron_deliver }}", name
         assert row["model"] == "{{ hermes_agent_cron_model }}", name
         assert row["skill"] == "", name
         # An empty list would leave the plain model without any tool.
@@ -73,7 +71,7 @@ def test_delivery_is_the_zammad_ops_entry_of_the_profile_channel_map() -> None:
 def test_rows_render_only_with_the_profile_gate_and_a_profile_channel() -> None:
     gate = DEFAULTS["hermes_agent_zammad_ops_cron_enabled"]
     assert GATE in gate
-    enabled = {name: row["enabled"] for name, row in _rows().items() if name != "zammad-round"}
+    enabled = {name: row["enabled"] for name, row in _rows().items()}
     assert enabled == {
         "zammad-activity": "{{ hermes_agent_zammad_ops_cron_enabled }}",
         "zammad-ops-morning-open-summary": "{{ hermes_agent_zammad_ops_cron_enabled }}",
@@ -112,7 +110,6 @@ def test_schedules_avoid_quarter_hours_and_stay_four_minutes_apart() -> None:
 def test_each_row_points_at_its_catalog_prompt() -> None:
     sources = DEFAULTS["hermes_agent_catalog_prompt_sources"]
     rows = _rows()
-    rows.pop("zammad-round")
     assert sources[rows.pop("zammad-activity")["prompt_var"]]["prompt_file"] == "hermes-tracker-activity.md"
     for name, row in rows.items():
         kind = name.split("-")[2]

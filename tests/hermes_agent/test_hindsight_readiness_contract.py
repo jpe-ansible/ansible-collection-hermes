@@ -176,10 +176,11 @@ def test_nonlocked_local_external_config_matches_develop_render_byte_for_byte() 
     assert _render_hindsight_config_text("hermes") == expected
 
 
-def test_hindsight_config_recalls_in_the_turn_without_page_tools_in_both_modes() -> None:
+def test_hindsight_config_recalls_silently_in_the_turn_in_both_modes() -> None:
     for mode in ("local_external", "local_embedded"):
         config = _render_hindsight_config("hermes", mode=mode)
         assert (config["recall_sync"], config["page_tools"]) == (True, False), mode
+        assert not config["recall_indicator"] and not config["retain_indicator"], mode
 
 
 def test_local_external_hindsight_config_requires_api_key() -> None:
