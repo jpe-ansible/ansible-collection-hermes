@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.31.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.31.0...v0.31.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **hermes_agent:** end clerk requests in time and drop the scheduled question rounds ([#186](https://github.com/jpe-ansible/ansible-collection-hermes/issues/186)) ([b15e2a8](https://github.com/jpe-ansible/ansible-collection-hermes/commit/b15e2a8e271a6ec7681e71f2080c2d19cd0649b6))
+* **hermes_agent:** post no memory notice in chats ([#185](https://github.com/jpe-ansible/ansible-collection-hermes/issues/185)) ([44028d2](https://github.com/jpe-ansible/ansible-collection-hermes/commit/44028d296b6ce943363db3af1a402ec0c472d020))
+
 ## [0.31.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.30.1...v0.31.0) (2026-12-31)
 
 
