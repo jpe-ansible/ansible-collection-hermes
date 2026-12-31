@@ -213,6 +213,28 @@ def test_pepper_weekly_scouting_row_uses_the_scouting_prompt_on_the_research_gat
     assert "hermes_agent_pepper_scouting_cron_prompt" in DEFAULTS["hermes_agent_catalog_prompt_sources"]
 
 
+def test_only_ai_news_and_weekly_scouting_runs_get_the_inbox_a2a_toolset() -> None:
+    env = NativeEnvironment()
+    env.filters["difference"] = lambda values, excluded: [
+        value for value in values if value not in excluded
+    ]
+    jobs = {
+        _JINJA.from_string(row["name"]).render(**DEFAULTS): row
+        for row in DEFAULTS["hermes_agent_direct_cron_jobs"]
+    }
+    context = {
+        "hermes_agent_pepper_research_toolsets": ["web", "file", "skills", "memory", "todo", "kanban"]
+    }
+    for name in ("ai-news-hourly", "pepper-ai-news-digest"):
+        rendered = env.from_string(jobs[name]["enabled_toolsets"]).render(**context)
+        assert rendered == ["web", "file", "skills", "memory", "todo", "a2a"]
+    scouting = env.from_string(jobs["pepper-weekly-scouting"]["enabled_toolsets"]).render(**context)
+    assert scouting == ["web", "file", "skills", "memory", "todo", "kanban", "a2a"]
+    for name in ("pepper-open-items-follow-up", "pepper-daily-summary"):
+        rendered = env.from_string(jobs[name]["enabled_toolsets"]).render(**context)
+        assert "a2a" not in rendered
+
+
 def test_pepper_computer_use_watch_runs_twice_a_week_from_the_catalog() -> None:
     row = next(
         row for row in DEFAULTS["hermes_agent_direct_cron_jobs"] if row["name"] == "pepper-computer-use-watch"

@@ -65,8 +65,9 @@ def test_defaults_render_is_unchanged_with_the_entry_disabled() -> None:
     # With the flag off, every block this feature adds emits nothing under
     # trim_blocks=True (the template module's setting), and every line the
     # blocks COULD emit contains the server name — so its absence from the
-    # render is the byte-for-byte proof that defaults changed nothing.
-    config = _config()
+    # render is the byte-for-byte proof that defaults changed nothing. No profile
+    # is served here: the card of the web reader names the same server.
+    config = _config(hermes_agent_profiles=[])
     profile = _profile_context()
 
     assert "crawl4ai" not in _render_config(config).lower()

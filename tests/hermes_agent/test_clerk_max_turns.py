@@ -33,6 +33,12 @@ def test_sweeping_and_open_profiles_keep_the_fleet_turn_cap() -> None:
         assert _max_turns(name) == fleet_cap, name
 
 
-def test_the_web_reader_gets_one_tool_round() -> None:
-    """The page's text arrives after the only round, so it can cause no further tool call."""
+def test_the_served_web_reader_gets_one_tool_round() -> None:
+    """Hermes takes an A2A request's turn limit from the served profile's own config.
+
+    The page's text arrives after the only round, so it can cause no further tool call.
+    """
+    served = next(p for p in _defaults()["hermes_agent_profiles"] if p["name"] == "web-reader")
+    assert served["a2a"]["advertised_toolsets"] == served["mcp"] == ["crawl4ai"]
+    assert "a2a" not in {tool for tools in served["toolsets"].values() for tool in tools}
     assert _max_turns("web-reader") == 1

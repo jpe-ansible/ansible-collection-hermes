@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 from typing import Any
 
+import pytest
 import yaml
 from jinja2 import Environment
 
@@ -74,7 +75,8 @@ def test_profile_select_defaults_to_all_and_filters_one_profile() -> None:
     assert _selected_profile_names([]) == [profile["name"] for profile in profiles]
 
 
-def test_feature_gated_profiles_follow_only_their_gate() -> None:
+@pytest.mark.parametrize("profile_name", ["zammad-ops", "homelab-check"])
+def test_feature_gated_profiles_follow_only_their_gate(profile_name: str) -> None:
     """A profile whose gate is on stays in the converge without its key, so the key assert can stop it."""
     main = yaml.safe_load((TASKS_ROOT / "main.yml").read_text())
     gate = next(
@@ -82,17 +84,22 @@ def test_feature_gated_profiles_follow_only_their_gate() -> None:
         for task in main
         if task.get("name") == "Keep feature-gated profiles off until their gate is on"
     )
-    gated = {"zammad-ops"}
+    defaults = _defaults()
+    profile = next(row for row in defaults["hermes_agent_profiles"] if row["name"] == profile_name)
+    assert defaults.get(profile["feature_gate"], False) is False
     for enabled in (False, True):
         env = Environment()
         env.filters["bool"] = bool
-        env.globals["lookup"] = lambda _kind, _name, default=False, enabled=enabled: enabled
+        env.globals["lookup"] = lambda _kind, name, default=False, enabled=enabled: (
+            enabled if name == profile["feature_gate"] else default
+        )
         dropped = ast.literal_eval(
             env.from_string(gate["vars"]["_gated_off"]).render(
-                hermes_agent_profiles=_defaults()["hermes_agent_profiles"], bao_apps_secrets={}
+                hermes_agent_profiles=defaults["hermes_agent_profiles"], bao_apps_secrets={}
             )
         )
-        assert gated.isdisjoint(dropped) if enabled else gated.issubset(dropped)
+        visible = [row["name"] for row in defaults["hermes_agent_profiles"] if row["name"] not in dropped]
+        assert (profile_name in visible) is enabled
 
 
 def _render_default(name: str, **context: Any) -> Any:

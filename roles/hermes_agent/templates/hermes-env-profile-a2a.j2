@@ -9,7 +9,10 @@ A2A_PEER_TOKENS=
 A2A_TRUSTED_PEERS=
 A2A_HOST=
 {% for peer in hermes_agent_a2a_peers | default([]) %}
-{{ hermes_agent_env_prefix }}_A2A_PEER_{{ loop.index0 }}_TOKEN={{ peer.token if hermes_agent_profile.name in (hermes_agent_a2a_clerk_profiles | default([])) else '' }}
+{{ hermes_agent_env_prefix }}_A2A_PEER_{{ loop.index0 }}_TOKEN={{ peer.token if (
+  (hermes_agent_profile.name in (hermes_agent_a2a_clerk_profiles | default([])) and peer.name not in ['web-reader', 'homelab-check'])
+  or (hermes_agent_profile.name in (hermes_agent_a2a_homelab_check_profiles | default([])) and peer.name == 'homelab-check')
+) else '' }}
 {% endfor %}
 {% for peer in hermes_agent_a2a_authorized_peers | default([]) %}
 {{ hermes_agent_env_prefix }}_PROFILE_A2A_PEER_{{ loop.index0 }}_TOKEN={{ peer.token if _profile_a2a_on else '' }}

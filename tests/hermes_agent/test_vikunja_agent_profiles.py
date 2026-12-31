@@ -98,6 +98,7 @@ def test_new_profiles_are_locked_minimal_single_server_rows() -> None:
         guarded = name.startswith(("vikunja-clerk", "vikunja-windows"))
         assert set(profile) == (
             LOCKED_KEYS
+            | ({"a2a"} if name == "vikunja-clerk-inbox" else set())
             | ({"memory_bank_id"} if bank else set())
             | ({"memory_enabled"} if bank and name.startswith("vikunja-clerk") else set())
             | ({"plugins"} if guarded else set())
@@ -109,6 +110,15 @@ def test_new_profiles_are_locked_minimal_single_server_rows() -> None:
         assert profile["mcp"] == [mcp_name]
         assert len(profile["mcp"]) == 1
         assert profile["soul_standalone_file"] == soul
+
+
+def test_inbox_profile_advertises_only_its_create_only_mcp() -> None:
+    profile = _profiles_by_name()["vikunja-clerk-inbox"]
+
+    assert profile["a2a"] == {
+        "name": "Vikunja inbox clerk",
+        "advertised_toolsets": ["vikunja_inbox"],
+    }
 
 
 def test_new_profiles_are_dropped_when_their_gate_is_false_or_undefined() -> None:

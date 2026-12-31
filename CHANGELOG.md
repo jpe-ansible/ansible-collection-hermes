@@ -1,5 +1,61 @@
 # Changelog
 
+## [0.31.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.30.1...v0.31.0) (2026-12-31)
+
+
+### Features
+
+* **hermes_agent:** let the tracker agents start their own working rounds ([#181](https://github.com/jpe-ansible/ansible-collection-hermes/issues/181)) ([313244e](https://github.com/jpe-ansible/ansible-collection-hermes/commit/313244ea86abbbdc50c03fb533a241251c3c647a))
+
+
+### Bug Fixes
+
+* **hermes_agent:** let the hourly watch follow its light check ([#184](https://github.com/jpe-ansible/ansible-collection-hermes/issues/184)) ([757e9b3](https://github.com/jpe-ansible/ansible-collection-hermes/commit/757e9b39c2d7c118e66c222443b34b3d03332ad3))
+
+## [0.30.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.30.0...v0.30.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the docs study job off ([#179](https://github.com/jpe-ansible/ansible-collection-hermes/issues/179)) ([4dad895](https://github.com/jpe-ansible/ansible-collection-hermes/commit/4dad895b42e45974444b9c2e7118acdf8c531673))
+
+## [0.30.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.29.1...v0.30.0) (2026-12-30)
+
+
+### Features
+
+* **hermes_agent:** crawl one repository per run, oldest first ([#177](https://github.com/jpe-ansible/ansible-collection-hermes/issues/177)) ([de8536a](https://github.com/jpe-ansible/ansible-collection-hermes/commit/de8536ac89091f16b34b85a06bd584b6c056f7b3))
+* **hermes_agent:** know each gateway caller by its own name ([#70](https://github.com/jpe-ansible/ansible-collection-hermes/issues/70)) ([22c75e7](https://github.com/jpe-ansible/ansible-collection-hermes/commit/22c75e70f9bb3a37730e800fb9a4a1db651f45bf))
+
+## [0.29.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.29.0...v0.29.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **hindsight_bank_dr:** prune only after a full bank export pass ([#160](https://github.com/jpe-ansible/ansible-collection-hermes/issues/160)) ([71f5bff](https://github.com/jpe-ansible/ansible-collection-hermes/commit/71f5bff864a52087f8add5c75ca5df310af5446b))
+
+## [0.29.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.28.1...v0.29.0) (2026-12-29)
+
+
+### Features
+
+* **hermes_agent:** limit where an identity's file tools write ([#165](https://github.com/jpe-ansible/ansible-collection-hermes/issues/165)) ([2aea758](https://github.com/jpe-ansible/ansible-collection-hermes/commit/2aea75818fc35972c93072d7ca069b02924e18dd))
+* let Pepper's research runs file findings in the task inbox ([#163](https://github.com/jpe-ansible/ansible-collection-hermes/issues/163)) ([607e235](https://github.com/jpe-ansible/ansible-collection-hermes/commit/607e23523b8fd54cb41c07934ef53a1d0b0b18a3))
+
+## [0.28.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.28.0...v0.28.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **hermes_agent:** install the newest merged agent skills ([#173](https://github.com/jpe-ansible/ansible-collection-hermes/issues/173)) ([9fa2978](https://github.com/jpe-ansible/ansible-collection-hermes/commit/9fa2978bcd2433527aff0a31d962685cbd5d59e4))
+
+## [0.28.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.27.0...v0.28.0) (2026-12-29)
+
+
+### Features
+
+* **hermes_agent:** add gated homelab-check profile ([#166](https://github.com/jpe-ansible/ansible-collection-hermes/issues/166)) ([3af6778](https://github.com/jpe-ansible/ansible-collection-hermes/commit/3af677823889b54f60c85b6a53f30eae4e836bd4))
+
 ## [0.27.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.26.0...v0.27.0) (2026-12-29)
 
 

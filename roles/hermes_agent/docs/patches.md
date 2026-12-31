@@ -294,7 +294,7 @@ See also [patches-tool-schema.md](patches-tool-schema.md).
 
 - Upstream file: —
 - Decision: KEEP
-- Reason: daily repo-crawl pre-check; no upstream counterpart
+- Reason: hourly repo-crawl pre-check; no upstream counterpart
 - Evidence: [v0.23.4](https://github.com/NousResearch/hermes-agent/releases/tag/v0.23.4)
 
 ## `templates/kanban-digest.py.j2`
