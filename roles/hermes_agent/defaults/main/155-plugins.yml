@@ -7,7 +7,7 @@
 # Archive entries are checksum-pinned upstream tarballs. The Hindsight plugin is
 # a community-tier catalog plugin, a recorded exception: docs-private
 # d/decisions/hermes-plugin-trust.mdx. dryvist-guardrails ships in the nix-hermes
-# bundle, staged on the guest by config_and_content.yml.
+# bundle, staged on the guest by install_plugins.yml.
 hermes_agent_bundle_guest_dir: "{{ hermes_agent_hermes_home }}/bundle"
 
 # Track the reviewed release tag and install its peeled, immutable source.
