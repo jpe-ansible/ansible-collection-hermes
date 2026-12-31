@@ -11,10 +11,11 @@ hermes_agent_direct_cron_jobs_hourly_watch:
     schedule: "14 * * * *"
     prompt_tail: >-
       Follow the `Hourly watch` section of the skill smart-home/device-care for this run.
-      Only look: change no device, scene, print queue or setting, and start nothing.
-      Read live values in this run only; never report a value as fine unless it was
-      read successfully in this run. Stay silent when nothing is new by replying
-      exactly `[SILENT]`.
+      Only look: change no device, scene, print queue or setting, and start nothing. The one
+      exception is the "turn on" that the check in the skill smart-home/christmas-lights names,
+      sent at most once and never retried. Read the live state once in total, in this run;
+      never report a value as fine unless it was read successfully in this run.
+      Stay silent when nothing is new by replying exactly `[SILENT]`.
     append_generic_footer: false
     enabled_toolsets: "{{ hermes_agent_cron_toolsets }}"
     skill: smart-home/device-care
