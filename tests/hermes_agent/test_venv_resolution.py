@@ -60,7 +60,7 @@ def test_a_run_by_tag_hands_the_resolved_venv_to_the_plugin_install(tmp_path: Pa
     (tmp_path / "play.yml").write_text(yaml.safe_dump(play))
     result = subprocess.run(
         ["ansible-playbook", "-i", "localhost,", "-c", "local", str(tmp_path / "play.yml"),
-         "--tags", "hermes_profiles_env"],
+         "--tags", install["tags"]],
         capture_output=True, text=True, timeout=120, check=False,
         env={**os.environ, "ANSIBLE_LOCAL_TEMP": str(tmp_path / "ansible-local")},
     )

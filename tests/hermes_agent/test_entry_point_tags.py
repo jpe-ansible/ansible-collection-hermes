@@ -77,8 +77,8 @@ def test_main_task_files_have_static_tags_and_one_owner_tag_each() -> None:
         "hermes_crons",
         "hermes_units_gateways",
     }
-    # The content bundle serves the profiles component and the public gateway.
-    assert owner_tags["bundle_build.yml"] == {"hermes_profiles_env", "hermes_units_gateways"}
+    # The content bundle serves the plugins, the profiles and the public gateway.
+    assert owner_tags["bundle_build.yml"] == {"hermes_patches", "hermes_profiles_env", "hermes_units_gateways"}
     # The probe stays scoped to its own read-only component.
     assert owner_tags["delivery_probe.yml"] == {PROBE_TAG}
     assert owner_tags["syslog_route.yml"] == {
