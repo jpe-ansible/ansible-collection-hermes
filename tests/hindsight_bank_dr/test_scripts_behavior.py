@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 
 import jinja2
+import pytest
 import yaml
 
 ROLE = Path(__file__).resolve().parent.parent.parent / "roles" / "hindsight_bank_dr"
@@ -283,6 +284,84 @@ exit 0
     assert '"banks_total":2' in result.stdout
     assert '"exported":0' in result.stdout
     assert '"result":"fail"' in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("response", "failed_bank", "succeeds", "prunes"),
+    [
+        pytest.param('{"banks":[],"total":0}', None, False, False, id="no-banks"),
+        pytest.param("{}", None, False, False, id="unreadable-answer"),
+        pytest.param(
+            '{"banks":[{"bank_id":"bank-a"}],"total":2}', None, False, False, id="listing-ends-early"
+        ),
+        pytest.param(
+            '{"banks":[{"bank_id":"bank-a"},{"bank_id":"bank-b"}],"total":2}',
+            "bank-b",
+            False,
+            False,
+            id="one-of-two-banks-fails",
+        ),
+        pytest.param(
+            '{"banks":[{"bank_id":"bank-a"},{"bank_id":"bank-b"}],"total":2}',
+            None,
+            True,
+            True,
+            id="all-banks-good",
+        ),
+    ],
+)
+def test_export_prunes_only_after_every_bank_passes(
+    tmp_path, response, failed_bank, succeeds, prunes
+):
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    (stub / "banks.json").write_text(response)
+    _write_stub(stub, "date", _DATE_STUB.replace('echo "1970-01-01"', 'echo "2099-01-01"'))
+    _write_stub(
+        stub,
+        "curl",
+        """\
+if [[ "$*" == *"offset=0"* ]]; then
+  cat "$STUBDIR/banks.json"
+else
+  echo '{"banks":[],"total":0}'
+fi
+""",
+    )
+    docker_failure = ""
+    if failed_bank:
+        docker_failure = f'''\
+if [[ "$*" == *"export-bank"* && "$*" == *"--bank {failed_bank} "* ]]; then
+  exit 1
+fi
+'''
+    _write_stub(
+        stub,
+        "docker",
+        f'''\
+echo "docker $*" >> "$STUBDIR/docker_calls.log"
+{docker_failure}exit 0
+''',
+    )
+    _write_stub(
+        stub,
+        "aws",
+        """\
+echo "aws $*" >> "$STUBDIR/aws_calls.log"
+if [[ "$*" == *" s3 ls "* ]]; then
+  echo "PRE 2000-01-01/"
+fi
+exit 0
+""",
+    )
+
+    script = _render_script("hindsight-bank-export.sh.j2", tmp_path / "export.sh", tmp_path / "staging")
+    result = _run(script, stub, {})
+
+    assert (result.returncode == 0) is succeeds, f"stdout={result.stdout!r} stderr={result.stderr!r}"
+    aws_log_path = stub / "aws_calls.log"
+    aws_log = aws_log_path.read_text() if aws_log_path.exists() else ""
+    assert ("s3 rm --recursive" in aws_log) is prunes, aws_log
 
 
 def test_drill_zero_nodes_restored_exits_nonzero(tmp_path):

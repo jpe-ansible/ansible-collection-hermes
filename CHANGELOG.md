@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.30.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.30.0...v0.30.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the docs study job off ([#179](https://github.com/jpe-ansible/ansible-collection-hermes/issues/179)) ([4dad895](https://github.com/jpe-ansible/ansible-collection-hermes/commit/4dad895b42e45974444b9c2e7118acdf8c531673))
+
+## [0.30.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.29.1...v0.30.0) (2026-12-30)
+
+
+### Features
+
+* **hermes_agent:** crawl one repository per run, oldest first ([#177](https://github.com/jpe-ansible/ansible-collection-hermes/issues/177)) ([de8536a](https://github.com/jpe-ansible/ansible-collection-hermes/commit/de8536ac89091f16b34b85a06bd584b6c056f7b3))
+* **hermes_agent:** know each gateway caller by its own name ([#70](https://github.com/jpe-ansible/ansible-collection-hermes/issues/70)) ([22c75e7](https://github.com/jpe-ansible/ansible-collection-hermes/commit/22c75e70f9bb3a37730e800fb9a4a1db651f45bf))
+
+## [0.29.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.29.0...v0.29.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **hindsight_bank_dr:** prune only after a full bank export pass ([#160](https://github.com/jpe-ansible/ansible-collection-hermes/issues/160)) ([71f5bff](https://github.com/jpe-ansible/ansible-collection-hermes/commit/71f5bff864a52087f8add5c75ca5df310af5446b))
+
+## [0.29.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.28.1...v0.29.0) (2026-12-29)
+
+
+### Features
+
+* **hermes_agent:** limit where an identity's file tools write ([#165](https://github.com/jpe-ansible/ansible-collection-hermes/issues/165)) ([2aea758](https://github.com/jpe-ansible/ansible-collection-hermes/commit/2aea75818fc35972c93072d7ca069b02924e18dd))
+* let Pepper's research runs file findings in the task inbox ([#163](https://github.com/jpe-ansible/ansible-collection-hermes/issues/163)) ([607e235](https://github.com/jpe-ansible/ansible-collection-hermes/commit/607e23523b8fd54cb41c07934ef53a1d0b0b18a3))
+
+## [0.28.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.28.0...v0.28.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **hermes_agent:** install the newest merged agent skills ([#173](https://github.com/jpe-ansible/ansible-collection-hermes/issues/173)) ([9fa2978](https://github.com/jpe-ansible/ansible-collection-hermes/commit/9fa2978bcd2433527aff0a31d962685cbd5d59e4))
+
 ## [0.28.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.27.0...v0.28.0) (2026-12-29)
 
 

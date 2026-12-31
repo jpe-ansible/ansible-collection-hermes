@@ -11,7 +11,6 @@ _hermes_agent_tracker_profiles:
     tools_listed_directly: true
     env: []
     skills: []
-    question_round_prompt_var: hermes_agent_vikunja_questions_cron_prompt
     # All its work goes through the MCP server, so it holds no tool that runs code or loads a page or an image.
     disable_toolsets: [terminal, code_execution, browser, web, search, vision, cronjob]
     feature_gate: llm_router_hermes_vikunja_pm_key_enabled
@@ -31,7 +30,6 @@ _hermes_agent_tracker_profiles:
     # Hermes offers the contact tool only where it is listed; hermes-slack keeps the default Slack tools.
     toolsets: {slack: [hermes-slack, a2a]}
     skills: [dryvist/zammad-incidents]
-    question_round_prompt_var: hermes_agent_zammad_questions_cron_prompt
     memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-zammad-ops' }}"
     soul_addendum_file: soul-zammad-ops.md.j2
     feature_gate: llm_router_hermes_zammad_ops_key_enabled
@@ -51,3 +49,4 @@ hermes_agent_tracker_moved_off_default_home_cron_names:
   - vikunja-daily-created-closed-report
   - vikunja-windows-sweep
   - vikunja-activity
+  - vikunja-round
