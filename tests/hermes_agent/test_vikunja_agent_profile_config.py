@@ -74,6 +74,7 @@ def _render_profile(profile: dict, manifest_by_soul: dict | None = None, **extra
         "hermes_agent_kanban_goal_mode": False,
         "hermes_agent_crawl4ai_mcp_enabled": False,
         "hermes_agent_router_zammad_mcp_enabled": True,
+        "hermes_agent_a2a_peers": [],
         "hermes_agent_langfuse_enabled": False,
         **extra,
     }

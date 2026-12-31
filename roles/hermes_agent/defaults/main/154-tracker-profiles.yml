@@ -27,6 +27,8 @@ _hermes_agent_tracker_profiles:
     mcp: [zammad]
     tools_listed_directly: true
     env: [zammad]
+    # Hermes offers the contact tool only where it is listed; hermes-slack keeps the default Slack tools.
+    toolsets: {slack: [hermes-slack, a2a]}
     skills: [dryvist/zammad-incidents]
     memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-zammad-ops' }}"
     soul_addendum_file: soul-zammad-ops.md.j2
