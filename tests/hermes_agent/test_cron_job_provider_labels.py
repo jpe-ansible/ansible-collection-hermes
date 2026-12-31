@@ -26,12 +26,15 @@ def _projection():
     return defaults, jobs, telemetry, env
 
 
+LOW = {"chat_template_kwargs": {"reasoning_effort": "low"}}
+
+
 def _provider_expression() -> tuple[str, str]:
     return (direct_plan_var(ROLE_ROOT, "hermes_agent_direct_model_provider"),
             direct_plan_var(ROLE_ROOT, "hermes_agent_direct_model"))
 
 
-def test_every_model_backed_direct_cron_gets_a_metadata_only_provider():
+def test_every_model_backed_direct_cron_gets_a_provider_with_its_job_name_and_level():
     projection = _projection()
     jobs, telemetry = projection[1:3]
     config = _render(
@@ -46,6 +49,7 @@ def test_every_model_backed_direct_cron_gets_a_metadata_only_provider():
         "name": "hermes-shared",
         "base_url": "https://llm.example.com/v1",
         "api_key": "${HERMES_AGENT_MODEL_API_KEY}",
+        "extra_body": LOW,
     }
     agentic_jobs = [job for job in jobs if not job["no_agent"]]
     assert len(agentic_jobs) == len(telemetry)
@@ -56,7 +60,7 @@ def test_every_model_backed_direct_cron_gets_a_metadata_only_provider():
         assert set(provider) == {"name", "base_url", "api_key", "extra_body"}
         assert provider["base_url"] == config["model"]["base_url"] == "https://llm.example.com/v1"
         assert provider["api_key"] == config["model"]["api_key"] == "${HERMES_AGENT_MODEL_API_KEY}"
-        assert provider["extra_body"] == {"metadata": {"hermes_job": job["name"]}}
+        assert provider["extra_body"] == {"metadata": {"hermes_job": job["name"]}, **LOW}
 
     provider_expression, model_expression = _provider_expression()
     task_env = Environment()

@@ -1,4 +1,4 @@
-"""Tracker profiles think at level low, every other gateway and profile at the default level."""
+"""Every gateway and profile thinks at the one configured level, in the agent setting and in every provider."""
 
 from __future__ import annotations
 
@@ -31,14 +31,14 @@ def _render_profile_with_cron_providers(profile: dict) -> tuple[str, dict]:
 def test_config_templates_render_supported_reasoning_effort() -> None:
     limits = _sample_limits()
     gateway_config = _render("config.yaml.j2", limits)[1]
-    assert gateway_config["agent"]["reasoning_effort"] == "xhigh"
+    assert gateway_config["agent"]["reasoning_effort"] == "low"
 
     profiles = _profiles_by_name()
     thinking_profile = dict(profiles["splunk-admin"], thinking=True)
     thinking_config = _render(
         "config-profile.yaml.j2", limits, hermes_agent_profile=thinking_profile
     )[1]
-    assert thinking_config["agent"]["reasoning_effort"] == "xhigh"
+    assert thinking_config["agent"]["reasoning_effort"] == "low"
 
     no_thinking_config = _render(
         "config-profile.yaml.j2",
@@ -48,11 +48,8 @@ def test_config_templates_render_supported_reasoning_effort() -> None:
     assert no_thinking_config["agent"]["reasoning_effort"] == "none"
 
 
-@pytest.mark.parametrize("profile_name", [
-    "vikunja-clerk", "vikunja-pm", "vikunja-triage", "vikunja-windows",
-    "vikunja-nightly", "vikunja-nightly-acceptance", "zammad-ops", "zammad-clerk", "youtrack-clerk",
-])
-def test_tracker_profiles_think_low_in_every_provider(profile_name: str) -> None:
+@pytest.mark.parametrize("profile_name", ["vikunja-triage", "youtrack-clerk", "splunk-admin"])
+def test_profiles_think_low_in_every_provider(profile_name: str) -> None:
     profile = _profiles_by_name()[profile_name]
     assert "thinking" not in profile
     rendered, telemetry = _render_profile_with_cron_providers(profile)

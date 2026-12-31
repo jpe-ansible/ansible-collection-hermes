@@ -174,17 +174,8 @@ hermes_agent_log_level: INFO
 
 # --- Safety: cap the agentic loop so a runaway can't pin the GPU overnight ---
 # The thinking level of every gateway and profile. The local Qwen4 chat template accepts low, high and xhigh.
-hermes_agent_reasoning_effort: xhigh
-# A profile whose name contains one of these thinks at level low: as many right answers in the job evals, in less time.
-hermes_agent_low_thinking_profiles:
-  - youtrack-clerk
-  - vikunja-clerk
-  - vikunja-pm
-  - vikunja-triage
-  - vikunja-nightly
-  - vikunja-windows
-  - zammad-clerk
-  - zammad-ops
+# At xhigh a call can spend the whole output limit on thinking and end without an answer; at low the evals lose none.
+hermes_agent_reasoning_effort: low
 hermes_agent_max_turns: 90
 # Clerk profiles (named `*-clerk` or `*-clerk-*`) answer one request. Their largest job, an unbatched split into 10
 # child tasks, takes about 33 turns. Sweeping profiles (triage, nightly, windows) keep hermes_agent_max_turns.
