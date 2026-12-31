@@ -47,4 +47,3 @@ hermes_agent_tracker_moved_off_default_home_cron_names:
   - vikunja-daily-created-closed-report
   - vikunja-windows-sweep
   - vikunja-activity
-  - vikunja-round

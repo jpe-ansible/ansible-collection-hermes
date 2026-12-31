@@ -46,6 +46,7 @@ page continues with the variable surface.
 | `hermes_agent_memory_provider` | `hindsight` when `hindsight_service_enabled`, otherwise `builtin` | external or builtin memory provider |
 | `hermes_agent_max_turns` | `90` | agentic-loop budget |
 | `hermes_agent_clerk_max_turns` | `36` | agentic-loop budget for `*-clerk` and `*-clerk-*` profiles |
+| `hermes_agent_clerk_run_budget_seconds` | `90` | time budget of one clerk request, below the 120 s an agent-to-agent caller waits |
 | `hermes_agent_profile_select` | `[]` | deploy every profile when empty, or only the named profiles |
 | `hermes_agent_slack_bot_token` | `""` | Slack bot OAuth token (`xoxb-…`) |
 | `hermes_agent_slack_app_token` | `""` | Slack app-level token for Socket Mode (`xapp-…`) |
