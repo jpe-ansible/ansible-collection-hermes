@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.31.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.30.1...v0.31.0) (2026-12-31)
+
+
+### Features
+
+* **hermes_agent:** let the tracker agents start their own working rounds ([#181](https://github.com/jpe-ansible/ansible-collection-hermes/issues/181)) ([313244e](https://github.com/jpe-ansible/ansible-collection-hermes/commit/313244ea86abbbdc50c03fb533a241251c3c647a))
+
+
+### Bug Fixes
+
+* **hermes_agent:** let the hourly watch follow its light check ([#184](https://github.com/jpe-ansible/ansible-collection-hermes/issues/184)) ([757e9b3](https://github.com/jpe-ansible/ansible-collection-hermes/commit/757e9b39c2d7c118e66c222443b34b3d03332ad3))
+
 ## [0.30.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.30.0...v0.30.1) (2026-12-30)
 
 
