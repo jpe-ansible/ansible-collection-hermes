@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.31.1...v0.32.0) (2026-12-31)
+
+
+### Features
+
+* **hermes_agent:** let zammad-ops hand tasks to the task clerk ([#172](https://github.com/jpe-ansible/ansible-collection-hermes/issues/172)) ([14934d7](https://github.com/jpe-ansible/ansible-collection-hermes/commit/14934d7adf6c6b10f54289cbc9a949d9ca8f4a42))
+
 ## [0.31.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.31.0...v0.31.1) (2026-12-31)
 
 
