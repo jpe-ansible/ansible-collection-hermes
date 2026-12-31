@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.33.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.32.0...v0.33.0) (2026-12-31)
+
+
+### Features
+
+* **hermes_agent:** set the thinking level of the tracker profiles to low ([#189](https://github.com/jpe-ansible/ansible-collection-hermes/issues/189)) ([f9c25e1](https://github.com/jpe-ansible/ansible-collection-hermes/commit/f9c25e100f8052d73ce8a26848a565b69c102c80))
+
+
+### Bug Fixes
+
+* **hermes_agent:** install the plugins in their own run ([#190](https://github.com/jpe-ansible/ansible-collection-hermes/issues/190)) ([609f676](https://github.com/jpe-ansible/ansible-collection-hermes/commit/609f676a4016e4245f86c7c3cd6fb1b2ccdbdfeb))
+
 ## [0.32.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.31.1...v0.32.0) (2026-12-31)
 
 
