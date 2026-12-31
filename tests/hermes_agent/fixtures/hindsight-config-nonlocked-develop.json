@@ -6,5 +6,7 @@
   "api_key": "fixture-hindsight-api-key",
   "bank_id": "hermes",
   "page_tools": false,
-  "recall_sync": true
+  "recall_sync": true,
+  "recall_indicator": false,
+  "retain_indicator": false
 }
