@@ -72,7 +72,7 @@
         file: "{{ playbook_dir }}/../../roles/hindsight_docker/defaults/main.yml"
         name: _hindsight_fixture_role_defaults
 
-    - name: Pull all Hindsight scenario images in parallel
+    - name: Pull the images of the legacy service in parallel
       ansible.builtin.command:
         argv:
           - docker
@@ -81,14 +81,13 @@
       loop:
         - "{{ hindsight_fixture_postgres.image }}"
         - "{{ hindsight_fixture_legacy_image }}"
-        - "{{ _hindsight_fixture_role_defaults.hindsight_docker_image }}"
       async: 840
       poll: 0
       register: _hindsight_fixture_image_pulls
       # The waiter reports whether a pull changes an image.
       changed_when: false
 
-    - name: Wait for all Hindsight scenario image pulls
+    - name: Wait for the images of the legacy service
       ansible.builtin.async_status:
         jid: "{{ item.ansible_job_id }}"
       loop: "{{ _hindsight_fixture_image_pulls.results }}"
@@ -99,5 +98,25 @@
       retries: 840
       delay: 1
 
+    # Converge needs the target image first. Unpacking it beside the legacy images would slow those down.
+    - name: Pull the target image while the legacy service runs
+      ansible.builtin.command:
+        argv:
+          - docker
+          - pull
+          - "{{ _hindsight_fixture_role_defaults.hindsight_docker_image }}"
+      async: 840
+      poll: 0
+      register: _hindsight_fixture_target_start
+      changed_when: false
+
     - name: Populate a legacy database before the target migration
       ansible.builtin.import_tasks: tasks/prepare_legacy.yml
+
+    - name: Wait for the target image
+      ansible.builtin.async_status:
+        jid: "{{ _hindsight_fixture_target_start.ansible_job_id }}"
+      register: _hindsight_fixture_target_pull
+      until: _hindsight_fixture_target_pull.finished
+      retries: 840
+      delay: 1
