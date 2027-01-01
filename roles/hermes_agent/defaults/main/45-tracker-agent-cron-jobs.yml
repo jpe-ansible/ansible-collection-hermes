@@ -16,8 +16,9 @@ hermes_agent_vikunja_web_base_address_line: >-
   {{ ('Web base address: ' ~ hermes_agent_vikunja_url) if hermes_agent_vikunja_url | length > 0 else '' }}
 hermes_agent_zammad_web_base_address_line: >-
   {{ ('Web base address: ' ~ hermes_agent_zammad_url) if hermes_agent_zammad_url | length > 0 else '' }}
-# The repositories the coding loop may change, as in the loop's own setting; the split job takes a repository from it.
-hermes_agent_coding_repositories: "{{ lookup('env', 'OPENHANDS_VIKUNJA_TASK_REPO_ALLOWLIST') }}"
+# The repositories the coding loop may change, separated by commas; the split job takes a repository from it.
+# The inventory sets it from the same source as the loop.
+hermes_agent_coding_repositories: ""
 # The working rounds start shortly after 9, 13 and 18 US Eastern standard time (UTC here).
 hermes_agent_tracker_cron_deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('vikunja-pm', '') }}"
 hermes_agent_vikunja_pm_cron_enabled: >-
