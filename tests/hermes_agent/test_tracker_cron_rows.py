@@ -38,6 +38,13 @@ ROWS = {
         "prompt_var": "hermes_agent_tracker_triage_cron_prompt",
         "model": "agent-vikunja-triage",
     },
+    "vikunja-split": {
+        "schedule_var": "hermes_agent_tracker_split_cron_schedule",
+        "prompt_var": "hermes_agent_tracker_split_cron_prompt",
+        "model": "{{ hermes_agent_cron_model }}",
+        "toolsets": ["mcp-vikunja_triage"],
+        "skill": "mattpocock/to-tickets",
+    },
     "vikunja-nightly-maintenance": {
         "schedule_var": "hermes_agent_tracker_nightly_cron_schedule",
         "prompt_var": "hermes_agent_tracker_nightly_cron_prompt",
@@ -89,13 +96,18 @@ def test_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
         assert row["schedule"] == "{{ " + expected["schedule_var"] + " }}"
         assert row["prompt_var"] == expected["prompt_var"]
         assert row["model"] == expected["model"]
-        assert row["skill"] == ""
+        assert row["skill"] == expected.get("skill", "")
         assert row["enabled_toolsets"] == expected.get("toolsets", [])
         assert row["deliver"] == "{{ hermes_agent_tracker_cron_deliver }}"
         assert row["enabled"] == "{{ hermes_agent_vikunja_pm_cron_enabled }}"
         if name.endswith("-sweep"):
             assert row["append_generic_footer"] is False
             assert "[SILENT]" in DEFAULTS[row["prompt_var"]]
+
+
+def test_the_split_skill_is_deployed_to_the_home_its_job_runs_in() -> None:
+    profile, = [p for p in DEFAULTS["_hermes_agent_tracker_profiles"] if p["name"] == "vikunja-pm"]
+    assert _rows()["vikunja-split"]["skill"] in profile["skills"]
 
 
 def test_vikunja_reports_require_the_profile_and_first_channel() -> None:
