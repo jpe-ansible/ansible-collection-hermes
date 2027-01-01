@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.33.1...v0.34.0) (2027-01-01)
+
+
+### Features
+
+* **hermes_agent:** run the hourly job that splits one large task ([#195](https://github.com/jpe-ansible/ansible-collection-hermes/issues/195)) ([40b92f0](https://github.com/jpe-ansible/ansible-collection-hermes/commit/40b92f06ead8501aaa90e108bea8c1fc898acfed))
+
 ## [0.33.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.33.0...v0.33.1) (2027-01-01)
 
 
