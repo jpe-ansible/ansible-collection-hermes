@@ -10,6 +10,11 @@ hermes_agent_zammad_ops_morning_cron_schedule: "43 8 * * *"
 hermes_agent_zammad_ops_nightly_cron_schedule: "53 2 * * *"
 hermes_agent_vikunja_activity_cron_schedule: "56 * * * *"
 hermes_agent_zammad_activity_cron_schedule: "38 * * * *"
+# The line that gives a prompt the web address its item links start with; empty without an address.
+hermes_agent_vikunja_web_base_address_line: >-
+  {{ ('Web base address: ' ~ hermes_agent_vikunja_url) if hermes_agent_vikunja_url | length > 0 else '' }}
+hermes_agent_zammad_web_base_address_line: >-
+  {{ ('Web base address: ' ~ hermes_agent_zammad_url) if hermes_agent_zammad_url | length > 0 else '' }}
 # The working rounds start shortly after 9, 13 and 18 US Eastern standard time (UTC here).
 hermes_agent_tracker_cron_deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('vikunja-pm', '') }}"
 hermes_agent_vikunja_pm_cron_enabled: >-
@@ -53,8 +58,7 @@ hermes_agent_tracker_cron_jobs:
     schedule: "{{ hermes_agent_vikunja_activity_cron_schedule }}"
     prompt_var: hermes_agent_tracker_activity_cron_prompt
     # The job links each item, so it gets the app's web address as the clerks do.
-    prompt_tail: >-
-      {{ ('Web base address: ' ~ hermes_agent_vikunja_url) if hermes_agent_vikunja_url | length > 0 else '' }}
+    prompt_tail: "{{ hermes_agent_vikunja_web_base_address_line }}"
     append_generic_footer: false
     model: "{{ hermes_agent_cron_model }}"
     enabled_toolsets: [mcp-vikunja_triage]
@@ -83,8 +87,7 @@ hermes_agent_tracker_cron_jobs:
     enabled_toolsets: [terminal, skills]
     schedule: "{{ hermes_agent_zammad_activity_cron_schedule }}"
     prompt_var: hermes_agent_tracker_activity_cron_prompt
-    prompt_tail: >-
-      {{ ('Web base address: ' ~ hermes_agent_zammad_url) if hermes_agent_zammad_url | length > 0 else '' }}
+    prompt_tail: "{{ hermes_agent_zammad_web_base_address_line }}"
     append_generic_footer: false
   - <<: *zammad_ops_cron
     name: zammad-ops-hourly-dedupe
