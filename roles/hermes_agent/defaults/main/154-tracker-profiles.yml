@@ -10,7 +10,8 @@ _hermes_agent_tracker_profiles:
     # Every tool stands in the request itself, not behind Hermes' tool search.
     tools_listed_directly: true
     env: []
-    skills: []
+    # Attached to the job vikunja-split.
+    skills: [mattpocock/to-tickets]
     # All its work goes through the MCP server, so it holds no tool that runs code or loads a page or an image.
     disable_toolsets: [terminal, code_execution, browser, web, search, vision, cronjob]
     feature_gate: llm_router_hermes_vikunja_pm_key_enabled
@@ -49,3 +50,4 @@ hermes_agent_tracker_moved_off_default_home_cron_names:
   - vikunja-daily-created-closed-report
   - vikunja-windows-sweep
   - vikunja-activity
+  - vikunja-split
