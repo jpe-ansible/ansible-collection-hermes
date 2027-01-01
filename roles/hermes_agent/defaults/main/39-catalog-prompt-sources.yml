@@ -78,6 +78,12 @@ hermes_agent_catalog_prompt_sources:
     prompt_file: hermes-zammad-review.md
   hermes_agent_tracker_triage_cron_prompt:
     prompt_file: hermes-vikunja-triage-sweep.md
+  hermes_agent_tracker_conventions:
+    prompt_file: agents/prompts/shared/vikunja-conventions.md
+  hermes_agent_tracker_split_cron_prompt:
+    prompt_file: hermes-tracker-split.md
+    template_vars:
+      hermes_agent_coding_repositories: "{{ hermes_agent_coding_repositories }}"
   hermes_agent_tracker_nightly_cron_prompt:
     prompt_file: hermes-vikunja-nightly-maintenance.md
   hermes_agent_tracker_windows_cron_prompt:

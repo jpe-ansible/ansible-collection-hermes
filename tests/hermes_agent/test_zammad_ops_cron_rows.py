@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from _role_files import role_defaults
 from jinja2 import Environment
 
@@ -105,6 +106,15 @@ def test_schedules_avoid_quarter_hours_and_stay_four_minutes_apart() -> None:
                 second_minute,
                 gap,
             )
+
+
+@pytest.mark.parametrize("app", ["zammad", "vikunja"])
+def test_activity_row_gets_the_web_address_of_its_app(app: str) -> None:
+    tail = next(row for row in DEFAULTS["hermes_agent_tracker_cron_jobs"] if row["name"] == f"{app}-activity")["prompt_tail"]
+    line = f"hermes_agent_{app}_web_base_address_line"
+    for url, expected in (("https://app.example", "Web base address: https://app.example"), ("", "")):
+        rendered_line = _render(DEFAULTS[line], **{f"hermes_agent_{app}_url": url})
+        assert _render(tail, **{line: rendered_line}) == expected
 
 
 def test_each_row_points_at_its_catalog_prompt() -> None:
