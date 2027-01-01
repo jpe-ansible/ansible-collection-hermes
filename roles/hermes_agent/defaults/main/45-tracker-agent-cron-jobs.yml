@@ -16,8 +16,7 @@ hermes_agent_vikunja_web_base_address_line: >-
   {{ ('Web base address: ' ~ hermes_agent_vikunja_url) if hermes_agent_vikunja_url | length > 0 else '' }}
 hermes_agent_zammad_web_base_address_line: >-
   {{ ('Web base address: ' ~ hermes_agent_zammad_url) if hermes_agent_zammad_url | length > 0 else '' }}
-# The repositories the coding loop may change, separated by commas; the split job takes a repository from it.
-# The inventory sets it from the same source as the loop.
+# Repositories the coding loop may change, separated by commas. The split job runs only when this is set.
 hermes_agent_coding_repositories: ""
 # The working rounds start shortly after 9, 13 and 18 US Eastern standard time (UTC here).
 hermes_agent_tracker_cron_deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('vikunja-pm', '') }}"
@@ -44,6 +43,9 @@ hermes_agent_tracker_cron_jobs:
     schedule: "{{ hermes_agent_tracker_split_cron_schedule }}"
     # Hermes puts the whole skill before the prompt, so the run needs no skills tool.
     skill: mattpocock/to-tickets
+    enabled: >-
+      {{ hermes_agent_vikunja_pm_cron_enabled | bool
+         and hermes_agent_coding_repositories | trim | length > 0 }}
     prompt_var: hermes_agent_tracker_split_cron_prompt
     prompt_tail: |-
       {{ hermes_agent_tracker_conventions }}

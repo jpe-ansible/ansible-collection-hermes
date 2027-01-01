@@ -268,9 +268,9 @@
 
 # Only the bundle skills this profile is scoped to reach — a card's --skill
 # only resolves what its assignee actually has materialized under its own
-# skills/dryvist/ dir. Only dryvist/* skills ship in the bundle; the role-local
-# Hermes API skill and research/llm-wiki are copied by their own tasks below.
-- name: "Deploy the scoped dryvist skills for profile {{ item.name }}"
+# skills/<author>/ dir. The role-local Hermes API skill and research/llm-wiki are
+# copied by their own tasks below.
+- name: "Deploy the bundled skills of profile {{ item.name }}"
   ansible.builtin.copy:
     src: "{{ hermes_agent_bundle_path }}/skills/{{ hermes_agent_profile_skill }}/"
     dest: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/skills/{{ hermes_agent_profile_skill }}/"
@@ -278,7 +278,7 @@
     group: "{{ hermes_agent_user }}"
     mode: "0640"
     directory_mode: "0750"
-  when: hermes_agent_profile_skill.startswith('dryvist/')
+  when: hermes_agent_profile_skill is match('(dryvist|mattpocock)/')
   loop: "{{ item.skills | default([]) }}"
   loop_control:
     loop_var: hermes_agent_profile_skill
