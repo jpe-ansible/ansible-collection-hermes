@@ -105,6 +105,14 @@ def test_langfuse_stays_off_for_an_isolated_identity_even_with_keys() -> None:
     assert not _enabled("pk-lf-test", "sk-lf-test", isolated=True)
 
 
+def test_a_profile_can_keep_content_out_of_its_traces() -> None:
+    profiles = {p["name"]: p for p in role_defaults(ROLE_ROOT)["hermes_agent_profiles"]}
+    template = _jinja_env().get_template("hermes-env-langfuse.j2")
+    for name, capture in (("youtrack-clerk", "metadata"), ("vikunja-clerk", "sanitized")):
+        rendered = template.render(hermes_agent_langfuse_enabled=True, hermes_agent_profile=profiles[name])
+        assert _env_values(rendered)["HERMES_LANGFUSE_CAPTURE"] == capture
+
+
 def test_root_and_profile_templates_share_the_gated_partials() -> None:
     includes = {
         "config.yaml.j2": "config-plugins.yaml.j2",

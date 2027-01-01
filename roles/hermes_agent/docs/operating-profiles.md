@@ -107,7 +107,8 @@ job.
 
 **Adding a new profile**: add an entry to `hermes_agent_profiles`
 (`mcp`/`env`/`skills`/optional `toolsets` and SOUL addendum source).
-`disable_toolsets` takes toolsets away from an unlocked profile that needs none. A locked
+`disable_toolsets` takes toolsets away from an unlocked profile that needs none.
+`langfuse_capture` sets what its traces hold, as in Hermes' own `HERMES_LANGFUSE_CAPTURE`. A locked
 clerk declares its name, description, one MCP server, `locked: true`, its
 switch and its prompt. A tracker clerk names `<name>.soul.md`, which the role
 reads from the prompt pack at `v1` and checks against hashes in the manifest
