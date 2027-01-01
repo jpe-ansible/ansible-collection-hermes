@@ -34,6 +34,7 @@ def _ctx() -> dict:
         hermes_agent_model_provider=DEFAULTS["hermes_agent_model_provider"],
         hermes_agent_model_shared_provider=DEFAULTS["hermes_agent_model_shared_provider"],
         hermes_agent_model_shared_provider_name=DEFAULTS["hermes_agent_model_shared_provider_name"],
+        hermes_agent_reasoning_effort=DEFAULTS["hermes_agent_reasoning_effort"],
         hermes_agent_model_base_url="http://router.invalid/v1",
         hermes_agent_model_api_mode="chat_completions",
         hermes_agent_model_context_length=65536,

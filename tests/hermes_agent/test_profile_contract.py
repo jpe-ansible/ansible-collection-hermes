@@ -76,6 +76,7 @@ _RENDER_CONTEXT.update(
         "hermes_agent_browser_args",
         "hermes_agent_browser_inactivity_timeout",
         "hermes_agent_chromium_executable",
+        "hermes_agent_reasoning_effort",
     )
 )
 

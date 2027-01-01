@@ -1,11 +1,11 @@
-"""Tracker profiles think at level low, every other gateway and profile at the default level."""
+"""Every gateway and profile thinks at the one configured level, in the agent setting and in every provider."""
 
 from __future__ import annotations
 
 import pytest
 import yaml
 
-from test_cron_job_provider_labels import _projection
+from test_cron_job_provider_labels import LOW, _projection
 from test_context_limits import _render, _sample_limits
 from test_profile_contract import _defaults
 from test_vikunja_agent_profile_config import _render_profile
@@ -28,41 +28,21 @@ def _render_profile_with_cron_providers(profile: dict) -> tuple[str, dict]:
     return rendered, telemetry
 
 
-def test_config_templates_render_supported_reasoning_effort() -> None:
-    limits = _sample_limits()
-    gateway_config = _render("config.yaml.j2", limits)[1]
-    assert gateway_config["agent"]["reasoning_effort"] == "xhigh"
-
-    profiles = _profiles_by_name()
-    thinking_profile = dict(profiles["splunk-admin"], thinking=True)
-    thinking_config = _render(
-        "config-profile.yaml.j2", limits, hermes_agent_profile=thinking_profile
-    )[1]
-    assert thinking_config["agent"]["reasoning_effort"] == "xhigh"
-
-    no_thinking_config = _render(
-        "config-profile.yaml.j2",
-        limits,
-        hermes_agent_profile=dict(profiles["splunk-admin"], thinking=False),
-    )[1]
-    assert no_thinking_config["agent"]["reasoning_effort"] == "none"
+def test_gateway_thinks_at_the_configured_level() -> None:
+    gateway_config = _render("config.yaml.j2", _sample_limits())[1]
+    assert gateway_config["agent"]["reasoning_effort"] == "low"
 
 
-@pytest.mark.parametrize("profile_name", [
-    "vikunja-clerk", "vikunja-pm", "vikunja-triage", "vikunja-windows",
-    "vikunja-nightly", "vikunja-nightly-acceptance", "zammad-ops", "zammad-clerk", "youtrack-clerk",
+@pytest.mark.parametrize(("profile_name", "override", "level", "body"), [
+    *((name, {}, "low", LOW) for name in sorted(_profiles_by_name())),
+    ("splunk-admin", {"thinking": False}, "none", {"chat_template_kwargs": {"enable_thinking": False}}),
 ])
-def test_tracker_profiles_think_low_in_every_provider(profile_name: str) -> None:
-    profile = _profiles_by_name()[profile_name]
-    assert "thinking" not in profile
-    rendered, telemetry = _render_profile_with_cron_providers(profile)
+def test_profiles_send_their_level_with_every_provider(profile_name: str, override: dict, level: str, body: dict) -> None:
+    rendered, telemetry = _render_profile_with_cron_providers(_profiles_by_name()[profile_name] | override)
     config = yaml.safe_load(rendered)
     providers = {provider["name"]: provider for provider in config["custom_providers"]}
 
-    low = {"chat_template_kwargs": {"reasoning_effort": "low"}}
-    assert config["agent"]["reasoning_effort"] == "low"
-    assert providers["hermes-shared"]["extra_body"] == low
+    assert config["agent"]["reasoning_effort"] == level
+    assert providers["hermes-shared"]["extra_body"] == body
     cron_provider_name = telemetry[CRON_JOB_NAME]["provider"]
-    assert providers[cron_provider_name]["extra_body"] == {
-        "metadata": {"hermes_job": CRON_JOB_NAME}, **low
-    }
+    assert providers[cron_provider_name]["extra_body"] == {"metadata": {"hermes_job": CRON_JOB_NAME}, **body}
