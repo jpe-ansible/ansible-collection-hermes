@@ -41,6 +41,10 @@ ROWS = {
     "vikunja-split": {
         "schedule_var": "hermes_agent_tracker_split_cron_schedule",
         "prompt_var": "hermes_agent_tracker_split_cron_prompt",
+        "enabled": (
+            "{{ hermes_agent_vikunja_pm_cron_enabled | bool\n"
+            "   and hermes_agent_coding_repositories | trim | length > 0 }}"
+        ),
         "model": "{{ hermes_agent_cron_model }}",
         "toolsets": ["mcp-vikunja_triage"],
         "skill": "mattpocock/to-tickets",
@@ -99,7 +103,7 @@ def test_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
         assert row["skill"] == expected.get("skill", "")
         assert row["enabled_toolsets"] == expected.get("toolsets", [])
         assert row["deliver"] == "{{ hermes_agent_tracker_cron_deliver }}"
-        assert row["enabled"] == "{{ hermes_agent_vikunja_pm_cron_enabled }}"
+        assert row["enabled"] == expected.get("enabled", "{{ hermes_agent_vikunja_pm_cron_enabled }}")
         if name.endswith("-sweep"):
             assert row["append_generic_footer"] is False
             assert "[SILENT]" in DEFAULTS[row["prompt_var"]]
@@ -108,6 +112,17 @@ def test_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
 def test_the_split_skill_is_deployed_to_the_home_its_job_runs_in() -> None:
     profile, = [p for p in DEFAULTS["_hermes_agent_tracker_profiles"] if p["name"] == "vikunja-pm"]
     assert _rows()["vikunja-split"]["skill"] in profile["skills"]
+
+
+@pytest.mark.parametrize(("gate", "repositories", "enabled"), [
+    (True, "org/app, org/web", "True"), (True, " ", "False"), (False, "org/app", "False"),
+])
+def test_the_split_job_runs_only_with_repositories(gate: bool, repositories: str, enabled: str) -> None:
+    rendered = _render(
+        _rows()["vikunja-split"]["enabled"],
+        hermes_agent_vikunja_pm_cron_enabled=gate, hermes_agent_coding_repositories=repositories,
+    )
+    assert rendered == enabled
 
 
 def test_vikunja_reports_require_the_profile_and_first_channel() -> None:
