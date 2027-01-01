@@ -121,7 +121,7 @@ def render_catalog_content(tmp_path, catalog_path, *, role=ROLE, identity="fixtu
         ["ansible-playbook", "-i", "localhost,", "-c", "local", str(tmp_path / "play.yml"),
          *(["--tags", tags] if tags else [])],
         cwd=ROOT, capture_output=True, text=True, timeout=180,
-        env={**os.environ, "ANSIBLE_LOCAL_TEMP": str(tmp_path / "ansible-local"), "PROXMOX_SUBDOMAIN": "home.example"},
+        env={**os.environ, "ANSIBLE_LOCAL_TEMP": str(tmp_path / "ansible-local")},
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr

@@ -73,10 +73,11 @@ def test_every_rendered_cron_body_resolves_from_v1(tmp_path, identity, tags):
         path = catalog / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-    actual = render_catalog_content(tmp_path, catalog, identity=identity, tags=tags)
+    actual = render_catalog_content(tmp_path, catalog, identity=identity, tags=tags,
+                                    overrides={"hermes_agent_vikunja_url": "https://vikunja.home.example"})
     assert set(actual["prompts"]) == set(defaults["hermes_agent_catalog_prompt_sources"])
     assert all(isinstance(body, str) and body.strip() for body in actual["prompts"].values())
-    jobs = [job for job in role_defaults(ROLE)["hermes_agent_direct_cron_jobs"]
+    jobs =[job for job in role_defaults(ROLE)["hermes_agent_direct_cron_jobs"]
             if any(key in job for key in ("prompt_var", "prompt_file", "prompt_files", "prompt_tail"))]
     assert len(actual["crons"]) == len(jobs)
     assert all(isinstance(body, str) and body.strip() for body in actual["crons"])
