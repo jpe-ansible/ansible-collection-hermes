@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.34.0...v0.35.0) (2027-01-01)
+
+
+### Features
+
+* **hermes_agent:** think at level low in every gateway and profile ([#192](https://github.com/jpe-ansible/ansible-collection-hermes/issues/192)) ([68b25c5](https://github.com/jpe-ansible/ansible-collection-hermes/commit/68b25c5835bce280173cf92f95884de2d49ab50c))
+
 ## [0.34.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.33.1...v0.34.0) (2027-01-01)
 
 
