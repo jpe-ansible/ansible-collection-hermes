@@ -118,6 +118,7 @@ def test_the_split_skill_is_deployed_to_the_home_its_job_runs_in() -> None:
 
 @pytest.mark.parametrize(("gate", "repositories", "enabled"), [
     (True, "org/app, org/web", True), (True, " ", False), (False, "org/app", False),
+    (True, DEFAULTS["hermes_agent_coding_repositories"], False),
 ])
 def test_the_split_job_runs_only_with_repositories(gate: bool, repositories: str, enabled: bool) -> None:
     variables = {
