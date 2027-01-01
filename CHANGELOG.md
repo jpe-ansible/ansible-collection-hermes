@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.35.0...v0.35.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **hermes_agent:** give the split job its skill and its repositories ([#197](https://github.com/jpe-ansible/ansible-collection-hermes/issues/197)) ([5ffd7eb](https://github.com/jpe-ansible/ansible-collection-hermes/commit/5ffd7ebbfc0fe60341ab1d96ccd097e2f82c4687))
+
 ## [0.35.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.34.0...v0.35.0) (2027-01-01)
 
 
