@@ -174,7 +174,7 @@ hermes_agent_log_level: INFO
 
 # --- Safety: cap the agentic loop so a runaway can't pin the GPU overnight ---
 # The thinking level of every gateway and profile. The local Qwen4 chat template accepts low, high and xhigh.
-# At xhigh a call can spend the whole output limit on thinking and end without an answer; at low the evals lose none.
+# At xhigh a call can spend the whole output limit on thinking and end without an answer.
 hermes_agent_reasoning_effort: low
 hermes_agent_max_turns: 90
 # Clerk profiles (named `*-clerk` or `*-clerk-*`) answer one request. Their largest job, an unbatched split into 10

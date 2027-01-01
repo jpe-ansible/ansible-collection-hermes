@@ -1,4 +1,4 @@
-"""Each model-backed direct cron uses a metadata-only Hermes provider."""
+"""Each model-backed direct cron uses a provider that carries its job name and the thinking level."""
 
 from __future__ import annotations
 

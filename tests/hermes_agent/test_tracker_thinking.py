@@ -34,9 +34,7 @@ def test_gateway_thinks_at_the_configured_level() -> None:
 
 
 @pytest.mark.parametrize(("profile_name", "override", "level", "body"), [
-    ("vikunja-triage", {}, "low", LOW),
-    ("youtrack-clerk", {}, "low", LOW),
-    ("splunk-admin", {}, "low", LOW),
+    *((name, {}, "low", LOW) for name in sorted(_profiles_by_name())),
     ("splunk-admin", {"thinking": False}, "none", {"chat_template_kwargs": {"enable_thinking": False}}),
 ])
 def test_profiles_send_their_level_with_every_provider(profile_name: str, override: dict, level: str, body: dict) -> None:
