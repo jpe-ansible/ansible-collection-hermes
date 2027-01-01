@@ -52,6 +52,9 @@ hermes_agent_tracker_cron_jobs:
     name: vikunja-activity
     schedule: "{{ hermes_agent_vikunja_activity_cron_schedule }}"
     prompt_var: hermes_agent_tracker_activity_cron_prompt
+    # The job links each item, so it gets the app's web address as the clerks do.
+    prompt_tail: >-
+      {{ ('Web base address: ' ~ hermes_agent_vikunja_url) if hermes_agent_vikunja_url | length > 0 else '' }}
     append_generic_footer: false
     model: "{{ hermes_agent_cron_model }}"
     enabled_toolsets: [mcp-vikunja_triage]
@@ -80,6 +83,8 @@ hermes_agent_tracker_cron_jobs:
     enabled_toolsets: [terminal, skills]
     schedule: "{{ hermes_agent_zammad_activity_cron_schedule }}"
     prompt_var: hermes_agent_tracker_activity_cron_prompt
+    prompt_tail: >-
+      {{ ('Web base address: ' ~ hermes_agent_zammad_url) if hermes_agent_zammad_url | length > 0 else '' }}
     append_generic_footer: false
   - <<: *zammad_ops_cron
     name: zammad-ops-hourly-dedupe
