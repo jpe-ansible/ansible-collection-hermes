@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+from ansible.parsing.dataloader import DataLoader
+from ansible.template import Templar, trust_as_template
 
 from _role_files import role_defaults
 from jinja2 import Environment
@@ -115,14 +117,18 @@ def test_the_split_skill_is_deployed_to_the_home_its_job_runs_in() -> None:
 
 
 @pytest.mark.parametrize(("gate", "repositories", "enabled"), [
-    (True, "org/app, org/web", "True"), (True, " ", "False"), (False, "org/app", "False"),
+    (True, "org/app, org/web", True), (True, " ", False), (False, "org/app", False),
 ])
-def test_the_split_job_runs_only_with_repositories(gate: bool, repositories: str, enabled: str) -> None:
-    rendered = _render(
-        _rows()["vikunja-split"]["enabled"],
-        hermes_agent_vikunja_pm_cron_enabled=gate, hermes_agent_coding_repositories=repositories,
+def test_the_split_job_runs_only_with_repositories(gate: bool, repositories: str, enabled: bool) -> None:
+    variables = {
+        "hermes_agent_vikunja_pm_cron_enabled": gate,
+        "hermes_agent_coding_repositories": repositories,
+    }
+    value = Templar(loader=DataLoader(), variables=variables).template(
+        trust_as_template(_rows()["vikunja-split"]["enabled"])
     )
-    assert rendered == enabled
+    # The pause task reads the value without the bool filter, so a text "False" would count as on.
+    assert value is enabled
 
 
 def test_vikunja_reports_require_the_profile_and_first_channel() -> None:
