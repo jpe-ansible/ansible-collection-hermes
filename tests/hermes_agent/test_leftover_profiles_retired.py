@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 from _role_files import role_defaults
@@ -30,14 +33,10 @@ def test_only_the_profile_guard_turns_retirement_on():
 def test_leftover_profiles_move_and_are_never_deleted():
     names = [task.get("name") for task in TASKS]
     loop_at = names.index("Reconcile named Hermes operating profiles")
-    find_at = names.index("Find leftover profile directories on an identity that runs no profiles")
+    find_at = names.index("Find profile directories to retire")
     move_at = names.index("Move leftover profile directories out of the profile scan")
     assert loop_at < find_at < move_at
-    find = TASKS[find_at]
-    assert find["when"] == "hermes_agent_profiles_forced_off | bool"
-    assert find["ansible.builtin.find"]["recurse"] is False
     move = TASKS[move_at]
-    assert move["when"] == "hermes_agent_profiles_forced_off | bool"
     argv = move["ansible.builtin.command"]["argv"]
     assert argv[:3] == ["mv", "--no-target-directory", "{{ item.path }}"]
     assert argv[3].startswith("{{ hermes_agent_retired_profiles_dir }}/{{ item.path | basename }}-")
@@ -49,3 +48,38 @@ def test_leftover_profiles_move_and_are_never_deleted():
         and "profiles" in str((task.get("ansible.builtin.file") or {}).get("path", ""))
         for task in TASKS
     )
+
+
+@pytest.mark.parametrize(
+    ("forced_off", "retired", "moved"),
+    [
+        (False, ["old", "kept"], {"old"}),
+        (False, ["kept"], set()),
+        (False, [], set()),
+        (True, [], {"old", "kept", "other"}),
+    ],
+)
+def test_only_undeclared_retired_profiles_move(tmp_path, forced_off, retired, moved):
+    for name in ("old", "kept", "other"):
+        (tmp_path / "profiles" / name).mkdir(parents=True)
+    names = [task.get("name") for task in TASKS]
+    play = {
+        "hosts": "localhost",
+        "gather_facts": False,
+        "vars": {
+            "hermes_agent_hermes_home": str(tmp_path),
+            "hermes_agent_retired_profiles_dir": str(tmp_path / "retired-profiles"),
+            "hermes_agent_profiles": [] if forced_off else [{"name": "kept"}],
+            "hermes_agent_profiles_forced_off": forced_off,
+            "hermes_agent_retired_profile_names": retired,
+        },
+        "tasks": TASKS[names.index("Find profile directories to retire"):],
+    }
+    playbook = tmp_path / "play.json"
+    playbook.write_text(json.dumps([play]))
+    run = subprocess.run(
+        ["ansible-playbook", "-i", "localhost,", "-c", "local", "--check", str(playbook)],
+        capture_output=True, text=True, check=False,
+    )
+    assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-2000:]
+    assert {name for name in ("old", "kept", "other") if f"changed: [localhost] => (item={name})" in run.stdout} == moved

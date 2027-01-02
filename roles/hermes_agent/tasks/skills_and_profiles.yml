@@ -118,14 +118,21 @@
   ansible.builtin.include_tasks: source_guard_record.yml
   when: hermes_agent_source_guard_enabled | bool
 
-# An identity that runs no profiles keeps none in Hermes's scan path. Leftover directories are moved, never deleted.
-- name: Find leftover profile directories on an identity that runs no profiles
+# Retired profiles and identities with profiles disabled keep old homes out of Hermes's scan path.
+# Move their directories; never delete them.
+- name: Find profile directories to retire
   ansible.builtin.find:
     paths: "{{ hermes_agent_hermes_home }}/profiles"
     file_type: directory
     recurse: false
+    patterns: "{{ _hermes_agent_profiles_to_retire }}"
+  vars:
+    _hermes_agent_profiles_to_retire: >-
+      {{ ['*'] if hermes_agent_profiles_forced_off | bool else
+         hermes_agent_retired_profile_names | difference(hermes_agent_profiles | map(attribute='name')) }}
   register: _hermes_agent_leftover_profiles
-  when: hermes_agent_profiles_forced_off | bool
+  # The module reads an empty list of patterns as "every directory".
+  when: _hermes_agent_profiles_to_retire | length > 0
 
 - name: Ensure the retired profiles directory exists
   ansible.builtin.file:
@@ -134,9 +141,7 @@
     owner: root
     group: root
     mode: "0700"
-  when:
-    - hermes_agent_profiles_forced_off | bool
-    - _hermes_agent_leftover_profiles.files | default([]) | length > 0
+  when: _hermes_agent_leftover_profiles.files | default([]) | length > 0
 
 - name: Move leftover profile directories out of the profile scan
   ansible.builtin.command:
@@ -150,4 +155,3 @@
   loop: "{{ _hermes_agent_leftover_profiles.files | default([]) }}"
   loop_control:
     label: "{{ item.path | basename }}"
-  when: hermes_agent_profiles_forced_off | bool

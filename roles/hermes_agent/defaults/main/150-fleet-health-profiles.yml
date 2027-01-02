@@ -234,15 +234,6 @@ _hermes_agent_profiles_core:
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     soul_standalone_file: vikunja-clerk.soul.md
     plugins: [clerk-envelope-guard]
-  - name: vikunja-clerk-jobs
-    description: Handles Vikunja task requests.
-    mcp: [vikunja_jobs]
-    locked: true
-    feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
-    memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
-    memory_enabled: false
-    soul_standalone_file: vikunja-clerk.soul.md
-    plugins: [clerk-envelope-guard]
   - name: vikunja-clerk-inbox
     description: Handles Vikunja task requests.
     mcp: [vikunja_inbox]
@@ -303,5 +294,4 @@ _hermes_agent_profiles_core:
     plugins: [clerk-envelope-guard]
 
 hermes_agent_profiles: >-
-  {{ _hermes_agent_profiles_core + _hermes_agent_tracker_profiles
-     + _hermes_agent_slack_clerk_profiles }}
+  {{ _hermes_agent_profiles_core + _hermes_agent_tracker_profiles }}

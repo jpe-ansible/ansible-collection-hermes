@@ -48,6 +48,16 @@ hermes_agent_profile_backup_directory_mode: "0750"
 # Hermes still scans every profiles/<name>/.env, so leftover profile directories move to retired-profiles/.
 hermes_agent_profiles_forced_off: false
 hermes_agent_retired_profiles_dir: "{{ hermes_agent_hermes_home }}/retired-profiles"
+# These profile names leave Hermes's scan path during converge.
+hermes_agent_retired_profile_names:
+  - slack-clerk
+  - slack-nightly
+  - slack-clerk-workstation
+  - slack-clerk-hermes
+  - slack-clerk-pepper
+  - slack-clerk-openhands
+  - slack-clerk-jobs
+  - vikunja-clerk-jobs
 # Empty means every profile; a list of names deploys only those profiles.
 hermes_agent_profile_select: []
 hermes_agent_profiles_selected: >-
