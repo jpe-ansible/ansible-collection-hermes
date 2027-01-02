@@ -90,6 +90,8 @@ hermes_agent_catalog_prompt_sources:
     prompt_file: hermes-tracker-activity.md
   hermes_agent_zammad_ops_hourly_cron_prompt:
     prompt_file: hermes-zammad-ops-hourly.md
+    template_vars:
+      hermes_agent_coding_repositories: "{{ hermes_agent_coding_repositories }}"
   hermes_agent_zammad_ops_morning_cron_prompt:
     prompt_file: hermes-zammad-ops-morning.md
   hermes_agent_zammad_ops_midday_cron_prompt:

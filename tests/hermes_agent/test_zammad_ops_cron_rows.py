@@ -20,7 +20,7 @@ DEFAULTS = role_defaults(ROLE)
 GATE = "llm_router_hermes_zammad_ops_key_enabled"
 SCHEDULES = {
     "zammad-activity": "38 * * * *",
-    "zammad-ops-hourly-dedupe": "58 * * * *",
+    "zammad-ops-hourly-intake": "58 * * * *",
     "zammad-ops-morning-open-summary": "43 8 * * *",
     "zammad-ops-midday-stale-nudge": "43 12 * * *",
     "zammad-ops-evening-review": "29 18 * * *",
@@ -73,12 +73,14 @@ def test_rows_render_only_with_the_profile_gate_and_a_profile_channel() -> None:
     gate = DEFAULTS["hermes_agent_zammad_ops_cron_enabled"]
     assert GATE in gate
     enabled = {name: row["enabled"] for name, row in _rows().items()}
+    intake = enabled.pop("zammad-ops-hourly-intake")
+    for on, repositories, expected in ((True, "example/amber", "True"), (True, "", "False"), (False, "example/amber", "False")):
+        assert _render(intake, hermes_agent_zammad_ops_cron_enabled=on, hermes_agent_coding_repositories=repositories) == expected
     assert enabled == {
         "zammad-activity": "{{ hermes_agent_zammad_ops_cron_enabled }}",
         "zammad-ops-morning-open-summary": "{{ hermes_agent_zammad_ops_cron_enabled }}",
         "zammad-ops-midday-stale-nudge": "{{ hermes_agent_zammad_ops_cron_enabled }}",
         "zammad-ops-evening-review": "{{ hermes_agent_zammad_ops_cron_enabled }}",
-        "zammad-ops-hourly-dedupe": False,
         "zammad-ops-nightly-cleanup": False,
     }
     assert _render(gate, **{GATE: False}, hermes_agent_slack_profile_deliver_targets={"zammad-ops": "slack:C"}) == "False"
