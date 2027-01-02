@@ -109,10 +109,14 @@ hermes_agent_tracker_cron_jobs:
     prompt_tail: "{{ hermes_agent_zammad_web_base_address_line }}"
     append_generic_footer: false
   - <<: *zammad_ops_cron
-    name: zammad-ops-hourly-dedupe
+    name: zammad-ops-hourly-intake
+    # The job asks the task agent over A2A to file the coding task.
+    enabled_toolsets: [mcp-zammad, terminal, skills, a2a]
     schedule: "{{ hermes_agent_zammad_ops_hourly_cron_schedule }}"
     prompt_var: hermes_agent_zammad_ops_hourly_cron_prompt
-    enabled: false
+    enabled: >-
+      {{ hermes_agent_zammad_ops_cron_enabled | bool
+         and hermes_agent_coding_repositories | trim | length > 0 }}
   - <<: *zammad_ops_cron
     name: zammad-ops-nightly-cleanup
     schedule: "{{ hermes_agent_zammad_ops_nightly_cron_schedule }}"
