@@ -58,6 +58,7 @@ hermes_agent_retired_profile_names:
   - slack-clerk-openhands
   - slack-clerk-jobs
   - vikunja-clerk-jobs
+  - tracker-reporter
 # Empty means every profile; a list of names deploys only those profiles.
 hermes_agent_profile_select: []
 hermes_agent_profiles_selected: >-
