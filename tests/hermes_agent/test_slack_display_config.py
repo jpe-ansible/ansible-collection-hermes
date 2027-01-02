@@ -45,6 +45,7 @@ def test_managed_config_defaults_pin_slack_display_and_cron_delivery():
         "cron": {
             "wrap_response": False,
             "failure_repeat_alert_hours": "{{ hermes_agent_cron_failure_repeat_alert_hours }}",
+            "require_restart_safe_scope": True,
         },
     }
 

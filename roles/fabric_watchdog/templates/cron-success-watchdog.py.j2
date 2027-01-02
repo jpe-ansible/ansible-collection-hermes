@@ -183,9 +183,8 @@ def load_stores() -> list:
     absent from this list entirely and never produces an error or a log line.
 
     `paused` is the presence of the stop sentinel beside the store, nothing
-    more. Anything that writes one — a converge draining in-flight work before a
-    restart, or an operator by hand — means the same thing here: this store's
-    silence is deliberate. The file's CONTENTS are never parsed. Whoever writes
+    more. Whoever writes one means the same thing here: this store's silence is
+    deliberate. The file's CONTENTS are never parsed. Whoever writes
     it may put an owner or timestamp inside for their own bookkeeping, and an
     empty or truncated one still means stopped; deciding engagement from a body
     this guard does not own would fail open exactly when a writer is interrupted.

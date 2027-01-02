@@ -142,8 +142,7 @@ hermes_agent_run_budget_seconds: >-
       + (hermes_agent_direct_cron_jobs | selectattr('wall_clock_seconds', 'defined')
          | map(attribute='wall_clock_seconds') | map('int') | list)) | max }}
 # Four hours gives an operator checking Slack a few times daily time to answer.
-# The Ansible service restart drains cron only; shutdown interrupts live turns,
-# so this timeout does not delay that restart.
+# Shutdown interrupts live turns, so this timeout does not delay a restart.
 hermes_agent_clarify_timeout_seconds: 14400
 # Per-call MCP tool timeout (config_servers.<srv>.timeout). The hermes-agent
 # runtime already ENFORCES this bound (tools/mcp_tool._run_on_mcp_loop raises

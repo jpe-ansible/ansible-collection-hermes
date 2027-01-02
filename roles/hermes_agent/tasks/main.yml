@@ -114,15 +114,10 @@
   ansible.builtin.import_tasks: wave_gate.yml
   tags: hermes_runtime_install
 
-# Install before notifications flush; rescued failures can flush queued handlers at play end.
-- name: Deploy the drain-before-restart wrapper for the gateway unit
-  ansible.builtin.template:
-    src: hermes-cron-drain-restart.py.j2
-    dest: "{{ hermes_agent_cron_drain_restart_script }}"
-    owner: root
-    group: root
-    mode: "0750"
-  # Restart guard: must already be on the guest when any component's restart notification flushes.
+- name: Remove the retired gateway restart wrapper
+  ansible.builtin.file:
+    path: /usr/local/sbin/hermes-cron-drain-restart
+    state: absent
   tags: always
 
 - name: Assert brain-wiring contracts before converging

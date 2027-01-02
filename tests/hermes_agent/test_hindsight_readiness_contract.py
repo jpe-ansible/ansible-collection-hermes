@@ -123,7 +123,7 @@ def test_provider_change_restarts_full_gateway_process() -> None:
     assert restart["notify"] == "Restart hermes-gateway"
     handler = yaml.safe_load((ROLE_ROOT / "handlers" / "main.yml").read_text())
     gateway_restart = next(task for task in handler if task.get("name") == "Restart hermes-gateway")
-    assert gateway_restart["ansible.builtin.command"] == "{{ hermes_agent_cron_drain_restart_script }}"
+    assert gateway_restart["ansible.builtin.systemd_service"]["state"] == "restarted"
 
 
 def test_hindsight_readiness_probe_is_read_only_and_uses_rendered_agent_config() -> None:

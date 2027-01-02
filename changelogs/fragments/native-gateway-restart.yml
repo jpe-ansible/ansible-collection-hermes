@@ -1,0 +1,8 @@
+---
+minor_changes:
+  - hermes_agent - restart the gateway with ``ansible.builtin.systemd_service``. A scheduled job runs in its own systemd
+    scope and goes on during the restart.
+  - hermes_agent - set ``cron.require_restart_safe_scope``, so Hermes records an error for a job that gets no scope.
+  - hermes_agent - remove the restart wrapper and its variables ``hermes_agent_cron_drain_restart_script``,
+    ``hermes_agent_cron_drain_timeout_seconds``, ``hermes_agent_cron_drain_poll_seconds`` and
+    ``hermes_agent_cron_fire_claim_ttl_seconds``. A value set for one of them has no effect.
