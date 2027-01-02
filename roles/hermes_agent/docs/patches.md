@@ -131,6 +131,13 @@ the headline without returning its ID, the details follow in the channel.
 - Reason: all five snippet bounds remain `[:300]` at both releases
 - Evidence: [api_error_summary.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/agent/api_error_summary.py)
 
+## `patches_mcp_not_found.yml` — a not_found answer does not pause an MCP server
+
+- Upstream file: `tools/mcp/handlers.py`
+- Decision: KEEP
+- Reason: upstream counts every error result, also in the newest release, where the pause covers only the tool that failed
+- Evidence: [handlers.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.6/tools/mcp/handlers.py)
+
 ## `patches_cron_failure_artifact.yml` — failed-run artifact hashes the prompt
 
 - Upstream file: `cron/scheduler.py`

@@ -1,0 +1,9 @@
+---
+# Hermes pauses a whole MCP server after three error results in a row. A record that does not exist is an answer of a
+# healthy server, so it must not count. The model still gets the error text.
+- name: Keep a not_found answer out of the MCP pause counter
+  ansible.builtin.replace:
+    path: "{{ hermes_agent_install_dir }}/tools/mcp/handlers.py"
+    regexp: '^    if _result_is_error\(result\):$'
+    replace: '    if _result_is_error(result) and "not_found" not in result:'
+  notify: Restart hermes-gateway
