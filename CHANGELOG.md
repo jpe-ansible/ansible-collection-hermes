@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.2...v0.37.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hermes_agent:** take the private skills from their released tag ([#216](https://github.com/jpe-ansible/ansible-collection-hermes/issues/216)) ([d3a936e](https://github.com/jpe-ansible/ansible-collection-hermes/commit/d3a936e694e89d1010140ef33d971f6ae3de3de2))
+
 ## [0.37.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.1...v0.37.2) (2027-01-02)
 
 
