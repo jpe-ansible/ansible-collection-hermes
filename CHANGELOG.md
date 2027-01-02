@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.0...v0.37.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep a not_found answer out of the MCP pause counter ([#208](https://github.com/jpe-ansible/ansible-collection-hermes/issues/208)) ([18096af](https://github.com/jpe-ansible/ansible-collection-hermes/commit/18096af4f480d1405f5f87b7b4ff2a0ac310289b))
+
 ## [0.37.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.36.3...v0.37.0) (2027-01-02)
 
 
