@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.36.0...v0.36.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hermes_agent:** give the Vikunja profile no file tools ([#202](https://github.com/jpe-ansible/ansible-collection-hermes/issues/202)) ([9cc4f16](https://github.com/jpe-ansible/ansible-collection-hermes/commit/9cc4f1620eff6a9a1958d176be7f9f935116aef9))
+
 ## [0.36.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.35.1...v0.36.0) (2027-01-02)
 
 
