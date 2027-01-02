@@ -41,6 +41,10 @@
   ansible.builtin.import_tasks: patches_provider_error_snippet.yml
   tags: hermes_patches
 
+- name: Pinned-source patch — not_found answers of MCP tools
+  ansible.builtin.import_tasks: patches_mcp_not_found.yml
+  tags: hermes_patches
+
 - name: Pinned-source patch — hash the prompt in a failed cron run's artifact
   ansible.builtin.import_tasks: patches_cron_failure_artifact.yml
   tags: hermes_patches

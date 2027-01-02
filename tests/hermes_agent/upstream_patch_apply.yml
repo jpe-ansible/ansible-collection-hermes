@@ -64,3 +64,22 @@
             print("free-form object parameters stay fillable; sealed objects stay closed")
         chdir: "{{ hermes_agent_install_dir }}"
       changed_when: false
+
+    - name: Prove a not_found answer does not count towards the MCP pause
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -c
+          - |
+            import json
+            from unittest import mock
+
+            from tools.mcp import handlers
+
+            for answer, strikes in (('{"error":"not_found","message":"The requested object was not found."}', 0),
+                                    ('{"error":"not_found"}: backend timed out', 1)):
+                with mock.patch.object(handlers, "_core") as core:
+                    handlers._record_call_outcome("srv", json.dumps({"error": answer}))
+                assert core._bump_server_error.call_count == strikes, answer
+        chdir: "{{ hermes_agent_install_dir }}"
+      changed_when: false
