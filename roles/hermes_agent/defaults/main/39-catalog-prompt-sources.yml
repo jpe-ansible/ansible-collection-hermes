@@ -70,8 +70,6 @@ hermes_agent_catalog_prompt_sources:
     prompt_file: hermes-pricing-diff.md
   hermes_agent_repo_crawl_cron_prompt:
     prompt_file: hermes-repo-crawl.md
-  hermes_agent_slack_nightly_cron_prompt:
-    prompt_file: agents/prompts/hermes/slack-nightly.md
   hermes_agent_reviewer_card_prompt:
     prompt_file: hermes-reviewer.md
   hermes_agent_zammad_review_cron_prompt:

@@ -30,14 +30,23 @@ def test_only_the_profile_guard_turns_retirement_on():
 def test_leftover_profiles_move_and_are_never_deleted():
     names = [task.get("name") for task in TASKS]
     loop_at = names.index("Reconcile named Hermes operating profiles")
-    find_at = names.index("Find leftover profile directories on an identity that runs no profiles")
+    find_at = names.index("Find profile directories to retire")
     move_at = names.index("Move leftover profile directories out of the profile scan")
     assert loop_at < find_at < move_at
     find = TASKS[find_at]
-    assert find["when"] == "hermes_agent_profiles_forced_off | bool"
+    assert find["when"] == (
+        "hermes_agent_profiles_forced_off | bool or hermes_agent_retired_profile_names | length > 0"
+    )
     assert find["ansible.builtin.find"]["recurse"] is False
+    assert find["ansible.builtin.find"]["patterns"] == (
+        "{{ ['*'] if hermes_agent_profiles_forced_off | bool else hermes_agent_retired_profile_names }}"
+    )
+    retired_dir = _task(TASKS, "Ensure the retired profiles directory exists")
+    assert retired_dir["when"] == ["_hermes_agent_leftover_profiles.files | default([]) | length > 0"]
     move = TASKS[move_at]
-    assert move["when"] == "hermes_agent_profiles_forced_off | bool"
+    assert "hermes_agent_profiles_forced_off | bool" in move["when"]
+    assert "hermes_agent_retired_profile_names" in move["when"]
+    assert "map(attribute='name')" in move["when"]
     argv = move["ansible.builtin.command"]["argv"]
     assert argv[:3] == ["mv", "--no-target-directory", "{{ item.path }}"]
     assert argv[3].startswith("{{ hermes_agent_retired_profiles_dir }}/{{ item.path | basename }}-")

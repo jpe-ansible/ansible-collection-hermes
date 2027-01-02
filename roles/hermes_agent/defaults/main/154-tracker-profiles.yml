@@ -1,7 +1,7 @@
 ---
 # Tracker agent profiles: the Vikunja task expert and the Ops Zammad incident
 # responder. Concatenated after the core list in 150-fleet-health-profiles.yml
-# (`hermes_agent_profiles`), the same way 151-slack-clerk-profiles.yml is.
+# (`hermes_agent_profiles`).
 _hermes_agent_tracker_profiles:
   - name: vikunja-pm
     description: Vikunja task expert (finds, files, updates, labels, relates and comments on tasks; never deletes)

@@ -38,17 +38,16 @@ def test_only_the_dedicated_profiles_set_a_bank_and_the_config_task_passes_it() 
     assert profiles["github-maint"]["memory_bank_id"] == "{{ hermes_agent_memory_bank_id ~ '-github-maint' }}"
     assert profiles["orchestrator"]["memory_bank_id"] == "{{ hermes_agent_memory_bank_id ~ '-orchestrator' }}"
     assert profiles["zammad-ops"]["memory_bank_id"] == "{{ hermes_agent_memory_bank_id ~ '-zammad-ops' }}"
-    assert profiles["slack-clerk"]["memory_bank_id"] == "{{ hermes_agent_memory_bank_id ~ '-slack-clerk' }}"
     vikunja = {"vikunja-pm", "vikunja-clerk", "vikunja-clerk-workstation", "vikunja-clerk-hermes",
-               "vikunja-clerk-pepper", "vikunja-clerk-jobs", "vikunja-triage", "vikunja-nightly", "vikunja-windows"}
+               "vikunja-clerk-pepper", "vikunja-triage", "vikunja-nightly", "vikunja-windows"}
     assert all(profiles[name]["memory_bank_id"] == "{{ hermes_agent_vikunja_memory_bank_id }}" for name in vikunja)
     # The trusted tracker profiles keep conventions in a bank: the Vikunja ones share one,
     # the others own one; untrusted, inbox, openhands and acceptance profiles have none.
     dedicated = {"splunk-admin", "homelab-admin", "github-maint", "orchestrator", "vikunja-pm",
                  "ansible-code",
-                 "zammad-ops", "vikunja-clerk", "youtrack-clerk", "zammad-clerk", "slack-clerk",
+                 "zammad-ops", "vikunja-clerk", "youtrack-clerk", "zammad-clerk",
                  "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper",
-                 "vikunja-clerk-jobs", "vikunja-triage", "vikunja-nightly", "vikunja-windows"}
+                 "vikunja-triage", "vikunja-nightly", "vikunja-windows"}
     assert all("memory_bank_id" not in p for name, p in profiles.items() if name not in dedicated)
     assert "memory_bank_id" not in profiles["vikunja-clerk-openhands"]
 

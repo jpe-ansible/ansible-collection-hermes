@@ -122,7 +122,6 @@ hermes_agent_vikunja_memory_bank_profiles:
   - vikunja-clerk-workstation
   - vikunja-clerk-hermes
   - vikunja-clerk-pepper
-  - vikunja-clerk-jobs
   - vikunja-triage
   - vikunja-nightly
   - vikunja-windows
