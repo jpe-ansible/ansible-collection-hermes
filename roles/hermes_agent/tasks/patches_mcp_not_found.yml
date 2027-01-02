@@ -6,5 +6,5 @@
     path: "{{ hermes_agent_install_dir }}/tools/mcp/handlers.py"
     regexp: '^(    if _result_is_error\(result\)):$'
     replace: >-
-      \1 and r'"error\":\"not_found\"' not in result:
+      \1 and not result.startswith(r'{"error": "{\"error\":\"not_found\"'):
   notify: Restart hermes-gateway

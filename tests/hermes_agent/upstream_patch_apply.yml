@@ -77,7 +77,7 @@
             from tools.mcp import handlers
 
             for answer, strikes in (('{"error":"not_found","message":"x"}', 0),
-                                    ('{"error":"search_failed","message":"not_found"}', 1)):
+                                    ('search_failed: {"error":"not_found"}', 1)):
                 with mock.patch.object(handlers, "_core") as core:
                     handlers._record_call_outcome("srv", json.dumps({"error": answer}))
                 assert core._bump_server_error.call_count == strikes, answer
