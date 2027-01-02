@@ -73,7 +73,7 @@ def test_only_undeclared_retired_profiles_move(tmp_path, forced_off, retired, mo
         "vars": {
             "hermes_agent_hermes_home": str(tmp_path),
             "hermes_agent_retired_profiles_dir": str(tmp_path / "retired-profiles"),
-            "hermes_agent_profiles": [] if forced_off else [{"name": "kept"}],
+            "hermes_agent_profiles": [] if forced_off else [{"name": "kept"}, {"name": "other"}],
             "hermes_agent_profiles_forced_off": forced_off,
             # A run limited to one profile must not retire the declared profiles it leaves out.
             "hermes_agent_profile_select": ["other"],
