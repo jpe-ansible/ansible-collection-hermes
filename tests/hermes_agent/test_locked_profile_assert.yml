@@ -101,6 +101,28 @@
             that:
               - ansible_failed_task.name == 'Assert locked profile has no extra configuration fields'
 
+    - name: Accept a locked profile that keeps content out of its traces
+      ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
+      vars:
+        item: "{{ _locked_profile | combine({'langfuse_capture': 'metadata'}) }}"
+
+    - name: Refuse a locked profile that adds content to its traces
+      block:
+        - name: Run the locked-profile guard with full traces
+          ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
+          vars:
+            item: "{{ _locked_profile | combine({'langfuse_capture': 'full'}) }}"
+
+        - name: Fail if the guard admitted full traces
+          ansible.builtin.fail:
+            msg: The locked-profile guard admitted full traces.
+      rescue:
+        - name: Require the locked-profile assertion to refuse full traces
+          ansible.builtin.assert:
+            quiet: true
+            that:
+              - ansible_failed_task.name == 'Assert locked profile has no extra configuration fields'
+
     - name: Refuse a locked profile with a non-boolean memory switch
       block:
         - name: Run the locked-profile guard with a string memory switch

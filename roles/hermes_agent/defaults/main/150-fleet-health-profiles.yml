@@ -60,6 +60,7 @@ _hermes_agent_profiles_core:
     soul_standalone_file: youtrack-clerk.soul.md
     memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-youtrack-clerk' }}"
     memory_enabled: false
+    langfuse_capture: metadata
     plugins: [youtrack-tools, youtrack-bulk, clerk-envelope-guard]
     platform_hints:
       a2a:
