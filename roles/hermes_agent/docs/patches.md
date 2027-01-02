@@ -135,7 +135,7 @@ the headline without returning its ID, the details follow in the channel.
 
 - Upstream file: `tools/mcp/handlers.py`
 - Decision: KEEP
-- Reason: upstream counts every error result, also in the newest release, where the pause covers only the tool that failed
+- Reason: v0.23.6 counts every error result and pauses the whole server; newer releases count it too but pause one tool
 - Evidence: [handlers.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.6/tools/mcp/handlers.py)
 
 ## `patches_cron_failure_artifact.yml` — failed-run artifact hashes the prompt
