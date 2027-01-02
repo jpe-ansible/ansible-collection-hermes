@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.36.3...v0.37.0) (2027-01-02)
+
+
+### Features
+
+* **hermes_agent:** file a coding task for a simple incident ([#209](https://github.com/jpe-ansible/ansible-collection-hermes/issues/209)) ([12c59e2](https://github.com/jpe-ansible/ansible-collection-hermes/commit/12c59e2671b69ddf5d8f4752ff1e148a0a35e1b9))
+
 ## [0.36.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.36.2...v0.36.3) (2027-01-02)
 
 
