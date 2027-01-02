@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.6](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.5...v0.37.6) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep a Vikunja not-found answer out of the MCP pause counter ([#222](https://github.com/jpe-ansible/ansible-collection-hermes/issues/222)) ([3fb9363](https://github.com/jpe-ansible/ansible-collection-hermes/commit/3fb936368375dae07b808e2989266906826a0be5))
+
 ## [0.37.5](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.4...v0.37.5) (2027-01-02)
 
 
