@@ -27,6 +27,8 @@ hermes_agent_managed_config:
   cron:
     wrap_response: false
     failure_repeat_alert_hours: "{{ hermes_agent_cron_failure_repeat_alert_hours }}"
+    # Without its own scope a job would end with the next gateway restart, so Hermes records an error and skips the run.
+    require_restart_safe_scope: true
 
 hermes_agent_cron_failure_repeat_alert_hours: 24
 

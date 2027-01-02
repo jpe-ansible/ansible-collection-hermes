@@ -3,7 +3,7 @@
   ansible.builtin.systemd_service:
     daemon_reload: true
 
-# Hermes runs each cron job in its own systemd scope, so a restart leaves running jobs alone.
+# hermes_agent_managed_config gives each cron job its own systemd scope, so a restart leaves running jobs alone.
 - name: Restart hermes-gateway
   tags: always
   ansible.builtin.systemd_service:
