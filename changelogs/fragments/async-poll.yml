@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - hermes_agent - End the build of the web page within a second of its work, not at the next 10 or 15 second poll.

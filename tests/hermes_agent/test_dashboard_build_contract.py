@@ -62,7 +62,7 @@ def test_webapp_build_uses_the_native_cli_and_service_owned_bundle() -> None:
     assert build["become"] is True
     assert build["changed_when"] == "'renderer built' in hermes_agent_webapp_build.stdout"
     assert build["async"] == 900
-    assert build["poll"] == 15
+    assert build["poll"] == 1
 
     file_task = ownership["ansible.builtin.file"]
     assert file_task["path"] == "{{ hermes_agent_install_dir }}/apps/desktop/dist-webapp"

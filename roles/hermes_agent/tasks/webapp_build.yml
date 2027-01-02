@@ -8,7 +8,7 @@
   register: hermes_agent_webapp_build
   changed_when: "'renderer built' in hermes_agent_webapp_build.stdout"
   async: 900
-  poll: 15
+  poll: 1
 
 - name: Set Webapp renderer ownership for the Hermes service user
   ansible.builtin.file:
