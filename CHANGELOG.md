@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.5](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.4...v0.37.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jpe-nix/nix-hermes to v0.46.0 ([#220](https://github.com/jpe-ansible/ansible-collection-hermes/issues/220)) ([749b305](https://github.com/jpe-ansible/ansible-collection-hermes/commit/749b305a9f4171bf5f393a8e0e0e34a4518912e9))
+
 ## [0.37.4](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.3...v0.37.4) (2027-01-02)
 
 
