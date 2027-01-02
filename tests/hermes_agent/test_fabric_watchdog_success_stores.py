@@ -97,8 +97,7 @@ def test_healthy_jobs_across_every_store_stay_quiet() -> None:
 
 # --- A deliberately stopped store --------------------------------------------
 #
-# A converge drains in-flight work before restarting, and an operator can stop a
-# store by hand. Both leave a real gap in successful runs that exceeds this
+# An operator can stop a store by hand. That leaves a real gap in successful runs that exceeds this
 # guard's floor. Paging for it would be the guard's own undoing: an alarm that
 # fires during planned maintenance is one operators learn to dismiss, and the
 # credibility spent on a false page is not recovered by a later true one.

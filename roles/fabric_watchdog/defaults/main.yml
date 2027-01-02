@@ -60,8 +60,7 @@ fabric_watchdog_success_flap_quiet_minutes: 120
 # that pages during planned maintenance is one operators learn to dismiss.
 # Suppression cannot be unbounded, though, or a pause becomes a way to hide a
 # dead fleet: past this long the pause itself is reported instead. Four hours
-# sits well clear of an automated drain (bounded far below an hour) while still
-# surfacing a forgotten manual pause within the same working day.
+# surfaces a forgotten manual pause within the same working day.
 fabric_watchdog_success_pause_alert_minutes: 240
 
 # The guest's Hermes OS user, which is per agent.

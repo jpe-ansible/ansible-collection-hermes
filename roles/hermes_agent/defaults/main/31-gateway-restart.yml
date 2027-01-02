@@ -1,0 +1,6 @@
+---
+# Written by the gateway restart handler. finalize.yml compares its digest of
+# the env, config and unit file with this marker, so a converge that ended
+# before its handler flush is recovered by the next one. Root-owned and
+# outside HERMES_HOME, which the runtime user can write.
+hermes_agent_gateway_restart_marker: /var/lib/hermes-gateway-restarted

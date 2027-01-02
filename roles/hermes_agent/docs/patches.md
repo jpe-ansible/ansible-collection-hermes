@@ -276,13 +276,6 @@ See also [patches-tool-schema.md](patches-tool-schema.md).
 - Reason: named-profile credential presence and route check; no upstream counterpart
 - Evidence: [v0.23.4](https://github.com/NousResearch/hermes-agent/releases/tag/v0.23.4)
 
-## `templates/hermes-cron-drain-restart.py.j2`
-
-- Upstream file: `cron/jobs.py`
-- Decision: KEEP
-- Reason: drain-before-restart wrapper for the gateway unit; upstream has cron pause/resume but no drain-then-restart helper
-- Evidence: [jobs.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/cron/jobs.py)
-
 ## `templates/hermes-pr-reconcile.py.j2`
 
 - Upstream file: —
