@@ -125,12 +125,14 @@
     paths: "{{ hermes_agent_hermes_home }}/profiles"
     file_type: directory
     recurse: false
-    patterns: >-
-      {{ ['*'] if hermes_agent_profiles_forced_off | bool else hermes_agent_retired_profile_names }}
+    patterns: "{{ _hermes_agent_profiles_to_retire }}"
+  vars:
+    _hermes_agent_profiles_to_retire: >-
+      {{ ['*'] if hermes_agent_profiles_forced_off | bool else
+         hermes_agent_retired_profile_names | difference(hermes_agent_profiles | map(attribute='name')) }}
   register: _hermes_agent_leftover_profiles
-  when: >-
-    hermes_agent_profiles_forced_off | bool
-    or hermes_agent_retired_profile_names | length > 0
+  # The module reads an empty list of patterns as "every directory".
+  when: _hermes_agent_profiles_to_retire | length > 0
 
 - name: Ensure the retired profiles directory exists
   ansible.builtin.file:
@@ -139,8 +141,7 @@
     owner: root
     group: root
     mode: "0700"
-  when:
-    - _hermes_agent_leftover_profiles.files | default([]) | length > 0
+  when: _hermes_agent_leftover_profiles.files | default([]) | length > 0
 
 - name: Move leftover profile directories out of the profile scan
   ansible.builtin.command:
@@ -154,9 +155,3 @@
   loop: "{{ _hermes_agent_leftover_profiles.files | default([]) }}"
   loop_control:
     label: "{{ item.path | basename }}"
-  when: >-
-    hermes_agent_profiles_forced_off | bool
-    or (
-      (item.path | basename) in hermes_agent_retired_profile_names
-      and (item.path | basename) not in (hermes_agent_profiles | map(attribute='name') | list)
-    )
