@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - hermes_agent - the daily innovation job no longer needs a GitHub identity, because its text uses no GitHub access.

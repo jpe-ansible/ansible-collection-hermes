@@ -220,7 +220,6 @@ def test_default_issue_crons_use_the_short_lived_github_identity() -> None:
         "{{ hermes_agent_bot_pr_triage_cron_name }}",
         "{{ hermes_agent_promotion_drift_cron_name }}",
         "{{ hermes_agent_secrets_audit_cron_name }}",
-        "{{ hermes_agent_daily_innovation_cron_name }}",
         "{{ hermes_agent_app_seeding_cron_name }}",
     ):
         job = jobs[name]
