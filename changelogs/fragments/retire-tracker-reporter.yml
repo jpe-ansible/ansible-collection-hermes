@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - hermes_agent - retire the leftover C(tracker-reporter) profile home so the gateway no longer loads it.
