@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.4](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.3...v0.37.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hermes_agent:** retire the leftover tracker-reporter profile ([#218](https://github.com/jpe-ansible/ansible-collection-hermes/issues/218)) ([800e31c](https://github.com/jpe-ansible/ansible-collection-hermes/commit/800e31cefd6782b0ddb3d93dec8225b88119cf01))
+
 ## [0.37.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.2...v0.37.3) (2027-01-02)
 
 
