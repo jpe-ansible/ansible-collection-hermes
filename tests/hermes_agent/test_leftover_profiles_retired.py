@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import subprocess
 from pathlib import Path
@@ -63,6 +64,9 @@ def test_only_undeclared_retired_profiles_move(tmp_path, forced_off, retired, mo
     for name in ("old", "kept", "other"):
         (tmp_path / "profiles" / name).mkdir(parents=True)
     names = [task.get("name") for task in TASKS]
+    tasks = copy.deepcopy(TASKS[names.index("Find profile directories to retire"):])
+    for key in ("owner", "group"):  # only root may set them
+        del _task(tasks, "Ensure the retired profiles directory exists")["ansible.builtin.file"][key]
     play = {
         "hosts": "localhost",
         "gather_facts": False,
@@ -71,15 +75,18 @@ def test_only_undeclared_retired_profiles_move(tmp_path, forced_off, retired, mo
             "hermes_agent_retired_profiles_dir": str(tmp_path / "retired-profiles"),
             "hermes_agent_profiles": [] if forced_off else [{"name": "kept"}],
             "hermes_agent_profiles_forced_off": forced_off,
+            # A run limited to one profile must not retire the declared profiles it leaves out.
+            "hermes_agent_profile_select": ["other"],
             "hermes_agent_retired_profile_names": retired,
         },
-        "tasks": TASKS[names.index("Find profile directories to retire"):],
+        "tasks": tasks,
     }
     playbook = tmp_path / "play.json"
     playbook.write_text(json.dumps([play]))
     run = subprocess.run(
-        ["ansible-playbook", "-i", "localhost,", "-c", "local", "--check", str(playbook)],
+        ["ansible-playbook", "-i", "localhost,", "-c", "local", str(playbook)],
         capture_output=True, text=True, check=False,
     )
     assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-2000:]
-    assert {name for name in ("old", "kept", "other") if f"changed: [localhost] => (item={name})" in run.stdout} == moved
+    assert {path.name for path in (tmp_path / "profiles").iterdir()} == {"old", "kept", "other"} - moved
+    assert {path.name.rsplit("-", 1)[0] for path in (tmp_path / "retired-profiles").glob("*")} == moved
