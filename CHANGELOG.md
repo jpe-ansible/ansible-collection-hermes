@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.3](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.36.2...v0.36.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* end async steps as soon as their work is done ([#207](https://github.com/jpe-ansible/ansible-collection-hermes/issues/207)) ([b5437a7](https://github.com/jpe-ansible/ansible-collection-hermes/commit/b5437a78145cbffadb11f48c238dc078681ce9ce))
+
 ## [0.36.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.36.1...v0.36.2) (2027-01-02)
 
 
