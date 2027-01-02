@@ -239,7 +239,7 @@ def test_a_profile_loses_exactly_the_toolsets_its_row_disables() -> None:
 
     # zammad-ops reaches its API from the shell, so its row disables nothing.
     assert denied("vikunja-pm") - denied("zammad-ops") == {
-        "terminal", "code_execution", "browser", "web", "search", "vision", "cronjob",
+        "terminal", "code_execution", "file", "browser", "web", "search", "vision", "cronjob",
     }
 
 
