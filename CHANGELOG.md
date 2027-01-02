@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.1...v0.37.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hermes_agent:** run the daily innovation job without a GitHub identity ([#213](https://github.com/jpe-ansible/ansible-collection-hermes/issues/213)) ([b9ca2bf](https://github.com/jpe-ansible/ansible-collection-hermes/commit/b9ca2bf3ea6aa7c6dd7cfe3ff87428f7593b5ada))
+
 ## [0.37.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.37.0...v0.37.1) (2027-01-02)
 
 
