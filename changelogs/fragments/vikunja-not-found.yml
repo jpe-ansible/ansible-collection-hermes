@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - hermes_agent - a Vikunja answer that a record does not exist no longer pauses the MCP server.

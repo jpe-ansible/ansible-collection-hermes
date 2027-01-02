@@ -77,6 +77,7 @@
             from tools.mcp import handlers
 
             for answer, strikes in (('{"error":"not_found","message":"The requested object was not found."}', 0),
+                                    ('404 Not Found: This task does not exist', 0),
                                     ('{"error":"not_found"}: backend timed out', 1)):
                 with mock.patch.object(handlers, "_core") as core:
                     handlers._record_call_outcome("srv", json.dumps({"error": answer}))
