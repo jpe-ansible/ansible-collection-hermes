@@ -76,9 +76,10 @@
 
             from tools.mcp import handlers
 
-            for code, strikes in (("not_found", 0), ("search_failed", 1)):
+            for answer, strikes in (('{"error":"not_found","message":"x"}', 0),
+                                    ('{"error":"search_failed","message":"not_found"}', 1)):
                 with mock.patch.object(handlers, "_core") as core:
-                    handlers._record_call_outcome("srv", json.dumps({"error": json.dumps({"error": code})}))
-                assert core._bump_server_error.call_count == strikes, code
+                    handlers._record_call_outcome("srv", json.dumps({"error": answer}))
+                assert core._bump_server_error.call_count == strikes, answer
         chdir: "{{ hermes_agent_install_dir }}"
       changed_when: false

@@ -4,6 +4,7 @@
 - name: Keep a not_found answer out of the MCP pause counter
   ansible.builtin.replace:
     path: "{{ hermes_agent_install_dir }}/tools/mcp/handlers.py"
-    regexp: '^    if _result_is_error\(result\):$'
-    replace: '    if _result_is_error(result) and "not_found" not in result:'
+    regexp: '^(    if _result_is_error\(result\)):$'
+    replace: >-
+      \1 and r'"error\":\"not_found\"' not in result:
   notify: Restart hermes-gateway
