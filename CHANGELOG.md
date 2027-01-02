@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.2](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.36.1...v0.36.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hermes_agent:** restart the gateway without waiting for scheduled jobs ([#203](https://github.com/jpe-ansible/ansible-collection-hermes/issues/203)) ([a4b125a](https://github.com/jpe-ansible/ansible-collection-hermes/commit/a4b125a5260b776c5e74b85ef3c1e554e615e2ab))
+
 ## [0.36.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.36.0...v0.36.1) (2027-01-02)
 
 
