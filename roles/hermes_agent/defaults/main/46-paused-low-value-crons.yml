@@ -31,14 +31,13 @@ hermes_agent_direct_cron_jobs_paused_low_value:
   - name: "{{ hermes_agent_daily_innovation_cron_name }}"
     schedule: "{{ hermes_agent_daily_innovation_cron_schedule }}"
     prompt_var: hermes_agent_daily_innovation_cron_prompt
-    skill: hermes_agent/github-issues-api
+    skill: ""
     enabled_toolsets: "{{ hermes_agent_cron_toolsets + ['kanban'] }}"
     deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
     report_every_run: true
     enabled: >-
       {{ hermes_agent_daily_innovation_enabled | bool
          and hermes_agent_wiki_enabled | bool
-         and hermes_agent_github_identity_enabled | bool
          and hermes_agent_slack_bot_token | length > 0
          and hermes_agent_slack_app_token | length > 0
          and hermes_agent_slack_home_channel | length > 0 }}
