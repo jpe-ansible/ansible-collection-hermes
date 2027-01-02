@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.0](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.35.1...v0.36.0) (2027-01-02)
+
+
+### Features
+
+* **hermes_agent:** let a profile set what its traces hold ([#200](https://github.com/jpe-ansible/ansible-collection-hermes/issues/200)) ([97668a1](https://github.com/jpe-ansible/ansible-collection-hermes/commit/97668a1418ec1c9f3fb74aff3ed3e84b3cfcf949))
+
 ## [0.35.1](https://github.com/jpe-ansible/ansible-collection-hermes/compare/v0.35.0...v0.35.1) (2027-01-01)
 
 
